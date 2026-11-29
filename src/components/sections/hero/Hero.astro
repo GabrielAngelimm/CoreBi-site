@@ -94,13 +94,13 @@ const { release } = Astro.props;
     pointer-events: none;
   }
 
-  /* em telas baixas a abertura encolhe junto com as outras seções; nunca cresce */
+  /* a abertura encolhe e cresce junto com as outras seções (veja --fit) */
   .content {
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    zoom: min(var(--fit), 1);
+    zoom: var(--fit);
   }
 
   /* o símbolo sozinho, estampado no fundo, sem azulejo em volta */

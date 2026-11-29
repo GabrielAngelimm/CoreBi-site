@@ -157,15 +157,52 @@
   color-scheme: dark;
 }
 
+/*
+ * A escala anda em degraus pela altura da janela, de uns 540 px até telas bem altas. Assim o
+ * zoom do navegador (que muda a altura útil) não quebra as telas: em 150% a janela fica mais
+ * baixa e o conteúdo encolhe para caber; em 80% ela fica mais alta e ele cresce. Os degraus
+ * seguem fit ≈ (altura − 150) / 750, que é quanto o conteúdo mais alto precisa, e para crescer
+ * a janela também precisa ser larga o bastante.
+ */
 @media (min-height: 1000px) and (min-width: 1600px) {
   :root {
     --fit: 1.1;
   }
 }
 
+@media (min-height: 1080px) and (min-width: 1700px) {
+  :root {
+    --fit: 1.2;
+  }
+}
+
+@media (min-height: 1160px) and (min-width: 1850px) {
+  :root {
+    --fit: 1.3;
+  }
+}
+
+@media (min-height: 1280px) and (min-width: 2050px) {
+  :root {
+    --fit: 1.45;
+  }
+}
+
+@media (min-height: 1400px) and (min-width: 2250px) {
+  :root {
+    --fit: 1.6;
+  }
+}
+
 @media (max-height: 899px) {
   :root {
-    --fit: 0.92;
+    --fit: 0.94;
+  }
+}
+
+@media (max-height: 859px) {
+  :root {
+    --fit: 0.89;
   }
 }
 
@@ -177,18 +214,42 @@
 
 @media (max-height: 779px) {
   :root {
-    --fit: 0.8;
+    --fit: 0.78;
   }
 }
 
 @media (max-height: 739px) {
   :root {
-    --fit: 0.76;
+    --fit: 0.73;
+  }
+}
+
+@media (max-height: 699px) {
+  :root {
+    --fit: 0.68;
+  }
+}
+
+@media (max-height: 659px) {
+  :root {
+    --fit: 0.62;
+  }
+}
+
+@media (max-height: 619px) {
+  :root {
+    --fit: 0.57;
+  }
+}
+
+@media (max-height: 579px) {
+  :root {
+    --fit: 0.52;
   }
 }
 
 /* sem rolagem por seção (celular, tablet, janela baixa): tamanho natural */
-@media (max-width: 900px), (max-height: 639px) {
+@media (max-width: 900px), (max-height: 539px) {
   :root {
     --fit: 1;
   }

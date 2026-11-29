@@ -34,7 +34,7 @@ html {
 }
 
 /* no desktop, a rolagem para em cada seção, e cada seção é uma tela inteira */
-@media (min-width: 901px) and (min-height: 640px) {
+@media (min-width: 901px) and (min-height: 540px) {
   html {
     scroll-snap-type: y mandatory;
   }

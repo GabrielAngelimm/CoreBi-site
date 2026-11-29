@@ -180,13 +180,14 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
 
 <style>
   /*
-   * --u é o "pixel" do mostrador: 1px numa tela de 1920 × 900, menor em telas menores.
+   * --u é o "pixel" do mostrador: 1px numa tela de 1920 × 900, menor em telas menores e maior
+   * nas maiores (ou com o zoom do navegador abaixo de 100%).
    * Tudo no desktop é medido em --u, então o desenho inteiro escala junto, sem JavaScript.
    */
   .dial {
     /* o cinza dos anéis, um tom acima das linhas do mostrador */
     --arc: color-mix(in srgb, var(--dial-line) 62%, var(--dial-major));
-    --u: min(1px, 100vw / 1920, 100vh / 900);
+    --u: min(100vw / 1920, 100vh / 900);
     --cy: 50%;
     --r1: var(--r1-d);
     --r2: var(--r2-d);

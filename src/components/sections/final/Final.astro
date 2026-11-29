@@ -40,7 +40,7 @@ const { installer } = release;
     <h2 id="final-title" class="title">
       Abra uma vez <span class="soft">e veja o seu PC por inteiro.</span>
     </h2>
-    <div class="actions">
+    <div class="actions" data-grid-anchor>
       <Button href={installer.url} variant="light" icon="download">
         Baixar para Windows · {formatSize(installer.sizeBytes)}
       </Button>
@@ -75,7 +75,7 @@ const { installer } = release;
     /* a borda direita do símbolo acompanha a borda do conteúdo (.wrap), sem vazar da tela */
     right: max(24px, (100vw - var(--wrap)) / 2);
     z-index: -1;
-    width: min(44vw, 680px, 70svh);
+    width: min(44vw, 70svh);
     translate: 0 -54%;
     pointer-events: none;
   }
@@ -132,10 +132,10 @@ const { installer } = release;
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    margin-top: 48px;
+    margin-top: 72px;
   }
 
-  @media (max-width: 900px), (max-height: 639px) {
+  @media (max-width: 900px), (max-height: 539px) {
     .final {
       min-height: 0;
       padding-top: 120px;
