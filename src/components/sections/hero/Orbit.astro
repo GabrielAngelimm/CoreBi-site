@@ -38,6 +38,8 @@ const mod = (n: number) => ((n % 360) + 360) % 360;
  * Como o anel gira, o rastro anda junto com a bolha.
  * `turn` é o sentido do anel: "left" gira no anti-horário, então o rastro fica nos ângulos
  * maiores; "right", nos menores. `tone` é a força da cor na bolha (o resto é cinza).
+ * O rastro é uma camada à parte, por cima da linha cinza fina do anel: onde ele some, fica só
+ * o cinza, e como o rastro é mais grosso que a linha, ele também afina ao apagar.
  * O gradiente é amostrado de 3 em 3 graus no build, e trechos iguais seguidos viram um só.
  * O conic-gradient conta a partir do meio-dia; os ângulos das peças, a partir das 3 horas.
  */
@@ -78,7 +80,7 @@ function trackColors(
     }
     const pct = Math.round(best.w * tone);
     const color =
-      pct === 0 ? "var(--arc)" : `color-mix(in oklab, ${best.color} ${pct}%, var(--arc))`;
+      pct === 0 ? "transparent" : `color-mix(in oklab, ${best.color} ${pct}%, transparent)`;
     if (color === last && theta !== 360) continue;
     stops.push(`${color} ${theta}deg`);
     last = color;
@@ -140,6 +142,7 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
     >
       {layer.id === 1 && (
         <>
+          <span class="ring base" />
           <span class="ring track vivid" />
           <svg class="ticks" viewBox="-100 -100 200 200">
             <path class="hours hours-d" d={hours.d} />
@@ -149,6 +152,7 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
       )}
       {layer.id === 2 && (
         <>
+          <span class="ring base" />
           <span class="ring track medium" />
           <svg class="ticks" viewBox="-100 -100 200 200">
             <circle r="99.9" pathLength="480" class="dots" />
@@ -157,7 +161,7 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
       )}
       {layer.id === 3 && (
         <>
-          <span class="ring mono" />
+          <span class="ring base" />
           <svg class="ticks" viewBox="-100 -100 200 200">
             <circle r="99.95" pathLength="900" class="rule" />
           </svg>
@@ -253,17 +257,29 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
     );
   }
 
+  /* a linha cinza de cada anel, por baixo de tudo */
+  .base {
+    border: 1px solid var(--arc);
+  }
+
+  /*
+   * o rastro acende depois que as bolhas chegam: primeiro o mostrador cinza, depois as peças,
+   * por fim a cor escorrendo atrás delas
+   */
   .vivid {
-    --w: 2px;
-    opacity: 0.8;
+    --w: 2.5px;
+    animation: trail-in 1.8s var(--ease-out) 1.1s both;
   }
 
   .medium {
-    --w: 1.5px;
+    --w: 2px;
+    animation: trail-in 1.8s var(--ease-out) 1.35s both;
   }
 
-  .mono {
-    border: 1px solid var(--arc);
+  @keyframes trail-in {
+    from {
+      opacity: 0;
+    }
   }
 
   .ticks {
@@ -325,16 +341,18 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
     --s: var(--b);
     position: absolute;
     translate: -50% -50%;
-    border: 1.5px solid color-mix(in srgb, var(--c) var(--edge), var(--paper));
+    /*
+     * um painel do app: fio fino com um toque da cor da peça, o ícone na cor cheia e um
+     * respiro na cor do fundo em volta, para a linha do anel parar antes de encostar na bolha
+     */
+    border: 1px solid color-mix(in oklab, var(--c) var(--edge), var(--line-2));
     background: var(--paper);
     box-shadow:
-      inset 0 0 0 3px var(--paper),
-      inset 0 0 0 4px color-mix(in srgb, var(--c) 10%, var(--paper)),
-      0 1px 2px color-mix(in srgb, var(--shade) 40%, transparent),
-      0 6px 14px -8px color-mix(in srgb, var(--shade) 60%, transparent);
+      0 0 0 calc(var(--b) * 0.1) var(--bg),
+      0 8px 20px -10px color-mix(in srgb, var(--shade) 80%, transparent);
     animation:
       turn var(--t) linear infinite,
-      pop 0.9s var(--ease-out) var(--pop) both;
+      pop 0.8s var(--ease-out) var(--pop) both;
   }
 
   .right .sat :global(.orb) {
@@ -342,20 +360,21 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
   }
 
   .sat :global(.orb .icon) {
-    width: 44%;
-    height: 44%;
+    width: 42%;
+    height: 42%;
   }
 
+  /* o toque de cor no fio da bolha diminui de dentro para fora, como o rastro */
   .l1 {
-    --edge: 100%;
+    --edge: 55%;
   }
 
   .l2 {
-    --edge: 90%;
+    --edge: 45%;
   }
 
   .l3 {
-    --edge: 80%;
+    --edge: 35%;
   }
 
   /* fora da abertura, tudo para onde está e continua dali na volta */
@@ -380,7 +399,7 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
   @keyframes pop {
     from {
       opacity: 0;
-      scale: 0.6;
+      scale: 0.86;
     }
   }
 

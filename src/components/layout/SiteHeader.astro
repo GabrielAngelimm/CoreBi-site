@@ -1,5 +1,4 @@
 ---
-import Button from "@/components/ui/Button.astro";
 import Icon from "@/components/ui/Icon.astro";
 import Logo from "@/components/ui/Logo.astro";
 import { nav, site } from "@/config/site";
@@ -22,15 +21,18 @@ import { nav, site } from "@/config/site";
       </nav>
       <div class="actions">
         <a
-          class="github"
+          class="round"
           href={site.links.code}
           target="_blank"
           rel="noopener"
           aria-label="Código no GitHub"
+          title="Código no GitHub"
         >
           <Icon name="githubSolid" />
         </a>
-        <Button href="#baixar" size="sm" icon="download" class="cta" aria-label="Baixar o CoreBi" />
+        <a class="round" href="#baixar" aria-label="Baixar o CoreBi" title="Baixar o CoreBi">
+          <Icon name="download" />
+        </a>
       </div>
     </div>
   </div>
@@ -164,36 +166,36 @@ import { nav, site } from "@/config/site";
     gap: 8px;
   }
 
-  .github {
+  /*
+   * GitHub e baixar: o mesmo botão redondo, só com o ícone e um fio fino em volta; o texto
+   * de baixar fica nos botões grandes da abertura e do fim
+   */
+  .round {
     display: grid;
     place-items: center;
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
     border-radius: 50%;
     color: var(--ink);
     transition:
       background-color 0.2s,
+      border-color 0.2s,
       color 0.35s;
   }
 
-  .github:hover {
-    background: var(--tint);
+  .round:hover {
+    border-color: color-mix(in srgb, var(--ink) 24%, transparent);
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
   }
 
-  /* baixar no cabeçalho é só o ícone, do tamanho do botão do GitHub; o texto fica na abertura */
-  .actions :global(.cta) {
-    width: 42px;
-    height: 42px;
-    padding: 0;
-  }
-
-  .github :global(.icon) {
-    width: 21px;
-    height: 21px;
+  .round :global(.icon) {
+    width: 20px;
+    height: 20px;
   }
 
   .header:global(.on-dark) .brand,
-  .header:global(.on-dark) .github,
+  .header:global(.on-dark) .round,
   .header:global(.on-dark) .nav a:hover,
   .header:global(.on-dark) .nav a:global(.active) {
     color: var(--night-fg);
@@ -207,8 +209,8 @@ import { nav, site } from "@/config/site";
     color: var(--night-muted);
   }
 
-  .header:global(.on-dark) .github:hover {
-    background: color-mix(in srgb, var(--night-fg) 10%, transparent);
+  .header:global(.on-dark) .round:hover {
+    background: color-mix(in srgb, var(--night-fg) 8%, transparent);
   }
 
   @media (max-width: 1100px) {
