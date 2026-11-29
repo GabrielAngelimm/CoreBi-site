@@ -7,7 +7,7 @@ export const site = {
   description:
     "Sensores ao vivo, saúde dos discos, ficha técnica, overlay de FPS, teste de carga e instalação de apps e drivers. Para Windows, grátis e de código aberto.",
   locale: "pt-BR",
-  themeColor: "#F5F7F8",
+  themeColor: "#0E1214",
   repo: { owner: "GabrielAngelimm", name: "CoreBi", url: repo },
   links: {
     code: repo,

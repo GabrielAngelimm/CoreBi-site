@@ -1,5 +1,4 @@
 ---
-import Button from "@/components/ui/Button.astro";
 import Icon from "@/components/ui/Icon.astro";
 import Logo from "@/components/ui/Logo.astro";
 import { nav, site } from "@/config/site";
@@ -22,17 +21,18 @@ import { nav, site } from "@/config/site";
       </nav>
       <div class="actions">
         <a
-          class="github"
+          class="round"
           href={site.links.code}
           target="_blank"
           rel="noopener"
           aria-label="Código no GitHub"
+          title="Código no GitHub"
         >
           <Icon name="githubSolid" />
         </a>
-        <Button href="#baixar" size="sm" icon="download" class="cta">
-          Baixar
-        </Button>
+        <a class="round" href="#baixar" aria-label="Baixar o CoreBi" title="Baixar o CoreBi">
+          <Icon name="download" />
+        </a>
       </div>
     </div>
   </div>
@@ -63,11 +63,13 @@ import { nav, site } from "@/config/site";
     border-radius: var(--radius-pill);
     background: var(--glass-soft);
     box-shadow:
-      0 1px 0 var(--glass) inset,
+      0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent) inset,
       var(--shadow-sm);
-    backdrop-filter: saturate(1.6) blur(16px);
-    -webkit-backdrop-filter: saturate(1.6) blur(16px);
+    backdrop-filter: saturate(1.4) blur(24px);
+    -webkit-backdrop-filter: saturate(1.4) blur(24px);
     pointer-events: auto;
+    /* ao abrir, a barra desce alguns pixels e assenta, antes do resto da abertura */
+    animation: bar-in 0.8s var(--ease-out) both;
     transition:
       background-color 0.35s,
       border-color 0.35s,
@@ -80,21 +82,28 @@ import { nav, site } from "@/config/site";
     border-color: color-mix(in srgb, var(--ink) 12%, transparent);
     background: var(--glass-strong);
     box-shadow:
-      0 1px 0 var(--paper) inset,
-      0 2px 6px color-mix(in srgb, var(--ink) 6%, transparent),
-      0 18px 40px -18px color-mix(in srgb, var(--ink) 30%, transparent);
-    backdrop-filter: saturate(1.8) blur(22px);
-    -webkit-backdrop-filter: saturate(1.8) blur(22px);
+      0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent) inset,
+      0 2px 6px color-mix(in srgb, var(--shade) 30%, transparent),
+      0 18px 40px -18px color-mix(in srgb, var(--shade) 70%, transparent);
+    backdrop-filter: saturate(1.4) blur(28px);
+    -webkit-backdrop-filter: saturate(1.4) blur(28px);
   }
 
   /* sobre uma seção escura o vidro escurece junto */
   .header:global(.on-dark) .bar {
     border-color: color-mix(in srgb, var(--night-fg) 12%, transparent);
-    background: color-mix(in srgb, var(--night-2) 72%, transparent);
+    background: color-mix(in srgb, var(--night-2) 84%, transparent);
     box-shadow:
       0 1px 0 color-mix(in srgb, var(--night-fg) 8%, transparent) inset,
       0 18px 40px -18px rgb(0 0 0 / 60%);
     color: var(--night-fg);
+  }
+
+  @keyframes bar-in {
+    from {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
   }
 
   .brand {
@@ -145,10 +154,8 @@ import { nav, site } from "@/config/site";
     height: 100%;
     width: var(--w, 0);
     border-radius: var(--radius-pill);
-    background: var(--paper);
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent),
-      0 2px 6px color-mix(in srgb, var(--ink) 8%, transparent);
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent);
     opacity: 0;
     transform: translateX(var(--x, 0));
     transition:
@@ -168,29 +175,36 @@ import { nav, site } from "@/config/site";
     gap: 8px;
   }
 
-  .github {
+  /*
+   * GitHub e baixar: o mesmo botão redondo, só com o ícone e um fio fino em volta; o texto
+   * de baixar fica nos botões grandes da abertura e do fim
+   */
+  .round {
     display: grid;
     place-items: center;
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
     border-radius: 50%;
     color: var(--ink);
     transition:
       background-color 0.2s,
+      border-color 0.2s,
       color 0.35s;
   }
 
-  .github:hover {
-    background: var(--tint);
+  .round:hover {
+    border-color: color-mix(in srgb, var(--ink) 24%, transparent);
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
   }
 
-  .github :global(.icon) {
-    width: 21px;
-    height: 21px;
+  .round :global(.icon) {
+    width: 20px;
+    height: 20px;
   }
 
   .header:global(.on-dark) .brand,
-  .header:global(.on-dark) .github,
+  .header:global(.on-dark) .round,
   .header:global(.on-dark) .nav a:hover,
   .header:global(.on-dark) .nav a:global(.active) {
     color: var(--night-fg);
@@ -200,22 +214,12 @@ import { nav, site } from "@/config/site";
     --logo-frame: var(--night-fg);
   }
 
-  .header:global(.on-dark) .actions :global(.cta) {
-    background: var(--night-fg);
-    color: var(--night);
-  }
-
   .header:global(.on-dark) .nav a {
     color: var(--night-muted);
   }
 
-  .header:global(.on-dark) .indicator {
-    background: color-mix(in srgb, var(--night-fg) 12%, transparent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--night-fg) 10%, transparent);
-  }
-
-  .header:global(.on-dark) .github:hover {
-    background: color-mix(in srgb, var(--night-fg) 10%, transparent);
+  .header:global(.on-dark) .round:hover {
+    background: color-mix(in srgb, var(--night-fg) 8%, transparent);
   }
 
   @media (max-width: 1100px) {

@@ -1,10 +1,12 @@
 ---
 /**
  * A última tela: uma segunda abertura, escura. Título e botões à esquerda, o símbolo do
- * CoreBi gigante em traço à direita e, embaixo, o rodapé.
+ * CoreBi gigante em traço à direita, a grade com a faixa de leitura cobrindo tudo e, embaixo,
+ * o rodapé.
  */
 import SiteFooter from "@/components/layout/SiteFooter.astro";
 import Button from "@/components/ui/Button.astro";
+import NightGrid from "@/components/ui/NightGrid.astro";
 import { site } from "@/config/site";
 import { formatSize } from "@/lib/format";
 import type { Release } from "@/lib/release";
@@ -18,6 +20,7 @@ const { installer } = release;
 ---
 
 <section id="baixar" class="final" data-tone="dark" aria-labelledby="final-title">
+  <NightGrid />
   <div class="backdrop" aria-hidden="true">
     <svg class="mark" viewBox="0 0 256 256">
       <polygon
@@ -37,7 +40,7 @@ const { installer } = release;
     <h2 id="final-title" class="title">
       Abra uma vez <span class="soft">e veja o seu PC por inteiro.</span>
     </h2>
-    <div class="actions">
+    <div class="actions" data-grid-anchor>
       <Button href={installer.url} variant="light" icon="download">
         Baixar para Windows · {formatSize(installer.sizeBytes)}
       </Button>
@@ -65,24 +68,6 @@ const { installer } = release;
     scroll-snap-align: start;
   }
 
-  /* uma grade fina que some nas bordas */
-  .final::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background-image:
-      linear-gradient(color-mix(in srgb, var(--night-fg) 5%, transparent) 1px, transparent 1px),
-      linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--night-fg) 5%, transparent) 1px,
-        transparent 1px
-      );
-    background-size: 64px 64px;
-    mask-image: radial-gradient(ellipse 70% 60% at 60% 45%, #000 20%, transparent 75%);
-    pointer-events: none;
-  }
-
   /* o símbolo gigante, só em traço */
   .backdrop {
     position: absolute;
@@ -90,7 +75,7 @@ const { installer } = release;
     /* a borda direita do símbolo acompanha a borda do conteúdo (.wrap), sem vazar da tela */
     right: max(24px, (100vw - var(--wrap)) / 2);
     z-index: -1;
-    width: min(44vw, 680px, 70svh);
+    width: min(44vw, 70svh);
     translate: 0 -54%;
     pointer-events: none;
   }
@@ -147,10 +132,10 @@ const { installer } = release;
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    margin-top: 48px;
+    margin-top: 72px;
   }
 
-  @media (max-width: 900px), (max-height: 639px) {
+  @media (max-width: 900px), (max-height: 539px) {
     .final {
       min-height: 0;
       padding-top: 120px;

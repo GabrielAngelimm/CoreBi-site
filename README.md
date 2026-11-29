@@ -37,7 +37,7 @@ src/
 │   ├── sections/     uma pasta por seção da página, na ordem em que aparecem
 │   │   ├── hero/       abertura com os três anéis girando e as peças presas neles
 │   │   ├── monitoring/ sensores, armazenamento e rede, um componente por bloco
-│   │   ├── gaming/     OverlayBi e Benchmark, a seção escura
+│   │   ├── gaming/     OverlayBi e Benchmark, a seção um degrau mais escura
 │   │   └── ...         about, stress-test, drivers, apps, install-steps, faq, final
 │   ├── phone/        a versão do celular inteira (veja abaixo)
 │   └── ui/           peças reutilizadas (botão, ícone, bolha, logo, FeatureTile, WindowFrame...)
@@ -53,6 +53,8 @@ Regras que o projeto segue:
 
 - **Conteúdo fora da marcação.** Textos, listas e números ficam em `src/data/` e `src/config/`. Para mudar uma pergunta do FAQ, mexa só em `data/faq.ts`.
 - **Cores e medidas só por token.** `styles/tokens.css` define cores (uma por peça, como no app), fontes, raios, sombras e curvas de movimento. Componentes não usam valores soltos; a única exceção são o preto e o branco das máscaras, que valem como transparência e não como cor.
+- **Cada tela cabe na janela em qualquer zoom.** A escala do conteúdo (`--fit`, em `tokens.css`) anda em degraus pela altura da janela, de 540 px a 1400 px, então o zoom do navegador de 67% a 150% mantém o desenho de uma tela por seção. Abaixo de 540 px de altura (zoom acima de uns 170%) a página vira rolagem normal, com o conteúdo no tamanho natural.
+- **A paleta é o tema escuro do app.** As cores saem do tema "Grafite" do CoreBi (`Shell/ThemeManager.cs` no repositório do app): a página é o fundo da bancada, os cartões são os painéis, Jogos e o fim descem um degrau, para o preto do palco. A cor auxiliar é o azul-petróleo do B do logo, fechado e sóbrio (`--accent`): botões de ação, segmento escolhido, botão das perguntas e passos da instalação; em texto vale a versão clara (`--accent-text`). O verde-água fica no "i" do logo, nos dados das demonstrações e no foco. Nos anéis da abertura a cor de cada peça nasce na bolha e some até o cinza dos dois lados, balançando devagar. As sombras são pretas e curtas, e quem separa o cartão do fundo é o fio de 1 px. Nada acende: sem brilho, neon ou degradê de enfeite.
 - **Tipo numa escala curta.** Tamanhos só pelos tokens `--text-*` (11 a 28 px), `--num-*` (números grandes) e `--display-*` (títulos de tela). Peso 400 no texto, 500 em títulos, rótulos e botões, 600 só nos números. Sem itálico e sem caixa alta.
 - **Sem enfeite.** Nada de selos acima dos títulos, brilhos, efeito de entrada ao rolar ou mola nos botões. Cor e movimento aparecem onde mostram um dado do app.
 - **Espaço em múltiplos de 4.** Margens e espaçamentos usam 4, 8, 12, 16, 24, 32, 48, 64 e 96 px.

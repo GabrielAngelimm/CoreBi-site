@@ -63,7 +63,7 @@ import { emphasis } from "@/lib/format";
   }
 
   header a {
-    color: var(--signal-text);
+    color: var(--accent-text);
     font-weight: 500;
     text-decoration: none;
   }
@@ -97,7 +97,14 @@ import { emphasis } from "@/lib/format";
   }
 
   summary:hover {
-    color: var(--signal);
+    color: var(--accent-text);
+  }
+
+  /* sob o mouse, o botão da pergunta vira o mesmo botão de baixar */
+  summary:hover .toggle {
+    border-color: var(--accent-line);
+    background: var(--accent);
+    color: var(--on-accent);
   }
 
   summary:focus-visible {
@@ -137,9 +144,9 @@ import { emphasis } from "@/lib/format";
   details[open]:not([data-target]) .toggle,
   details[data-target="open"] .toggle {
     transform: rotate(135deg);
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--on-ink);
+    border-color: var(--accent-line);
+    background: var(--accent);
+    color: var(--on-accent);
   }
 
   /*

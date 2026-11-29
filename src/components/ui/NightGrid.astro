@@ -1,0 +1,82 @@
+---
+/**
+ * A grade das telas escuras do fim da página. Ela cobre a tela toda e some só nos cantos; de
+ * tempos em tempos uma faixa de leitura desce por ela, como a varredura de um monitor, e
+ * acende as linhas por onde passa.
+ *
+ * Como a faixa anda só com transform: a camada de baixo é a grade já acesa, e por cima dela
+ * desce um véu na cor do fundo com um vão no meio. Fora do vão o véu apaga a grade até o tom
+ * de sempre; no vão a grade aparece inteira. Fora da tela a faixa para (night-grid.client).
+ * A grade se encaixa no elemento marcado com data-grid-anchor na mesma seção: ele fica no
+ * meio de uma fileira de quadrados, com a borda esquerda em cima de uma linha.
+ * Quem desativa animações vê só a grade parada, com o véu fora do caminho.
+ */
+interface Props {
+  /** lado de cada quadrado, em px */
+  cell?: number;
+}
+
+const { cell = 64 } = Astro.props;
+---
+
+<div class="night-grid" aria-hidden="true" style={`--cell:${cell}px`} data-night-grid>
+  <span class="veil"></span>
+</div>
+
+<script>
+  import "./night-grid.client";
+</script>
+
+<style>
+  .night-grid {
+    /* a grade acesa: o cinza do fundo com um toque do verde-água do "i" */
+    --line-on: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--signal-hi) 30%, var(--night-fg)) 18%,
+      transparent
+    );
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    overflow: hidden;
+    background-image:
+      linear-gradient(var(--line-on) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line-on) 1px, transparent 1px);
+    /* os quadrados crescem e encolhem com o resto da tela; a posição vem do script */
+    background-position: var(--grid-x, 50%) var(--grid-y, 50%);
+    background-size: calc(var(--cell) * var(--fit)) calc(var(--cell) * var(--fit));
+    mask-image: radial-gradient(ellipse 115% 100% at 50% 45%, #000 45%, transparent 100%);
+    pointer-events: none;
+  }
+
+  /*
+   * o véu tem três telas de altura, com o vão no meio; descer 40% da própria altura leva o
+   * vão de logo acima da tela até logo abaixo dela
+   */
+  .veil {
+    --dim: color-mix(in srgb, var(--night) 70%, transparent);
+    position: absolute;
+    top: -100%;
+    left: 0;
+    width: 100%;
+    height: 300%;
+    background: linear-gradient(var(--dim) 0 44%, transparent 49% 51%, var(--dim) 56% 100%);
+    transform: translateY(-20%);
+    animation: scan 12s var(--ease-in-out) 0.6s infinite;
+  }
+
+  .night-grid[data-paused] .veil {
+    animation-play-state: paused;
+  }
+
+  @keyframes scan {
+    0% {
+      transform: translateY(-20%);
+    }
+
+    60%,
+    100% {
+      transform: translateY(20%);
+    }
+  }
+</style>

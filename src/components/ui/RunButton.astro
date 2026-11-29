@@ -22,10 +22,10 @@ const { class: className, ...rest } = Astro.props;
     gap: 8px;
     height: 40px;
     padding: 0 16px 0 14px;
-    border: 0;
+    border: 1px solid var(--accent-line);
     border-radius: var(--radius-pill);
-    background: var(--ink);
-    color: var(--on-ink);
+    background: var(--accent);
+    color: var(--on-accent);
     font: 500 var(--text-md)/1 var(--font-display);
     cursor: pointer;
     transition:
@@ -38,7 +38,12 @@ const { class: className, ...rest } = Astro.props;
     height: 14px;
   }
 
+  .run:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
   .run:disabled {
+    border-color: var(--line-2);
     background: var(--line-2);
     color: var(--muted);
     cursor: default;

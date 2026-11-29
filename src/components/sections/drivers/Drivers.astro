@@ -220,7 +220,7 @@ import { driverExample as d } from "@/data/drivers";
     border: 1px solid var(--line);
     border-radius: 50%;
     background: var(--paper);
-    color: var(--on-ink);
+    color: var(--on-signal);
     transition:
       background-color 0.2s,
       border-color 0.2s;
@@ -280,10 +280,10 @@ import { driverExample as d } from "@/data/drivers";
   .update {
     height: 46px;
     padding: 0 24px;
-    border: 0;
+    border: 1px solid var(--accent-line);
     border-radius: var(--radius-pill);
-    background: var(--ink);
-    color: var(--on-ink);
+    background: var(--accent);
+    color: var(--on-accent);
     font: 500 var(--text-md)/1 var(--font-display);
     cursor: pointer;
     transition:
@@ -291,7 +291,12 @@ import { driverExample as d } from "@/data/drivers";
       color 0.2s;
   }
 
+  .update:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
   .update:disabled {
+    border-color: var(--line-2);
     background: var(--line-2);
     color: var(--muted);
     cursor: default;
