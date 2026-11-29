@@ -82,7 +82,7 @@ const rings = meters.map((m, i) => {
         </span>
       ))}
     </div>
-    <Logo class="mark" />
+    <Logo class="mark" enter />
   </div>
 
   <div class="wrap text">
@@ -169,7 +169,7 @@ const rings = meters.map((m, i) => {
     left: var(--x);
     display: grid;
     translate: -50% -50%;
-    color: var(--c);
+    color: var(--ink);
   }
 
   .glyph :global(.icon) {
@@ -179,8 +179,8 @@ const rings = meters.map((m, i) => {
 
   /* o símbolo sozinho no meio do anel, sem azulejo */
   .dial :global(.mark) {
-    width: calc(var(--size) * 0.48);
-    height: calc(var(--size) * 0.48);
+    width: calc(var(--size) * 0.54);
+    height: calc(var(--size) * 0.54);
     position: absolute;
     top: 50%;
     left: 50%;
@@ -188,8 +188,8 @@ const rings = meters.map((m, i) => {
   }
 
   /*
-   * Entrada: o anel acende girando uma volta, do topo no sentido horário, e o ícone chega
-   * junto. Com movimento reduzido, tudo já está no lugar.
+   * Entrada: o anel acende girando uma volta, do topo no sentido horário, enquanto o símbolo
+   * se monta no meio. Com movimento reduzido, tudo já está no lugar.
    */
   @property --m-sweep {
     syntax: "<angle>";
@@ -202,28 +202,6 @@ const rings = meters.map((m, i) => {
       mask-image: conic-gradient(#000 var(--m-sweep), transparent 0);
       animation: m-hero-sweep 1.1s var(--ease-out) 0.1s both;
     }
-
-    .dial :global(.mark) {
-      animation: m-hero-pop 0.6s var(--ease-out) both;
-    }
-
-    /* o "i" acende como um LED depois do contorno, o ponto e então a haste */
-    .dial :global(.mark .core) {
-      transform-box: fill-box;
-      transform-origin: 50% 100%;
-      animation: m-hero-core 0.5s var(--ease-out) 0.5s both;
-    }
-
-    .dial :global(.mark .core:nth-of-type(4)) {
-      animation-delay: 0.65s;
-    }
-  }
-
-  @keyframes m-hero-core {
-    from {
-      opacity: 0;
-      transform: scaleY(0.4);
-    }
   }
 
   @keyframes m-hero-sweep {
@@ -233,13 +211,6 @@ const rings = meters.map((m, i) => {
 
     to {
       --m-sweep: 360deg;
-    }
-  }
-
-  @keyframes m-hero-pop {
-    from {
-      opacity: 0;
-      scale: 0.9;
     }
   }
 

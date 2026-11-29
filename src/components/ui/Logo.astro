@@ -1,30 +1,34 @@
 ---
-/** O símbolo do CoreBi: o núcleo e os dois canais de leitura. */
+/**
+ * O símbolo do CoreBi: o núcleo e os dois canais de leitura.
+ * Com `enter`, ele se monta ao abrir a página (veja os estilos).
+ */
 interface Props {
   class?: string;
   label?: string;
+  enter?: boolean;
 }
 
-const { class: className, label } = Astro.props;
+const { class: className, label, enter = false } = Astro.props;
 ---
 
 <svg
-  class:list={["logo", className]}
+  class:list={["logo", className, { enter }]}
   viewBox="0 0 256 256"
   role={label ? "img" : undefined}
   aria-label={label}
   aria-hidden={label ? undefined : "true"}
 >
   <polygon
-    class="frame"
+    class="frame c"
     points="141,35 81,35 34,82 34,174 81,221 141,221 141,195 93,195 60,162 60,94 93,61 141,61"
   ></polygon>
   <polygon
-    class="frame"
+    class="frame b"
     points="155,35 184,35 218,69 218,108 202,124 222,144 222,185 186,221 155,221 155,195 175,195 196,174 196,156 178,138 155,138 155,112 177,112 192,97 192,81 173,61 155,61"
   ></polygon>
-  <polygon class="core" points="95,84 117,84 117,106 95,106"></polygon>
-  <polygon class="core" points="95,121 117,121 117,172 95,172"></polygon>
+  <polygon class="core dot" points="95,84 117,84 117,106 95,106"></polygon>
+  <polygon class="core stem" points="95,121 117,121 117,172 95,172"></polygon>
 </svg>
 
 <style>
@@ -34,5 +38,66 @@ const { class: className, label } = Astro.props;
 
   .core {
     fill: var(--logo-core, var(--signal-hi));
+  }
+
+  /*
+   * Entrada: o C e o B deslizam um ao encontro do outro e se encaixam; com o contorno quase
+   * assentado, a haste do "i" cresce de baixo para cima e o ponto acende por último, como um
+   * LED. Uma curva só, longa e macia, para tudo parecer um movimento contínuo.
+   * Quem desativa animações no sistema vê o símbolo pronto (motion.css).
+   */
+  .enter {
+    --glide: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .enter .frame,
+  .enter .core {
+    transform-box: fill-box;
+  }
+
+  .enter .c {
+    animation: logo-c 1.2s var(--glide) both;
+  }
+
+  .enter .b {
+    animation: logo-b 1.2s var(--glide) 0.05s both;
+  }
+
+  .enter .stem {
+    transform-origin: 50% 100%;
+    animation: logo-stem 0.9s var(--glide) 0.45s both;
+  }
+
+  .enter .dot {
+    transform-origin: 50% 50%;
+    animation: logo-dot 0.8s var(--glide) 0.8s both;
+  }
+
+  @keyframes logo-c {
+    from {
+      opacity: 0;
+      transform: translateX(-22px);
+    }
+  }
+
+  @keyframes logo-b {
+    from {
+      opacity: 0;
+      transform: translateX(22px);
+    }
+  }
+
+  @keyframes logo-stem {
+    from {
+      opacity: 0;
+      transform: scaleY(0);
+    }
+  }
+
+  @keyframes logo-dot {
+    from {
+      opacity: 0;
+      transform: scale(0.3);
+    }
   }
 </style>
