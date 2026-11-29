@@ -9,6 +9,10 @@ updates:
         patterns: ["astro", "@astrojs/*"]
       lint:
         patterns: ["eslint", "@eslint/*", "typescript-eslint", "eslint-plugin-*", "prettier*"]
+    # o typescript-eslint ainda pede TypeScript abaixo de 6.1; o 7 volta quando ele aceitar
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

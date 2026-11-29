@@ -26,7 +26,9 @@ export default defineConfig({
     { name: "celular", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command: `npm run preview -- --port ${port}`,
+    // --ignore-lock deixa o servidor em primeiro plano: desde o Astro 7.4.13, o preview vai para
+    // segundo plano quando roda dentro de um agente, e o Playwright acharia que ele caiu
+    command: `npm run preview -- --port ${port} --ignore-lock`,
     port,
     reuseExistingServer: !isCI,
   },
