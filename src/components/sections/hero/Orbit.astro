@@ -6,9 +6,9 @@
  *
  * Cada anel tem um caráter, e tudo o que ele desenha fica em cima da própria linha, para
  * passar por baixo das bolhas em vez de raspar nelas:
- * 1. linha com rastro: cada bolha deixa para trás a cor da peça, que vai sumindo até o cinza;
- *    doze marcas cruzando a linha, como as horas de um relógio, longe das bolhas
- * 2. o mesmo rastro, mais fraco, com pontos cinza em cima
+ * 1. linha com luz: a cor de cada peça nasce na bolha e vai sumindo até o cinza, balançando
+ *    devagar; doze marcas cruzando a linha, como as horas de um relógio, longe das bolhas
+ * 2. a mesma luz, mais fraca e num ritmo diferente, com pontos cinza em cima
  * 3. linha cinza com marcas finas cruzando, como uma régua
  */
 import Bubble from "@/components/ui/Bubble.astro";
@@ -32,49 +32,43 @@ const vars = { ...radius(1), ...radius(2), ...radius(3) };
 const mod = (n: number) => ((n % 360) + 360) % 360;
 
 /**
- * A cor da linha é o rastro de cada bolha: na bolha a linha tem a cor da peça; para trás, no
- * caminho que a bolha acabou de percorrer, a cor vai perdendo força devagar até virar o cinza
- * do mostrador, um pouco antes da bolha seguinte; para a frente ela apaga em poucos graus.
- * Como o anel gira, o rastro anda junto com a bolha.
- * `turn` é o sentido do anel: "left" gira no anti-horário, então o rastro fica nos ângulos
- * maiores; "right", nos menores. `tone` é a força da cor na bolha (o resto é cinza).
+ * A cor da linha nasce em cada bolha: na bolha ela tem a cor da peça e, para os dois lados,
+ * vai perdendo força devagar até virar o cinza do mostrador, no meio do caminho até a
+ * bolha vizinha (no máximo 80°). No navegador a camada de cor balança alguns graus para lá e
+ * para cá em volta das bolhas (veja .sway), então a luz parece viva sem sair do lugar.
+ * `tone` é a força da cor na bolha.
  * O rastro é uma camada à parte, por cima da linha cinza fina do anel: onde ele some, fica só
  * o cinza, e como o rastro é mais grosso que a linha, ele também afina ao apagar.
  * O gradiente é amostrado de 3 em 3 graus no build, e trechos iguais seguidos viram um só.
  * O conic-gradient conta a partir do meio-dia; os ângulos das peças, a partir das 3 horas.
  */
-function trackColors(
-  items: readonly OrbitItem[],
-  key: "angle" | "mobileAngle",
-  tone: number,
-  turn: "left" | "right",
-) {
-  const dir = turn === "left" ? 1 : -1;
+function trackColors(items: readonly OrbitItem[], key: "angle" | "mobileAngle", tone: number) {
   const hold = 4;
-  const lead = 10;
   const signed = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
   const bubbles = items.flatMap((item) =>
     item.part ? [{ at: mod(item[key] + 90), color: parts[item.part].color }] : [],
   );
   if (bubbles.length === 0) return "none";
-  // o rastro de cada bolha termina antes de encostar na que vem atrás dela
-  const tails = bubbles.map((b) => {
-    const gaps = bubbles.filter((o) => o !== b).map((o) => mod((o.at - b.at) * dir));
-    const gap = gaps.length ? Math.min(...gaps) : 360;
-    return { ...b, trail: Math.min(150, gap - lead - 6) };
+  // cada lado do brilho vai até a metade do vão para a vizinha daquele lado
+  const glows = bubbles.map((b) => {
+    const others = bubbles.filter((o) => o !== b);
+    const reach = (dir: number) => {
+      const gaps = others.map((o) => mod((o.at - b.at) * dir));
+      return Math.min(80, (gaps.length ? Math.min(...gaps) : 360) / 2 - 2);
+    };
+    return { ...b, ahead: reach(1), behind: reach(-1) };
   });
-  const weight = (theta: number, b: (typeof tails)[number]) => {
-    const d = signed(theta - b.at) * dir;
+  const weight = (theta: number, b: (typeof glows)[number]) => {
+    const d = signed(theta - b.at);
     if (Math.abs(d) <= hold) return 1;
-    if (d < 0) return Math.max(0, 1 - (-d - hold) / lead);
-    const t = (d - hold) / b.trail;
+    const t = (Math.abs(d) - hold) / ((d > 0 ? b.ahead : b.behind) - hold);
     return t >= 1 ? 0 : (1 - t) ** 1.7;
   };
   const stops: string[] = [];
   let last = "";
   for (let theta = 0; theta <= 360; theta += 3) {
     let best = { w: 0, color: "" };
-    for (const b of tails) {
+    for (const b of glows) {
       const w = weight(theta, b);
       if (w > best.w) best = { w, color: b.color };
     }
@@ -116,12 +110,12 @@ const ring1 = layers[0]?.items ?? [];
 const ring2 = layers[1]?.items ?? [];
 const track = {
   1: {
-    "--track-d": trackColors(ring1, "angle", 72, rings[1].turn),
-    "--track-m": trackColors(ring1, "mobileAngle", 72, rings[1].turn),
+    "--track-d": trackColors(ring1, "angle", 72),
+    "--track-m": trackColors(ring1, "mobileAngle", 72),
   },
   2: {
-    "--track-d": trackColors(ring2, "angle", 56, rings[2].turn),
-    "--track-m": trackColors(ring2, "mobileAngle", 56, rings[2].turn),
+    "--track-d": trackColors(ring2, "angle", 56),
+    "--track-m": trackColors(ring2, "mobileAngle", 56),
   },
   3: {},
 };
@@ -268,17 +262,41 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
    */
   .vivid {
     --w: 2.5px;
-    animation: trail-in 1.8s var(--ease-out) 1.1s both;
+    animation:
+      trail-in 1.8s var(--ease-out) 1.1s both,
+      sway 9s ease-in-out 2.9s infinite alternate;
   }
 
   .medium {
     --w: 2px;
-    animation: trail-in 1.8s var(--ease-out) 1.35s both;
+    animation:
+      trail-in 1.8s var(--ease-out) 1.35s both,
+      sway 12s ease-in-out 3.15s infinite alternate-reverse;
   }
 
   @keyframes trail-in {
     from {
       opacity: 0;
+    }
+  }
+
+  /*
+   * a luz de cada peça balança em volta da bolha, adiantando e atrasando alguns graus, e
+   * respira um pouco na força; só transform e opacity, então quem trabalha é a placa de vídeo
+   */
+  @keyframes sway {
+    from {
+      rotate: -9deg;
+      opacity: 0.7;
+    }
+
+    50% {
+      opacity: 1;
+    }
+
+    to {
+      rotate: 9deg;
+      opacity: 0.7;
     }
   }
 
@@ -379,6 +397,7 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
 
   /* fora da abertura, tudo para onde está e continua dali na volta */
   .dial[data-paused] .layer,
+  .dial[data-paused] .track,
   .dial[data-paused] :global(.orb) {
     animation-play-state: paused;
   }

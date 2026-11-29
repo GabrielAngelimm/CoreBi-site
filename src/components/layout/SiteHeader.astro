@@ -68,6 +68,8 @@ import { nav, site } from "@/config/site";
     backdrop-filter: saturate(1.4) blur(24px);
     -webkit-backdrop-filter: saturate(1.4) blur(24px);
     pointer-events: auto;
+    /* ao abrir, a barra desce alguns pixels e assenta, antes do resto da abertura */
+    animation: bar-in 0.8s var(--ease-out) both;
     transition:
       background-color 0.35s,
       border-color 0.35s,
@@ -95,6 +97,13 @@ import { nav, site } from "@/config/site";
       0 1px 0 color-mix(in srgb, var(--night-fg) 8%, transparent) inset,
       0 18px 40px -18px rgb(0 0 0 / 60%);
     color: var(--night-fg);
+  }
+
+  @keyframes bar-in {
+    from {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
   }
 
   .brand {

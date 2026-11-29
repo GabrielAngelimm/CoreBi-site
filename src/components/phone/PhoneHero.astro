@@ -206,6 +206,24 @@ const rings = meters.map((m, i) => {
     .dial :global(.mark) {
       animation: m-hero-pop 0.6s var(--ease-out) both;
     }
+
+    /* o "i" acende como um LED depois do contorno, o ponto e então a haste */
+    .dial :global(.mark .core) {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: m-hero-core 0.5s var(--ease-out) 0.5s both;
+    }
+
+    .dial :global(.mark .core:nth-of-type(4)) {
+      animation-delay: 0.65s;
+    }
+  }
+
+  @keyframes m-hero-core {
+    from {
+      opacity: 0;
+      transform: scaleY(0.4);
+    }
   }
 
   @keyframes m-hero-sweep {

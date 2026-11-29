@@ -324,7 +324,7 @@ const trace = Array.from({ length: 61 }, (_, i) => {
   }
 
   .seg {
-    background: var(--signal-hi);
+    background: var(--accent-text);
     transform: scaleY(0);
     transform-origin: top;
     transition: transform 0.4s var(--ease-out);
@@ -374,14 +374,14 @@ const trace = Array.from({ length: 61 }, (_, i) => {
   }
 
   .tab[aria-selected="true"] .marker {
-    border-color: var(--signal-hi);
-    color: var(--signal);
+    border-color: var(--accent-text);
+    color: var(--accent-text);
   }
 
   .tab.done .marker {
-    border-color: var(--signal);
-    background: var(--signal);
-    color: var(--on-signal);
+    border-color: var(--accent-line);
+    background: var(--accent);
+    color: var(--on-accent);
   }
 
   .tab-text {

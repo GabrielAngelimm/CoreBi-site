@@ -55,14 +55,17 @@
   --success: #6fc889;
 
   /*
-   * a ação principal e o item escolhido: o azul-petróleo do B do logo (#172E3A em
-   * brand/geometry.json), um pouco mais cheio para se ler no fundo escuro, com um fio mais claro
-   * na borda; o verde-água fica só no "i" do logo, nos dados e no foco
+   * a cor auxiliar do site: o azul-petróleo do B do logo (#172E3A em brand/geometry.json),
+   * fechado e sóbrio. Preenche os botões de ação (baixar, rodar, atualizar), o segmento
+   * escolhido e o botão das perguntas, sempre com um fio um tom acima na borda; em texto
+   * (links, pergunta sob o mouse, números dos passos) vale a versão clara, que se lê no escuro.
+   * O verde-água fica no "i" do logo, nos dados das demonstrações e no foco.
    */
-  --action: #173a4c;
-  --action-hover: #1d4860;
-  --action-line: #285a74;
-  --on-action: #e6eaec;
+  --accent: #112c3a;
+  --accent-hover: #163847;
+  --accent-line: #21465a;
+  --accent-text: #8ab6cc;
+  --on-accent: #e6eaec;
 
   /* cor de cada peça, como no tema escuro do app */
   --cpu: #1f8a48;
