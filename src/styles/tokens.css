@@ -105,7 +105,7 @@
   /*
    * Escala de tipo: todo tamanho do site sai daqui, sem meio pixel.
    * text-* para texto e rótulos, num-* para os números grandes das demonstrações,
-   * display-* para os títulos de seção (md) e das duas aberturas (lg).
+   * display-* para os títulos de seção (md), da abertura (hero) e do fim da página (lg).
    * Pesos: 400 no texto corrido, 500 em títulos, rótulos e botões, 600 só nos números.
    */
   --text-2xs: 11px;
@@ -124,6 +124,8 @@
   --num-2xl: 72px;
   --display-md: clamp(36px, 4.6vw, 72px);
   --display-lg: clamp(46px, 6vw, 96px);
+  /* a abertura do computador: um degrau abaixo do lg, para o símbolo e os botões respirarem */
+  --display-hero: clamp(44px, 5.5vw, 88px);
   /* o título da abertura no celular: grande como o do computador, cabendo "Monitore, teste" numa linha */
   --display-phone: clamp(46px, 14.8vw, 64px);
 
