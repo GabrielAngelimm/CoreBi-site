@@ -6,9 +6,9 @@
  *
  * Cada anel tem um caráter, e tudo o que ele desenha fica em cima da própria linha, para
  * passar por baixo das bolhas em vez de raspar nelas:
- * 1. linha colorida: em volta de cada bolha a linha tem a cor da peça e vai se misturando até
- *    a cor da próxima; doze marcas cruzando a linha, como as horas de um relógio, longe das bolhas
- * 2. linha nas cores das peças dele, mais clara, com pontos cinza em cima
+ * 1. linha em faixas: em volta de cada bolha a linha tem a cor da peça e entre uma bolha e
+ *    outra fica cinza; doze marcas cruzando a linha, como as horas de um relógio, longe das bolhas
+ * 2. a mesma alternância nas cores das peças dele, mais clara, com pontos cinza em cima
  * 3. linha cinza com marcas finas cruzando, como uma régua
  */
 import Bubble from "@/components/ui/Bubble.astro";
@@ -32,31 +32,39 @@ const vars = { ...radius(1), ...radius(2), ...radius(3) };
 const mod = (n: number) => ((n % 360) + 360) % 360;
 
 /**
- * A cor da linha acompanha as bolhas: cada peça segura a própria cor por `hold` graus de cada
- * lado e o trecho entre duas peças mistura as duas (em oklab, que passa por tons calmos).
+ * A linha alterna cor e cinza, como faixas passando com o anel: em volta de cada bolha ela
+ * tem a cor da peça por `hold` graus de cada lado, apaga em `fade` graus e segue cinza até a
+ * faixa da próxima. As faixas medem menos que o vão mais curto entre duas bolhas (75°), então
+ * sempre sobra um trecho cinza entre elas.
  * O conic-gradient conta a partir do meio-dia; os ângulos das peças, a partir das 3 horas.
  */
 function trackColors(items: readonly OrbitItem[], key: "angle" | "mobileAngle", tone: number) {
-  const hold = 10;
-  const stops = items
+  const hold = 12;
+  const fade = 12;
+  const gray = "var(--dial-line)";
+  const bands = items
     .map((item) => ({
       at: mod(item[key] + 90),
       color: item.part
         ? `color-mix(in srgb, ${parts[item.part].color} ${tone}%, var(--dial-line))`
-        : "var(--dial-line)",
+        : gray,
     }))
     .sort((x, y) => x.at - y.at);
-  const first = stops[0];
+  const first = bands[0];
   if (!first) return "none";
-  const body = stops
-    .map((stop) => {
-      const at = stop.at - first.at;
-      return at === 0
-        ? `${stop.color} 0deg ${hold}deg`
-        : `${stop.color} ${at - hold}deg ${at + hold}deg`;
+  // começa no cinza logo antes da primeira faixa, então nenhuma faixa cruza o fim da volta
+  const from = first.at - hold - fade;
+  const body = bands
+    .map((band) => {
+      const at = band.at - from;
+      return [
+        `${gray} ${at - hold - fade}deg`,
+        `${band.color} ${at - hold}deg ${at + hold}deg`,
+        `${gray} ${at + hold + fade}deg`,
+      ].join(", ");
     })
     .join(", ");
-  return `conic-gradient(in oklab from ${first.at}deg, ${body}, ${first.color} ${360 - hold}deg)`;
+  return `conic-gradient(in oklab from ${from}deg, ${body}, ${gray} 360deg)`;
 }
 
 /**

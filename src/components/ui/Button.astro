@@ -5,7 +5,7 @@ import type { IconName } from "./icons";
 
 type Props = HTMLAttributes<"a"> & {
   /**
-   * ink é a ação principal (o verde-água chapado do app) e line a secundária, sobre a página;
+   * ink é a ação principal (o azul do B do logo) e line a secundária, sobre a página;
    * light e ghost são as mesmas duas sobre as seções mais escuras.
    */
   variant?: "ink" | "line" | "light" | "ghost";
@@ -54,6 +54,7 @@ const target = external ? { target: "_blank", rel: "noopener" } : {};
 
   .ink,
   .light {
+    border-color: var(--action-line);
     background: var(--action);
     color: var(--on-action);
     box-shadow: var(--shadow-sm);

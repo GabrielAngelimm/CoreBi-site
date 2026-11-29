@@ -1,7 +1,7 @@
 ---
-import AppTile from "@/components/ui/AppTile.astro";
 import Button from "@/components/ui/Button.astro";
 import Icon from "@/components/ui/Icon.astro";
+import Logo from "@/components/ui/Logo.astro";
 import { site } from "@/config/site";
 import type { Release } from "@/lib/release";
 import Orbit from "./Orbit.astro";
@@ -16,7 +16,7 @@ const { release } = Astro.props;
 <section id="abertura" class="hero" aria-labelledby="hero-title" data-hero>
   <Orbit />
   <div class="wrap content">
-    <AppTile size="lg" class="enter" />
+    <Logo class="mark enter" />
     <h1 id="hero-title" class="enter">
       <span>Monitore, teste</span>
       <span>e cuide do PC.</span>
@@ -103,8 +103,11 @@ const { release } = Astro.props;
     zoom: min(var(--fit), 1);
   }
 
-  .content :global(.tile) {
-    margin-bottom: 32px;
+  /* o símbolo sozinho, estampado no fundo, sem azulejo em volta */
+  .content :global(.mark) {
+    width: 104px;
+    height: 104px;
+    margin-bottom: 40px;
   }
 
   h1 {
@@ -119,8 +122,11 @@ const { release } = Astro.props;
     white-space: nowrap;
   }
 
+  /* a terceira linha é a conclusão: um degrau menor, para as duas primeiras mandarem */
   h1 .soft {
-    margin-top: 0.04em;
+    margin-top: 0.08em;
+    font-size: 0.8em;
+    letter-spacing: -0.03em;
   }
 
   .lead {

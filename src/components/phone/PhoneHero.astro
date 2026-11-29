@@ -6,8 +6,8 @@
  * param. O título não espera animação: aparece junto com a página.
  * O mostrador ocupa o espaço que a tela tiver acima do texto, então tudo cabe na primeira tela.
  */
-import AppTile from "@/components/ui/AppTile.astro";
 import Icon from "@/components/ui/Icon.astro";
+import Logo from "@/components/ui/Logo.astro";
 import { parts, type Part } from "@/data/parts";
 import { formatSize } from "@/lib/format";
 import type { Release } from "@/lib/release";
@@ -82,7 +82,7 @@ const rings = meters.map((m, i) => {
         </span>
       ))}
     </div>
-    <AppTile class="core" />
+    <Logo class="core" />
   </div>
 
   <div class="wrap text">
@@ -177,8 +177,10 @@ const rings = meters.map((m, i) => {
     height: calc(var(--size) * 0.072);
   }
 
+  /* o símbolo sozinho no meio do anel, sem azulejo */
   .dial :global(.core) {
-    --s: calc(var(--size) * 0.46);
+    width: calc(var(--size) * 0.34);
+    height: calc(var(--size) * 0.34);
     position: absolute;
     top: 50%;
     left: 50%;
@@ -239,6 +241,13 @@ const rings = meters.map((m, i) => {
   .title span {
     display: block;
     white-space: nowrap;
+  }
+
+  /* a terceira linha é a conclusão: um degrau menor, como na abertura do computador */
+  .title .soft {
+    margin-top: 0.08em;
+    font-size: 0.8em;
+    letter-spacing: -0.03em;
   }
 
   .lead {

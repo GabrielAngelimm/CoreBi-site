@@ -64,7 +64,7 @@ button {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--signal) 32%, transparent);
+  background: var(--action-hover);
   color: var(--ink);
 }
 

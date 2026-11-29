@@ -54,10 +54,15 @@
   --danger-text: #f29a91;
   --success: #6fc889;
 
-  /* a ação principal é o verde-água chapado, como no app */
-  --action: var(--signal);
-  --action-hover: var(--signal-hi);
-  --on-action: var(--on-signal);
+  /*
+   * a ação principal e o item escolhido: o azul-petróleo do B do logo (#172E3A em
+   * brand/geometry.json), um pouco mais cheio para se ler no fundo escuro, com um fio mais claro
+   * na borda; o verde-água fica só no "i" do logo, nos dados e no foco
+   */
+  --action: #173a4c;
+  --action-hover: #1d4860;
+  --action-line: #285a74;
+  --on-action: #e6eaec;
 
   /* cor de cada peça, como no tema escuro do app */
   --cpu: #1f8a48;

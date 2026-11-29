@@ -145,8 +145,8 @@ import { nav, site } from "@/config/site";
     height: 100%;
     width: var(--w, 0);
     border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--ink) 9%, transparent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+    background: var(--action);
+    box-shadow: 0 0 0 1px var(--action-line);
     opacity: 0;
     transform: translateX(var(--x, 0));
     transition:
@@ -200,11 +200,6 @@ import { nav, site } from "@/config/site";
 
   .header:global(.on-dark) .nav a {
     color: var(--night-muted);
-  }
-
-  .header:global(.on-dark) .indicator {
-    background: color-mix(in srgb, var(--night-fg) 12%, transparent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--night-fg) 10%, transparent);
   }
 
   .header:global(.on-dark) .github:hover {
