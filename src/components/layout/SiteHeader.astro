@@ -30,9 +30,7 @@ import { nav, site } from "@/config/site";
         >
           <Icon name="githubSolid" />
         </a>
-        <Button href="#baixar" size="sm" icon="download" class="cta">
-          Baixar
-        </Button>
+        <Button href="#baixar" size="sm" icon="download" class="cta" aria-label="Baixar o CoreBi" />
       </div>
     </div>
   </div>
@@ -65,8 +63,8 @@ import { nav, site } from "@/config/site";
     box-shadow:
       0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent) inset,
       var(--shadow-sm);
-    backdrop-filter: saturate(1.6) blur(16px);
-    -webkit-backdrop-filter: saturate(1.6) blur(16px);
+    backdrop-filter: saturate(1.4) blur(24px);
+    -webkit-backdrop-filter: saturate(1.4) blur(24px);
     pointer-events: auto;
     transition:
       background-color 0.35s,
@@ -83,14 +81,14 @@ import { nav, site } from "@/config/site";
       0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent) inset,
       0 2px 6px color-mix(in srgb, var(--shade) 30%, transparent),
       0 18px 40px -18px color-mix(in srgb, var(--shade) 70%, transparent);
-    backdrop-filter: saturate(1.8) blur(22px);
-    -webkit-backdrop-filter: saturate(1.8) blur(22px);
+    backdrop-filter: saturate(1.4) blur(28px);
+    -webkit-backdrop-filter: saturate(1.4) blur(28px);
   }
 
   /* sobre uma seção escura o vidro escurece junto */
   .header:global(.on-dark) .bar {
     border-color: color-mix(in srgb, var(--night-fg) 12%, transparent);
-    background: color-mix(in srgb, var(--night-2) 72%, transparent);
+    background: color-mix(in srgb, var(--night-2) 84%, transparent);
     box-shadow:
       0 1px 0 color-mix(in srgb, var(--night-fg) 8%, transparent) inset,
       0 18px 40px -18px rgb(0 0 0 / 60%);
@@ -145,8 +143,8 @@ import { nav, site } from "@/config/site";
     height: 100%;
     width: var(--w, 0);
     border-radius: var(--radius-pill);
-    background: var(--action);
-    box-shadow: 0 0 0 1px var(--action-line);
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent);
     opacity: 0;
     transform: translateX(var(--x, 0));
     transition:
@@ -180,6 +178,13 @@ import { nav, site } from "@/config/site";
 
   .github:hover {
     background: var(--tint);
+  }
+
+  /* baixar no cabeçalho é só o ícone, do tamanho do botão do GitHub; o texto fica na abertura */
+  .actions :global(.cta) {
+    width: 42px;
+    height: 42px;
+    padding: 0;
   }
 
   .github :global(.icon) {

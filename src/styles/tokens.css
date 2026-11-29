@@ -15,8 +15,8 @@
   --paper-soft: #181c1f;
   --tint: #1c2022;
   --glass: rgb(21 25 28 / 86%); /* painel sobre o fundo pontilhado */
-  --glass-soft: rgb(21 25 28 / 55%);
-  --glass-strong: rgb(14 18 20 / 78%); /* cabeçalho depois da abertura */
+  --glass-soft: rgb(21 25 28 / 72%); /* o cabeçalho na abertura: quase fosco */
+  --glass-strong: rgb(14 18 20 / 86%); /* cabeçalho depois da abertura */
 
   /* texto */
   --ink: #e6eaec;

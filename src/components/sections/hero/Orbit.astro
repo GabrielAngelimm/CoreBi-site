@@ -6,9 +6,9 @@
  *
  * Cada anel tem um caráter, e tudo o que ele desenha fica em cima da própria linha, para
  * passar por baixo das bolhas em vez de raspar nelas:
- * 1. linha em faixas: em volta de cada bolha a linha tem a cor da peça e entre uma bolha e
- *    outra fica cinza; doze marcas cruzando a linha, como as horas de um relógio, longe das bolhas
- * 2. a mesma alternância nas cores das peças dele, mais clara, com pontos cinza em cima
+ * 1. linha com rastro: cada bolha deixa para trás a cor da peça, que vai sumindo até o cinza;
+ *    doze marcas cruzando a linha, como as horas de um relógio, longe das bolhas
+ * 2. o mesmo rastro, mais fraco, com pontos cinza em cima
  * 3. linha cinza com marcas finas cruzando, como uma régua
  */
 import Bubble from "@/components/ui/Bubble.astro";
@@ -32,39 +32,58 @@ const vars = { ...radius(1), ...radius(2), ...radius(3) };
 const mod = (n: number) => ((n % 360) + 360) % 360;
 
 /**
- * A linha alterna cor e cinza, como faixas passando com o anel: em volta de cada bolha ela
- * tem a cor da peça por `hold` graus de cada lado, apaga em `fade` graus e segue cinza até a
- * faixa da próxima. As faixas medem menos que o vão mais curto entre duas bolhas (75°), então
- * sempre sobra um trecho cinza entre elas.
+ * A cor da linha é o rastro de cada bolha: na bolha a linha tem a cor da peça; para trás, no
+ * caminho que a bolha acabou de percorrer, a cor vai perdendo força devagar até virar o cinza
+ * do mostrador, um pouco antes da bolha seguinte; para a frente ela apaga em poucos graus.
+ * Como o anel gira, o rastro anda junto com a bolha.
+ * `turn` é o sentido do anel: "left" gira no anti-horário, então o rastro fica nos ângulos
+ * maiores; "right", nos menores. `tone` é a força da cor na bolha (o resto é cinza).
+ * O gradiente é amostrado de 3 em 3 graus no build, e trechos iguais seguidos viram um só.
  * O conic-gradient conta a partir do meio-dia; os ângulos das peças, a partir das 3 horas.
  */
-function trackColors(items: readonly OrbitItem[], key: "angle" | "mobileAngle", tone: number) {
-  const hold = 12;
-  const fade = 12;
-  const gray = "var(--dial-line)";
-  const bands = items
-    .map((item) => ({
-      at: mod(item[key] + 90),
-      color: item.part
-        ? `color-mix(in srgb, ${parts[item.part].color} ${tone}%, var(--dial-line))`
-        : gray,
-    }))
-    .sort((x, y) => x.at - y.at);
-  const first = bands[0];
-  if (!first) return "none";
-  // começa no cinza logo antes da primeira faixa, então nenhuma faixa cruza o fim da volta
-  const from = first.at - hold - fade;
-  const body = bands
-    .map((band) => {
-      const at = band.at - from;
-      return [
-        `${gray} ${at - hold - fade}deg`,
-        `${band.color} ${at - hold}deg ${at + hold}deg`,
-        `${gray} ${at + hold + fade}deg`,
-      ].join(", ");
-    })
-    .join(", ");
-  return `conic-gradient(in oklab from ${from}deg, ${body}, ${gray} 360deg)`;
+function trackColors(
+  items: readonly OrbitItem[],
+  key: "angle" | "mobileAngle",
+  tone: number,
+  turn: "left" | "right",
+) {
+  const dir = turn === "left" ? 1 : -1;
+  const hold = 4;
+  const lead = 10;
+  const signed = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
+  const bubbles = items.flatMap((item) =>
+    item.part ? [{ at: mod(item[key] + 90), color: parts[item.part].color }] : [],
+  );
+  if (bubbles.length === 0) return "none";
+  // o rastro de cada bolha termina antes de encostar na que vem atrás dela
+  const tails = bubbles.map((b) => {
+    const gaps = bubbles.filter((o) => o !== b).map((o) => mod((o.at - b.at) * dir));
+    const gap = gaps.length ? Math.min(...gaps) : 360;
+    return { ...b, trail: Math.min(150, gap - lead - 6) };
+  });
+  const weight = (theta: number, b: (typeof tails)[number]) => {
+    const d = signed(theta - b.at) * dir;
+    if (Math.abs(d) <= hold) return 1;
+    if (d < 0) return Math.max(0, 1 - (-d - hold) / lead);
+    const t = (d - hold) / b.trail;
+    return t >= 1 ? 0 : (1 - t) ** 1.7;
+  };
+  const stops: string[] = [];
+  let last = "";
+  for (let theta = 0; theta <= 360; theta += 3) {
+    let best = { w: 0, color: "" };
+    for (const b of tails) {
+      const w = weight(theta, b);
+      if (w > best.w) best = { w, color: b.color };
+    }
+    const pct = Math.round(best.w * tone);
+    const color =
+      pct === 0 ? "var(--arc)" : `color-mix(in oklab, ${best.color} ${pct}%, var(--arc))`;
+    if (color === last && theta !== 360) continue;
+    stops.push(`${color} ${theta}deg`);
+    last = color;
+  }
+  return `conic-gradient(${stops.join(", ")})`;
 }
 
 /**
@@ -95,12 +114,12 @@ const ring1 = layers[0]?.items ?? [];
 const ring2 = layers[1]?.items ?? [];
 const track = {
   1: {
-    "--track-d": trackColors(ring1, "angle", 100),
-    "--track-m": trackColors(ring1, "mobileAngle", 100),
+    "--track-d": trackColors(ring1, "angle", 72, rings[1].turn),
+    "--track-m": trackColors(ring1, "mobileAngle", 72, rings[1].turn),
   },
   2: {
-    "--track-d": trackColors(ring2, "angle", 55),
-    "--track-m": trackColors(ring2, "mobileAngle", 55),
+    "--track-d": trackColors(ring2, "angle", 56, rings[2].turn),
+    "--track-m": trackColors(ring2, "mobileAngle", 56, rings[2].turn),
   },
   3: {},
 };
@@ -166,6 +185,8 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
    * Tudo no desktop é medido em --u, então o desenho inteiro escala junto, sem JavaScript.
    */
   .dial {
+    /* o cinza dos anéis, um tom acima das linhas do mostrador */
+    --arc: color-mix(in srgb, var(--dial-line) 62%, var(--dial-major));
     --u: min(1px, 100vw / 1920, 100vh / 900);
     --cy: 50%;
     --r1: var(--r1-d);
@@ -242,7 +263,7 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
   }
 
   .mono {
-    border: 1px solid var(--dial-line);
+    border: 1px solid var(--arc);
   }
 
   .ticks {
