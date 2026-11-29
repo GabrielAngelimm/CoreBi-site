@@ -111,12 +111,12 @@ const ring1 = layers[0]?.items ?? [];
 const ring2 = layers[1]?.items ?? [];
 const track = {
   1: {
-    "--track-d": trackColors(ring1, "angle", 72),
-    "--track-m": trackColors(ring1, "mobileAngle", 72),
+    "--track-d": trackColors(ring1, "angle", 56),
+    "--track-m": trackColors(ring1, "mobileAngle", 56),
   },
   2: {
-    "--track-d": trackColors(ring2, "angle", 56),
-    "--track-m": trackColors(ring2, "mobileAngle", 56),
+    "--track-d": trackColors(ring2, "angle", 44),
+    "--track-m": trackColors(ring2, "mobileAngle", 44),
   },
   3: {},
 };
@@ -382,15 +382,15 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
 
   /* o toque de cor no fio da bolha diminui de dentro para fora, como o rastro */
   .l1 {
-    --edge: 55%;
+    --edge: 42%;
   }
 
   .l2 {
-    --edge: 45%;
+    --edge: 34%;
   }
 
   .l3 {
-    --edge: 35%;
+    --edge: 26%;
   }
 
   /* fora da abertura, tudo para onde está e continua dali na volta */

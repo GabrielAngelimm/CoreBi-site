@@ -4,6 +4,7 @@
  * traço, o título e os dois botões (baixar e GitHub). Depois da tela, o rodapé com os links.
  */
 import Logo from "@/components/ui/Logo.astro";
+import NightGrid from "@/components/ui/NightGrid.astro";
 import { footerLinks } from "@/config/site";
 import type { Release } from "@/lib/release";
 import PhoneActions from "./PhoneActions.astro";
@@ -23,6 +24,7 @@ const year = new Date().getFullYear();
   data-m-section=""
   aria-labelledby="m-final-title"
 >
+  <NightGrid cell={32} />
   <div class="wrap content">
     <svg class="mark" viewBox="0 0 256 256" aria-hidden="true">
       <polygon
@@ -79,24 +81,6 @@ const year = new Date().getFullYear();
     overflow: hidden;
     background: var(--night);
     color: var(--night-fg);
-  }
-
-  /* a grade fina da versão do computador, sumindo nas bordas */
-  .m-final::after {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background-image:
-      linear-gradient(color-mix(in srgb, var(--night-fg) 5%, transparent) 1px, transparent 1px),
-      linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--night-fg) 5%, transparent) 1px,
-        transparent 1px
-      );
-    background-size: 32px 32px;
-    mask-image: radial-gradient(ellipse 80% 50% at 50% 30%, #000 20%, transparent 75%);
-    content: "";
-    pointer-events: none;
   }
 
   .content {

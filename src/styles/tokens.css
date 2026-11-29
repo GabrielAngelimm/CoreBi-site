@@ -136,9 +136,6 @@
   /* sombras: pretas e curtas; no escuro quem separa o cartão do fundo é o fio */
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
   --shadow-md: 0 2px 4px rgb(0 0 0 / 30%), 0 12px 32px -8px rgb(0 0 0 / 55%);
-  --shadow-icon:
-    0 1px 0 rgb(255 255 255 / 6%) inset, 0 2px 4px rgb(0 0 0 / 40%),
-    0 26px 56px -18px rgb(0 0 0 / 80%);
 
   /* layout */
   --wrap: 1280px;
