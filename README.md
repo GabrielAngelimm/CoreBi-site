@@ -37,7 +37,7 @@ src/
 │   ├── sections/     uma pasta por seção da página, na ordem em que aparecem
 │   │   ├── hero/       abertura com os três anéis girando e as peças presas neles
 │   │   ├── monitoring/ sensores, armazenamento e rede, um componente por bloco
-│   │   ├── gaming/     OverlayBi e Benchmark, a seção escura
+│   │   ├── gaming/     OverlayBi e Benchmark, a seção um degrau mais escura
 │   │   └── ...         about, stress-test, drivers, apps, install-steps, faq, final
 │   ├── phone/        a versão do celular inteira (veja abaixo)
 │   └── ui/           peças reutilizadas (botão, ícone, bolha, logo, FeatureTile, WindowFrame...)
@@ -53,6 +53,7 @@ Regras que o projeto segue:
 
 - **Conteúdo fora da marcação.** Textos, listas e números ficam em `src/data/` e `src/config/`. Para mudar uma pergunta do FAQ, mexa só em `data/faq.ts`.
 - **Cores e medidas só por token.** `styles/tokens.css` define cores (uma por peça, como no app), fontes, raios, sombras e curvas de movimento. Componentes não usam valores soltos; a única exceção são o preto e o branco das máscaras, que valem como transparência e não como cor.
+- **A paleta é o tema escuro do app.** As cores saem do tema "Grafite" do CoreBi (`Shell/ThemeManager.cs` no repositório do app): a página é o fundo da bancada, os cartões são os painéis, Jogos e o fim descem um degrau, para o preto do palco. A ação principal é o verde-água chapado com texto escuro, como no app; as sombras são pretas e curtas, e quem separa o cartão do fundo é o fio de 1 px. Nada acende: sem brilho, neon ou degradê de enfeite.
 - **Tipo numa escala curta.** Tamanhos só pelos tokens `--text-*` (11 a 28 px), `--num-*` (números grandes) e `--display-*` (títulos de tela). Peso 400 no texto, 500 em títulos, rótulos e botões, 600 só nos números. Sem itálico e sem caixa alta.
 - **Sem enfeite.** Nada de selos acima dos títulos, brilhos, efeito de entrada ao rolar ou mola nos botões. Cor e movimento aparecem onde mostram um dado do app.
 - **Espaço em múltiplos de 4.** Margens e espaçamentos usam 4, 8, 12, 16, 24, 32, 48, 64 e 96 px.

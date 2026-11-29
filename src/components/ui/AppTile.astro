@@ -1,5 +1,5 @@
 ---
-/** O ícone do app num azulejo branco com borda dupla, como na hero. */
+/** O ícone do app num azulejo com borda dupla, como na hero. */
 import Logo from "./Logo.astro";
 
 interface Props {
@@ -24,9 +24,11 @@ const { size = "md", class: className } = Astro.props;
     height: var(--s);
     border-radius: calc(var(--s) * 0.27);
     background: var(--paper);
+    /* no escuro o azulejo é um painel do app: fio fino por dentro, aro discreto por fora */
     box-shadow:
+      inset 0 0 0 1px var(--line),
       var(--shadow-icon),
-      0 0 0 calc(var(--s) * 0.065) var(--glass-soft),
+      0 0 0 calc(var(--s) * 0.065) color-mix(in srgb, var(--ink) 3%, var(--bg)),
       0 0 0 calc(var(--s) * 0.065 + 1px) var(--line);
   }
 

@@ -4,7 +4,10 @@ import Icon from "./Icon.astro";
 import type { IconName } from "./icons";
 
 type Props = HTMLAttributes<"a"> & {
-  /** ink e line para fundo claro; light e ghost para fundo escuro. */
+  /**
+   * ink é a ação principal (o verde-água chapado do app) e line a secundária, sobre a página;
+   * light e ghost são as mesmas duas sobre as seções mais escuras.
+   */
   variant?: "ink" | "line" | "light" | "ghost";
   size?: "md" | "sm";
   icon?: IconName;
@@ -49,14 +52,16 @@ const target = external ? { target: "_blank", rel: "noopener" } : {};
     height: 18px;
   }
 
-  .ink {
-    background: var(--ink);
-    color: var(--on-ink);
+  .ink,
+  .light {
+    background: var(--action);
+    color: var(--on-action);
     box-shadow: var(--shadow-sm);
   }
 
-  .ink:hover {
-    background: var(--ink-2);
+  .ink:hover,
+  .light:hover {
+    background: var(--action-hover);
   }
 
   .line {
@@ -68,15 +73,6 @@ const target = external ? { target: "_blank", rel: "noopener" } : {};
 
   .line:hover {
     border-color: var(--faint);
-  }
-
-  .light {
-    background: var(--night-fg);
-    color: var(--night);
-  }
-
-  .light:hover {
-    background: #fff;
   }
 
   .ghost {

@@ -3,62 +3,80 @@
  * Cores, tipos, sombras e movimento vêm daqui. Componentes não usam valores soltos.
  */
 :root {
+  /*
+   * Paleta escura: o tema "Grafite" do app (ThemeManager.cs no repositório do CoreBi).
+   * A página é o fundo da bancada, os cartões são os painéis e as seções que já eram escuras
+   * (Jogos e o fim) descem um degrau, para o preto do palco do app.
+   */
+
   /* superfícies */
-  --bg: #f5f7f8;
-  --paper: #ffffff;
-  --paper-soft: #fbfcfc;
-  --tint: #eef2f4;
-  --glass: rgb(255 255 255 / 86%); /* superfície clara sobre o fundo pontilhado */
-  --glass-soft: rgb(255 255 255 / 55%);
-  --glass-strong: rgb(255 255 255 / 78%); /* cabeçalho depois da abertura */
+  --bg: #0e1214;
+  --paper: #15191c;
+  --paper-soft: #181c1f;
+  --tint: #1c2022;
+  --glass: rgb(21 25 28 / 86%); /* painel sobre o fundo pontilhado */
+  --glass-soft: rgb(21 25 28 / 55%);
+  --glass-strong: rgb(14 18 20 / 78%); /* cabeçalho depois da abertura */
 
   /* texto */
-  --ink: #0f1a20;
-  --ink-2: #1e2a31;
-  --text: #24313a;
-  --muted: #55636b;
-  --faint: #68737a; /* 4,5:1 sobre o fundo, para texto pequeno */
-  --soft: #848f96; /* 3:1 sobre o fundo, só para texto grande */
-  --on-ink: #ffffff; /* texto sobre fundo escuro ou colorido */
+  --ink: #e6eaec;
+  --ink-2: #ffffff;
+  --text: #c4cbce;
+  --muted: #a3aaae;
+  --faint: #868d91; /* 4,5:1 sobre os cartões, para texto pequeno */
+  --soft: #6b757b; /* 3:1 sobre o fundo, só para texto grande */
+  --on-ink: #0e1214; /* texto sobre um preenchimento claro (tinta) */
+  --on-color: #ffffff; /* texto sobre um preenchimento escuro e colorido (o azul do Windows) */
+
+  /* sombra: no escuro ela só aprofunda, nunca acende */
+  --shade: #000000;
 
   /* linhas */
-  --line: #e2e7ea;
-  --line-2: #d2d9de;
-  --tick: #aab5bb;
+  --line: #24282b;
+  --line-2: #353a3d;
+  --tick: #4b5357;
 
-  /* mostradores (anéis, trilhos e marcas dos medidores), do mais claro ao mais escuro */
-  --dial-ring: #e3e8eb;
-  --dial-line: #d6dee2;
-  --dial-tick: #cdd5da;
-  --dial-major: #8d9aa2;
+  /* mostradores (anéis, trilhos e marcas dos medidores), do mais discreto ao mais visível */
+  --dial-ring: #1c2124;
+  --dial-line: #262c2f;
+  --dial-tick: #30373b;
+  --dial-major: #646e74;
 
   /* marca */
-  --signal: #0a857c;
-  --signal-hi: #27c9bc;
-  --signal-text: #087a72; /* o verde da marca escurecido para texto corrido */
-  --danger: #c8392e;
-  --danger-soft: #fbe9e7;
-  --danger-text: #8a2a22;
-  --success: #2f8f4e;
+  --signal: #27c9bc;
+  --signal-hi: #4dd9cd;
+  --signal-text: #27c9bc;
+  --signal-deep: #12aa9d;
+  --on-signal: #03201d; /* texto e glifos sobre o verde-água, como no app */
+  --focus: #5fdccf;
+  --danger: #ee6e63;
+  --danger-soft: rgb(238 110 99 / 14%);
+  --danger-text: #f29a91;
+  --success: #6fc889;
 
-  /* cor de cada peça, como no app */
-  --cpu: #17703a;
-  --gpu: #c55f1d;
-  --memory: #8a66d9;
-  --storage: #1f5fa8;
-  --board: #9a7430;
-  --net: #8c7a00;
-  --cpu-soft: #e3f1e8;
+  /* a ação principal é o verde-água chapado, como no app */
+  --action: var(--signal);
+  --action-hover: var(--signal-hi);
+  --on-action: var(--on-signal);
 
-  /* superfícies escuras (OverlayBi, código) */
-  --night: #0e1214;
-  --night-2: #15191c;
-  --night-line: #2a2f33;
+  /* cor de cada peça, como no tema escuro do app */
+  --cpu: #1f8a48;
+  --gpu: #e8894a;
+  --memory: #b296ff;
+  --storage: #4a82cc;
+  --board: #c8a370;
+  --net: #e3d45b;
+  --cpu-soft: rgb(31 138 72 / 12%);
+
+  /* superfícies das seções escuras (Jogos, o fim, o terminal), um degrau abaixo da página */
+  --night: #07090a;
+  --night-2: #111517;
+  --night-line: #22272a;
   --night-fg: #e6eaec;
   --night-muted: #a3aaae;
   --night-faint: #80878b;
-  --night-soft: #6f797f; /* segunda linha dos títulos sobre o fundo escuro */
-  --night-signal: #10373a; /* botão marcado sobre fundo escuro */
+  --night-soft: #6b757b; /* segunda linha dos títulos sobre o fundo escuro */
+  --night-signal: #10373a; /* botão marcado sobre fundo escuro (NavSel do app) */
 
   /* o aviso do SmartScreen do Windows, desenhado na seção Instalar */
   --win-blue: #0f4c95;
@@ -107,11 +125,12 @@
   --radius-lg: 24px;
   --radius-pill: 999px;
 
-  /* sombras */
-  --shadow-sm: 0 1px 2px rgb(15 26 32 / 6%), 0 2px 6px rgb(15 26 32 / 5%);
-  --shadow-md: 0 2px 4px rgb(15 26 32 / 4%), 0 10px 28px -6px rgb(15 26 32 / 12%);
+  /* sombras: pretas e curtas; no escuro quem separa o cartão do fundo é o fio */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-md: 0 2px 4px rgb(0 0 0 / 30%), 0 12px 32px -8px rgb(0 0 0 / 55%);
   --shadow-icon:
-    0 1px 0 #fff inset, 0 2px 4px rgb(15 26 32 / 6%), 0 26px 56px -18px rgb(15 26 32 / 34%);
+    0 1px 0 rgb(255 255 255 / 6%) inset, 0 2px 4px rgb(0 0 0 / 40%),
+    0 26px 56px -18px rgb(0 0 0 / 80%);
 
   /* layout */
   --wrap: 1280px;
@@ -130,7 +149,7 @@
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-in-out: cubic-bezier(0.6, 0, 0.4, 1);
 
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 @media (min-height: 1000px) and (min-width: 1600px) {
