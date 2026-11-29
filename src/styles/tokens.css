@@ -114,6 +114,8 @@
   --text-md: 14px;
   --text-base: 15px;
   --text-lg: 17px;
+  /* o subtítulo da abertura */
+  --text-lead: 18px;
   --text-xl: 20px;
   --text-2xl: 24px;
   --text-3xl: 28px;
@@ -125,7 +127,7 @@
   --display-md: clamp(36px, 4.6vw, 72px);
   --display-lg: clamp(46px, 6vw, 96px);
   /* a abertura do computador: um degrau abaixo do lg, para o símbolo e os botões respirarem */
-  --display-hero: clamp(44px, 5.5vw, 88px);
+  --display-hero: clamp(45px, 5.75vw, 92px);
   /* o título da abertura no celular: grande como o do computador, cabendo "Monitore, teste" numa linha */
   --display-phone: clamp(46px, 14.8vw, 64px);
 

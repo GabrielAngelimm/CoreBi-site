@@ -24,19 +24,20 @@ const { release } = Astro.props;
     </h1>
     <p class="lead enter">
       <span class="long">
-        Veja cada peça ao vivo, teste o PC no limite, acompanhe o FPS e reinstale tudo depois de
-        formatar.
-        <span class="facts">Para Windows, grátis, de código aberto e sem conta.</span>
+        <span class="row">
+          Sensores ao vivo, teste de carga, FPS no jogo, drivers e apps instalados num clique.
+        </span>
+        <span class="row">Grátis, de código aberto e sem conta.</span>
       </span>
       <span class="short">
         Sensores ao vivo, FPS, teste de carga, drivers e apps. Grátis e de código aberto.
       </span>
     </p>
     <div class="actions enter">
-      <Button href={release.installer.url} icon="download">
+      <Button href={release.installer.url} icon="download" size="lg">
         Baixar para Windows
       </Button>
-      <Button href={site.links.code} variant="line" icon="githubSolid" external>
+      <Button href={site.links.code} variant="line" icon="githubSolid" size="lg" external>
         Ver no GitHub
       </Button>
     </div>
@@ -59,7 +60,8 @@ const { release } = Astro.props;
     justify-content: center;
     min-height: 100vh;
     min-height: 100svh;
-    padding: var(--header-space) 0 96px;
+    /* o bloco fica um pouco acima do meio, mais perto do cabeçalho */
+    padding: var(--header-space) 0 calc(136px * var(--fit));
     overflow: hidden;
     scroll-snap-align: start;
   }
@@ -106,9 +108,9 @@ const { release } = Astro.props;
 
   /* o símbolo sozinho, estampado no fundo, sem azulejo em volta */
   .content :global(.mark) {
-    width: 184px;
-    height: 184px;
-    margin-bottom: 36px;
+    width: 200px;
+    height: 200px;
+    margin-bottom: 32px;
   }
 
   h1 {
@@ -130,19 +132,14 @@ const { release } = Astro.props;
     letter-spacing: -0.03em;
   }
 
-  /*
-   * o subtítulo: duas linhas dizendo o que o app faz e, numa terceira linha inteira, para quem
-   * ele é; um degrau menor que antes, para o título mandar
-   */
+  /* o subtítulo: uma linha do que o app faz e outra de para quem ele é, sem quebra */
   .lead {
-    max-width: 540px;
-    margin-top: 20px;
-    font-size: var(--text-lg);
+    margin-top: 24px;
+    font-size: var(--text-lead);
     line-height: 1.6;
-    text-wrap: balance;
   }
 
-  .facts {
+  .row {
     display: block;
     white-space: nowrap;
   }

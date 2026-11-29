@@ -9,7 +9,7 @@ type Props = HTMLAttributes<"a"> & {
    * light e ghost são as mesmas duas sobre as seções mais escuras.
    */
   variant?: "ink" | "line" | "light" | "ghost";
-  size?: "md" | "sm";
+  size?: "lg" | "md" | "sm";
   icon?: IconName;
   external?: boolean;
 };
@@ -84,6 +84,18 @@ const target = external ? { target: "_blank", rel: "noopener" } : {};
 
   .ghost:hover {
     border-color: color-mix(in srgb, var(--night-fg) 36%, transparent);
+  }
+
+  /* o par de botões da abertura: um passo maior que o normal */
+  .lg {
+    height: 56px;
+    padding: 0 28px;
+    font-size: var(--text-lg);
+  }
+
+  .lg :global(.icon) {
+    width: 20px;
+    height: 20px;
   }
 
   .sm {
