@@ -25,6 +25,22 @@ const gpuText = required(card, "[data-gpu]");
 const time = required(card, "[data-clock]");
 const message = required(card, "[data-message]");
 const buttons = [...card.querySelectorAll<HTMLButtonElement>("[data-scenario]")];
+const group = required(card, "[data-pcs]");
+const lit = required(card, "[data-pcs-lit]");
+
+/** Recorta a cópia acesa em volta do botão do PC escolhido; `instant` pula a transição. */
+function lightPc(index: number, instant = false): void {
+  const button = buttons[index];
+  if (!button) return;
+  const left = button.offsetLeft;
+  const right = group.offsetWidth - left - button.offsetWidth;
+  if (instant) lit.style.transition = "none";
+  lit.style.clipPath = `inset(3px ${right}px 3px ${left}px round 999px)`;
+  if (instant) {
+    void lit.offsetWidth;
+    lit.style.transition = "";
+  }
+}
 
 const { min, max, cut, steps, start } = stress;
 const W = 600;
@@ -59,6 +75,7 @@ function pick(index: number): void {
   gpu = [];
   for (const b of buttons)
     b.setAttribute("aria-pressed", String(b.dataset["scenario"] === String(index)));
+  lightPc(index);
   say("", "Rodando: CPU, GPU e RAM em 100\u00a0%");
 }
 
@@ -74,8 +91,7 @@ function draw(): void {
     [cpuTip, lastCpu],
     [gpuTip, lastGpu],
   ] as const) {
-    tip.style.left = `${(x(Math.max(0, last)) / W) * 100}%`;
-    tip.style.top = `${(y(value) / H) * 100}%`;
+    tip.style.transform = `translate(${((x(Math.max(0, last)) / W) * 100).toFixed(2)}%, ${((y(value) / H) * 100).toFixed(2)}%)`;
   }
   cpuText.textContent = decimal(lastCpu);
   gpuText.textContent = decimal(lastGpu);
@@ -114,6 +130,13 @@ function tick(): void {
     hold = HOLD;
   }
 }
+
+// a cópia acesa começa no PC do estado inicial e acompanha a fonte e a janela
+const settle = () => lightPc(current, true);
+settle();
+group.classList.add("lit-ready");
+void document.fonts.ready.then(settle);
+window.addEventListener("resize", settle);
 
 // com movimento reduzido o clique mostra o resultado do teste inteiro de uma vez
 for (const b of buttons) {

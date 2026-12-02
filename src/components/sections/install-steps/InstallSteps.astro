@@ -19,7 +19,7 @@ interface Props {
   release: Release;
 }
 
-const { installer } = Astro.props.release;
+const { installer, pageUrl } = Astro.props.release;
 const command = `Get-FileHash .\\${installer.name}`;
 const folder = "C:\\Users\\voce\\Downloads";
 const hash = installer.sha256;
@@ -108,7 +108,7 @@ const trace = Array.from({ length: 61 }, (_, i) => {
             )}
           </div>
         </WindowFrame>
-        {hash && (
+        {hash ? (
           <div class="check">
             <span class="match">
               <Icon name="check" />
@@ -124,6 +124,26 @@ const trace = Array.from({ length: 61 }, (_, i) => {
               <CopyButton text={hash} label="Copiar o SHA256 esperado">
                 Copiar código
               </CopyButton>
+            </span>
+          </div>
+        ) : (
+          // sem o SHA256 no build, a caixa leva até a página da versão, onde o GitHub mostra
+          // o código de cada arquivo: a promessa do passo continua de pé
+          <div class="check">
+            <span class="match pending">
+              <Icon name="arrowUpRight" />
+            </span>
+            <span class="check-text">
+              <b>Compare com o código da versão</b>
+              <span class="hint">O SHA256 de cada arquivo está na página da versão.</span>
+            </span>
+            <span class="copies">
+              <CopyButton text={`${command} -Algorithm SHA256`} label="Copiar o comando">
+                Copiar comando
+              </CopyButton>
+              <a class="release-link" href={pageUrl} target="_blank" rel="noopener">
+                Ver a versão
+              </a>
             </span>
           </div>
         )}
@@ -577,6 +597,49 @@ const trace = Array.from({ length: 61 }, (_, i) => {
   .check-text code {
     font: 400 var(--fs-sm) / 1.4 var(--font-mono);
     color: var(--muted);
+  }
+
+  .check-text .hint {
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  /* sem o código no build: um aro em vez do selo cheio, porque nada foi conferido ainda */
+  .match.pending {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--signal-hi);
+    color: var(--signal-hi);
+  }
+
+  /* o link da versão tem a forma dos botões de copiar ao lado */
+  .release-link {
+    display: inline-grid;
+    place-items: center;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: var(--r-pill);
+    background: var(--fill-2);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    font: 500 var(--fs-xs) / 1 var(--font-display);
+    color: var(--text);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      transform var(--dur-press) var(--ease-out),
+      background-color var(--dur-hover) ease,
+      color var(--dur-hover) ease;
+  }
+
+  .release-link:active {
+    transform: scale(0.96);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .release-link:hover {
+      background: var(--fill-3);
+      color: var(--ink);
+    }
   }
 
   .copies {

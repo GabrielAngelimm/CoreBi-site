@@ -5,7 +5,6 @@
  * texto da abertura já chegam na fonte certa, sem trocar de forma no meio do carregamento.
  */
 import "@fontsource/barlow/latin-500.css";
-import "@fontsource/barlow/latin-600.css";
 import "@fontsource/barlow-semi-condensed/latin-500.css";
 import "@fontsource/barlow-semi-condensed/latin-600.css";
 import "@fontsource/ibm-plex-sans/latin-400.css";
@@ -26,6 +25,8 @@ interface Props {
 const { title = site.title, description = site.description, app } = Astro.props;
 // com build.format "file" o caminho vem como /index.html; o endereço público não tem extensão
 const canonical = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ""), Astro.site);
+// a prévia dos links (WhatsApp, Discord, X): a abertura parada, gerada por `npm run og`
+const ogImage = new URL("/og.png", Astro.site);
 
 const structured = app && {
   "@context": "https://schema.org",
@@ -64,7 +65,15 @@ const structured = app && {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="O ícone do CoreBi no centro de um mostrador, com o título Monitore, teste e cuide do PC. Num app só."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
     {structured && <script type="application/ld+json" set:html={JSON.stringify(structured)} />}
   </head>
   <body>

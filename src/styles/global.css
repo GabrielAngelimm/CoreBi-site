@@ -89,9 +89,14 @@ section[id] {
     max(var(--gutter), env(safe-area-inset-right, 0px));
 }
 
-/* números que mudam não podem mudar de largura */
-.num {
-  font-variant-numeric: tabular-nums;
+/*
+ * Números que mudam não podem mudar de largura. !important porque o atalho `font:` dos
+ * componentes zera o font-variant-numeric: sem ele, "59,2" ficava mais largo que "61,1" e a
+ * unidade ao lado tremia a cada leitura. Vale também para os filhos, que têm o próprio atalho.
+ */
+.num,
+.num * {
+  font-variant-numeric: tabular-nums !important;
 }
 
 .visually-hidden {

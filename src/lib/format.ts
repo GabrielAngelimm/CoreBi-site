@@ -3,9 +3,12 @@ const sizeFormat = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
 });
 
-/** 57966303 → "55,3 MB" (base 1024, como o Windows mostra). */
+/** 57966303 → "55,3 MB"; acima de 1024 MB, "1,2 GB" (base 1024, como o Windows mostra). */
 export function formatSize(bytes: number): string {
-  return `${sizeFormat.format(bytes / 1024 / 1024)}\u00a0MB`;
+  const mb = bytes / 1024 / 1024;
+  return mb >= 1024
+    ? `${sizeFormat.format(mb / 1024)}\u00a0GB`
+    : `${sizeFormat.format(mb)}\u00a0MB`;
 }
 
 /** Encurta um hash para leitura: "226ea7e8…136228". */
@@ -44,4 +47,13 @@ const htmlEscapes: Record<string, string> = {
 export function emphasis(text: string): string {
   const escaped = text.replace(/[&<>"']/g, (c) => htmlEscapes[c] ?? c);
   return escaped.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+}
+
+/**
+ * Junta cada palavra de uma ou duas letras à seguinte com um espaço inseparável, para nenhuma
+ * linha terminar num "de", "o", "e", "no" ou "um" solto, como pede a boa tipografia em
+ * português: "Veja cada peça ao vivo" quebra antes de "ao", nunca depois.
+ */
+export function tidy(text: string): string {
+  return text.replace(/(^|[\s\u00a0])([\p{L}\p{N}]{1,2}) +/gu, "$1$2\u00a0");
 }

@@ -14,13 +14,15 @@ export interface Stat {
 
 interface Props {
   items: readonly Stat[];
+  /** Em duas colunas (2 × 2), quando quatro leituras não cabem numa linha. */
+  pairs?: boolean;
   class?: string;
 }
 
-const { items, class: className } = Astro.props;
+const { items, pairs = false, class: className } = Astro.props;
 ---
 
-<dl class:list={["stats", className]} style={`--n:${items.length}`}>
+<dl class:list={["stats", { pairs }, className]} style={`--n:${pairs ? 2 : items.length}`}>
   {items.map((s) => (
     <div>
       <dt style={s.color ? `--c:${s.color}` : undefined}>
@@ -53,6 +55,17 @@ const { items, class: className } = Astro.props;
   .stats > div + div {
     padding-left: 20px;
     border-left: 1px solid var(--edge);
+  }
+
+  /* em pares: o fio só entre as duas da mesma linha, e a segunda linha desce um pouco */
+  /* mesma forma de "div + div", mais o nth-child: vence a regra do fio */
+  .pairs > div + div:nth-child(2n + 1) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .pairs > div:nth-child(n + 3) {
+    margin-top: 18px;
   }
 
   dt {

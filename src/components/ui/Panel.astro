@@ -4,6 +4,8 @@
  * Quem posiciona o painel na grade é a seção, pela classe. `stage` é o painel sobre o palco
  * (a seção Jogos), um degrau mais escuro.
  */
+import { tidy } from "@/lib/format";
+
 interface Props {
   title?: string;
   text?: string;
@@ -12,7 +14,10 @@ interface Props {
   [key: `data-${string}`]: string | undefined;
 }
 
-const { title, text, tone = "page", class: className, ...rest } = Astro.props;
+// título e texto saem do resto: no <article> virariam atributos (e o title, uma dica no mouse)
+const { title: rawTitle, text: rawText, tone = "page", class: className, ...rest } = Astro.props;
+const title = rawTitle && tidy(rawTitle);
+const text = rawText && tidy(rawText);
 ---
 
 <article class:list={["panel", tone, className]} {...rest}>

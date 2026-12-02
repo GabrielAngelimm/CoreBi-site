@@ -5,6 +5,7 @@
  */
 import AppIcon from "@/components/ui/AppIcon.astro";
 import Button from "@/components/ui/Button.astro";
+import Meta from "@/components/ui/Meta.astro";
 import { site } from "@/config/site";
 import { formatSize } from "@/lib/format";
 import type { Release } from "@/lib/release";
@@ -49,11 +50,7 @@ const size = formatSize(installer.sizeBytes);
         <span class="long">Ver no </span>GitHub
       </Button>
     </div>
-    <p class="meta">
-      <span>Versão {release.version}</span>
-      <span>{site.systems}</span>
-      <span>{size}</span>
-    </p>
+    <Meta class="meta" items={[`Versão ${release.version}`, site.systems, size]} />
   </div>
 </section>
 
@@ -164,23 +161,8 @@ const size = formatSize(installer.sizeBytes);
     margin-top: 40px;
   }
 
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 4px 10px;
-    margin: 20px 0 0;
-    font: 500 var(--fs-sm) / 1.4 var(--font-display);
-    letter-spacing: 0.01em;
-    color: var(--faint);
-  }
-
-  /* o ponto entre os itens é só visual: o leitor de tela não o lê */
-  .meta span + span::before {
-    content: "·";
-    content: "·" / "";
-    margin-right: 10px;
-    color: var(--soft);
+  .content :global(.meta) {
+    margin-top: 20px;
   }
 
   /*
@@ -207,7 +189,7 @@ const size = formatSize(installer.sizeBytes);
     animation: rise 500ms var(--ease-out) 180ms both;
   }
 
-  .meta {
+  .content :global(.meta) {
     animation: fade-in 500ms var(--ease-out) 240ms both;
   }
 
@@ -298,7 +280,7 @@ const size = formatSize(installer.sizeBytes);
     h1,
     .lead,
     .actions,
-    .meta {
+    .content :global(.meta) {
       animation: fade-in 400ms ease both;
     }
   }

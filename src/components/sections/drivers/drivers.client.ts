@@ -3,7 +3,14 @@
  * aparece. A linha que liga os passos enche junto, o download conta os megabytes e, no fim, a
  * versão antiga é riscada. O botão roda de novo.
  */
-import { onceVisible, prefersReducedMotion, required, tween, wait } from "@/scripts/motion";
+import {
+  onceVisible,
+  prefersReducedMotion,
+  required,
+  reserveWidth,
+  tween,
+  wait,
+} from "@/scripts/motion";
 
 const demo = required(document, "[data-drivers]");
 const fill = required(demo, "[data-rail-fill]");
@@ -11,6 +18,9 @@ const steps = [...demo.querySelectorAll<HTMLLIElement>("li")];
 const button = required<HTMLButtonElement>(demo, "[data-run]");
 const label = required(button, "[data-label]");
 const last = steps.length - 1;
+
+// o botão troca de rótulo ("Atualizando…", "Atualizado", "Atualizar de novo") sem mudar de tamanho
+reserveWidth(label, "Atualizar de novo");
 
 /** A linha enche até `progress` (0 a 1) em `ms`, com transform direto nela. */
 function setRail(progress: number, ms: number): void {

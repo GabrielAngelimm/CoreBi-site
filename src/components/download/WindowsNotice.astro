@@ -65,8 +65,8 @@ const cores = ["95,84 117,84 117,106 95,106", "95,121 117,121 117,172 95,172"];
     </svg>
 
     <p class="text">
-      Ele roda no {site.systems}, então não instala aqui. Mande o link para o seu computador e baixe
-      por lá.
+      Ele roda no {site.systems}, então não instala aqui. Mande o link para o seu PC com Windows e
+      baixe por lá.
     </p>
 
     <button type="button" class="share" data-share data-url={url} data-text={site.shareText}>
@@ -74,7 +74,7 @@ const cores = ["95,84 117,84 117,106 95,106", "95,121 117,121 117,172 95,172"];
       <span data-share-label>Enviar o link para o PC</span>
     </button>
     <a class="anyway" href={installer.url}>
-      Baixar o instalador mesmo assim · {formatSize(installer.sizeBytes)}
+      Baixar o instalador mesmo assim ({formatSize(installer.sizeBytes)})
     </a>
   </div>
 </Sheet>

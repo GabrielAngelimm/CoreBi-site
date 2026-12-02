@@ -15,16 +15,17 @@ npm install
 npm run dev        # http://localhost:4321, recarrega ao salvar
 ```
 
-| Comando                      | O que faz                                               |
-| ---------------------------- | ------------------------------------------------------- |
-| `npm run dev`                | Servidor de desenvolvimento                             |
-| `npm run build`              | Gera o site em `dist/`                                  |
-| `npm run preview`            | Serve o `dist/` como em produção                        |
-| `npm run verify`             | Formato, lint, tipos e build: o mesmo que o CI roda     |
-| `npm test`                   | Testes no navegador com Playwright (rode o build antes) |
-| `npm run lighthouse`         | Lighthouse no `dist/` com as notas mínimas do projeto   |
-| `npm run lighthouse:celular` | O mesmo, emulando um celular                            |
-| `npm run format`             | Formata tudo com Prettier                               |
+| Comando                      | O que faz                                                |
+| ---------------------------- | -------------------------------------------------------- |
+| `npm run dev`                | Servidor de desenvolvimento                              |
+| `npm run build`              | Gera o site em `dist/`                                   |
+| `npm run preview`            | Serve o `dist/` como em produção                         |
+| `npm run verify`             | Formato, lint, tipos e build: o mesmo que o CI roda      |
+| `npm test`                   | Testes no navegador com Playwright (rode o build antes)  |
+| `npm run lighthouse`         | Lighthouse no `dist/` com as notas mínimas do projeto    |
+| `npm run lighthouse:celular` | O mesmo, emulando um celular                             |
+| `npm run og`                 | Refaz `public/og.png`, a prévia dos links (após o build) |
+| `npm run format`             | Formata tudo com Prettier                                |
 
 ## Como o código está organizado
 
@@ -47,6 +48,9 @@ src/
 ├── scripts/          utilidades do navegador (copiar, laços de animação)
 ├── styles/           tokens de design, base global e keyframes
 └── assets/           imagens otimizadas pelo Astro (ícones dos apps)
+public/               favicon, ícone da tela inicial e og.png (a prévia dos links)
+scripts/og-image.mjs  gera o og.png a partir da própria abertura, parada, em 1200 × 630
+tests/site.spec.ts    os testes do Playwright
 ```
 
 Regras que o projeto segue:
@@ -56,7 +60,9 @@ Regras que o projeto segue:
 - **Um site só, para qualquer tela.** A mesma página serve o computador, o tablet e o celular, com o layout se ajustando pela largura. Nenhuma grade estoura a tela: colunas únicas usam `minmax(0, 1fr)`, e o Playwright confere de 320 a 1920 px.
 - **A rolagem é do navegador.** Sem paradas por seção e sem escala forçada: cada seção tem a altura do próprio conteúdo e o mesmo respiro em cima e embaixo (`--section-y`). Pelo menu, a seção para logo abaixo do cabeçalho fixo (`scroll-margin-top`).
 - **A paleta é o tema escuro do app.** As cores saem do tema "Grafite" do CoreBi (`Shell/ThemeManager.cs` no repositório do app): a página é a bancada, os painéis ficam um degrau acima e o palco (Jogos e o fim) desce um degrau. Os fios são brancos translúcidos (`--edge`), não cinzas sólidos, então valem sobre qualquer fundo. O verde-água do "i" do logo fica nos dados das demonstrações, no estado de pronto e no foco. A ação principal (baixar) é clara, a coisa mais visível da tela; as secundárias são um fio com fundo translúcido. Nada acende: sem brilho, neon ou degradê de enfeite.
-- **Tipo numa escala curta.** Tamanhos só pelos tokens `--fs-*` (11 a 24 px), `--num-*` (números) e `--display-*` (títulos). Peso 400 no texto, 500 em títulos, rótulos e botões, 600 nos números, sempre com algarismos de largura fixa. Títulos grandes com espaçamento negativo; sem itálico e sem caixa alta. Número e unidade nunca se separam numa quebra de linha (espaço inseparável).
+- **Tipo numa escala curta.** Tamanhos só pelos tokens `--fs-*` (11 a 24 px), `--num-*` (números) e `--display-*` (títulos). Peso 400 no texto, 500 em títulos, rótulos e botões, 600 nos números. Títulos grandes com espaçamento negativo; sem itálico e sem caixa alta. Número e unidade nunca se separam numa quebra de linha (espaço inseparável).
+- **Todo número leva `.num`.** A classe garante algarismos de largura fixa, para um valor que muda não empurrar o que está ao lado, e vence o atalho `font:` dos componentes (veja as armadilhas).
+- **Sem palavra solta no fim da linha.** Títulos, textos de painel e listas passam por `tidy()` (`lib/format.ts`), que prende as palavras de uma ou duas letras ("e", "de", "o") à seguinte com um espaço inseparável. Assim "e" ou "um" não ficam sozinhos no fim de uma linha.
 - **Sem enfeite.** Nada de selos acima dos títulos, brilhos, efeito de entrada ao rolar ou mola nos botões. Cor e movimento aparecem onde mostram um dado do app.
 - **Espaço em múltiplos de 4.**
 - **Geometria no build.** Arcos, marcas do mostrador, posições em órbita (`lib/geometry.ts`) e os rastros de cor dos anéis (`lib/dial.ts`) são calculados no build. O navegador recebe o desenho pronto.
@@ -66,7 +72,9 @@ Regras que o projeto segue:
 - **Menos movimento é mais calmo, não vazio.** Com `prefers-reduced-motion`, nada se desloca: as entradas viram troca de opacidade, os anéis ficam parados e cada demonstração aparece no estado final.
 - **Estado inicial legível.** O ponto de partida de uma animação não pode esconder texto com transparência: o Lighthouse mede o contraste no meio dela. Um passo pendente é um aro vazio, não uma linha apagada.
 - **Cada seção na sua pasta.** O componente (`Apps.astro`) e o script que roda no navegador (`apps.client.ts`) ficam juntos. O sufixo `.client.ts` separa o que vai para o navegador dos dados em `src/data/`, que só existem no build.
-- **Cabeçalho que diz onde você está.** Nas telas largas, o menu acende a seção que cruza o meio da tela: uma cópia acesa da lista, recortada só no item atual, anda até ele, e texto e fundo trocam juntos. Nas estreitas, o botão mostra o nome da seção atual e abre uma folha com todas as seções e os botões de baixar. As folhas (`ui/Sheet.astro`) são `<dialog>` nativos: sobem do pé da tela no celular e abrem no meio nas telas maiores.
+- **Cabeçalho que diz onde você está.** Nas telas largas, o menu acende a seção que cruza o meio da tela: uma cópia acesa da lista, recortada só no item atual, anda até ele, e texto e fundo trocam juntos. Nas estreitas, o botão mostra o nome da seção atual e abre uma folha com todas as seções e os botões de baixar. O botão tem sempre a largura do nome mais longo (todos os nomes ficam empilhados, invisíveis, na mesma célula), então trocar de seção nunca muda o tamanho dele.
+- **Folhas que seguem o dedo.** As folhas (`ui/Sheet.astro`) são `<dialog>` nativos: sobem do pé da tela no celular e abrem no meio nas telas maiores. No celular, a alça arrasta a folha 1:1, sem transição; para cima ela resiste em vez de travar. Ao soltar, fecha se desceu mais de 30% da altura ou se foi um peteleco (mais de 0,11 px/ms), e senão volta. Dá para pegar a folha no meio da descida: ela para onde está e segue o dedo dali. Se o sistema cancela o gesto, a folha volta e fica aberta, porque ninguém decidiu fechar. Tocar no fundo fecha só quando o toque começa e termina no fundo; selecionar um texto da folha e soltar fora dela não fecha.
+- **Nada pula enquanto carrega.** As duas fontes da primeira tela vêm pré-carregadas, os números que contam reservam a largura do valor final e as larguras que dependem de texto são reservadas no CSS, não por JavaScript, que numa rede lenta chega tarde. Um teste carrega a página em 4G lento, sem cache, e exige deslocamento acumulado (CLS) abaixo de 0,01.
 - **Baixar baixa, no Windows.** Fora dele (celular, Mac, Linux), "Baixar para Windows" abre o aviso `download/WindowsNotice.astro` ("O CoreBi é para o PC"), que manda o link para o computador pelo compartilhar do sistema (ou copia o link) e ainda deixa baixar o instalador mesmo assim. Sem JavaScript, o botão baixa direto em qualquer lugar. Links antigos da versão do celular (`#m-drivers`) caem na seção de mesmo nome.
 
 ## A versão do app
@@ -74,6 +82,13 @@ Regras que o projeto segue:
 O botão de download e o SHA256 da seção Instalar vêm da última release do CoreBi, lida da API do GitHub **no build** (`lib/release.ts`). Se o GitHub não responder, o site usa a versão de reserva escrita no arquivo, e o build não quebra.
 
 Para o site acompanhar cada release nova sem ninguém mexer aqui, crie um Deploy Hook na Vercel e chame-o no fim do workflow de release do CoreBi (passo a passo abaixo).
+
+Para ver o layout com dados ruins mas plausíveis, há duas releases de pior caso, só no build e só quando pedidas:
+
+```sh
+RELEASE_FIXTURE=pior npm run build      # versão e nome do instalador longos, instalador de 1,2 GB
+RELEASE_FIXTURE=sem-hash npm run build  # o GitHub sem o SHA256 do arquivo
+```
 
 ## Publicar na Vercel
 
@@ -95,14 +110,32 @@ Para o site acompanhar cada release nova sem ninguém mexer aqui, crie um Deploy
 O CI (`.github/workflows/ci.yml`) roda em todo PR:
 
 1. Prettier, ESLint, `astro check` e build.
-2. Playwright em três telas (1920×1080, 1366×768 e celular), depois do build: página sem erros no console, links de download válidos, todas as seções visíveis e nenhuma rolagem lateral (de 320 a 1920 px), FAQ abrindo uma pergunta por vez, botão Copiar, abas da instalação, links antigos do celular, movimento reduzido e, no Windows, baixar sem aviso. Só no computador: o cabeçalho com vidro, a seção acesa e o menu parando a seção sob o cabeçalho. Só no celular: a folha de seções, o aviso de que o CoreBi é para o PC e o Enviar o link para o PC. As capturas de cada seção ficam no relatório do job.
+2. Playwright em três telas (1920×1080, 1366×768 e celular), depois do build:
+   - **em todas:** página sem erros no console, links de download válidos, todas as seções visíveis, nenhuma rolagem lateral de 320 a 1920 px, cada pergunta do FAQ abrindo e fechando sem fechar as outras, botão Copiar, abas da instalação, links antigos do celular, movimento reduzido, todo número com algarismos de largura fixa, nada pulando ao carregar em 4G lento, o fundo da folha fechando só com um toque que começa nele e, no Windows, baixar sem aviso;
+   - **só no computador:** o Tab pulando para o conteúdo, o cabeçalho com vidro, a seção acesa e o menu parando a seção sob o cabeçalho;
+   - **só no celular:** a folha de seções, o arraste da folha (curto e lento volta, peteleco fecha, pegar no meio da descida traz de volta), o aviso de que o CoreBi é para o PC e o Enviar o link para o PC.
+
+   As capturas de cada seção ficam no relatório do job.
+
 3. Lighthouse no computador e no celular, com nota mínima de 90 em desempenho, 95 em boas práticas e 100 em acessibilidade e SEO (hoje tudo dá 100 nos dois).
 
 Para rodar o Playwright com um Chromium que já está na máquina, aponte para ele: `PLAYWRIGHT_CHROMIUM_PATH=/caminho/do/chrome npm test`.
 
+## Armadilhas
+
+Coisas que já custaram tempo aqui e que não dão erro, só um resultado errado:
+
+- **O atalho `font:` zera `font-variant-numeric`.** Um `font: 600 20px/1 var(--font-display)` num componente desliga os algarismos de largura fixa sem aviso. Por isso `.num` usa `!important` (`styles/global.css`), e um teste confere todos os números da página.
+- **No Astro, o seletor do componente pesa mais.** Os estilos ganham um atributo de escopo, então `div + div` dentro do componente vence um `div:nth-child(…)` ou uma classe vinda de fora. Uma regra que precisa ganhar repete a forma do seletor e acrescenta uma classe.
+- **`clip-path` num elemento inline que quebra linha recorta só o primeiro pedaço.** O texto digitado da instalação é `inline-block` por isso.
+- **`1fr` não encolhe abaixo do conteúdo.** Uma palavra longa estoura a coluna; colunas únicas usam `minmax(0, 1fr)`.
+- **Largura reservada por JavaScript chega tarde.** Numa rede lenta, o script roda depois da primeira pintura e o elemento já pulou. Quando der, reserve no CSS (como os nomes do botão de seções, empilhados na mesma célula).
+- **`document.fonts.ready` pode terminar antes de a fonte começar a carregar.** Quem mede texto escuta também o evento `loadingdone` (`reserveWidth` em `scripts/motion.ts`).
+- **Para testar a folha pega no meio da descida, deixe a descida lenta pelo CSS**, como o teste faz. Pausar a transição com `getAnimations()` fez o Chromium cancelar o ponteiro (`pointercancel`), um caso que não aconteceu com a transição de verdade.
+
 ## Skills de design
 
-`.claude/skills/` traz as skills de [emilkowalski/skills](https://github.com/emilkowalski/skills) (licença MIT, em `.claude/skills/LICENSE`), que o Claude Code carrega sozinho neste repositório: `emil-design-eng` (a base), `animate`, `choreograph`, `review-animations`, `apple-design`, `mobile-native`, `fix-layout-shift`, `break-ui` e as outras. Elas guiaram este desenho; para revisar uma mudança de movimento, rode `/review-animations`. Os arquivos ficam como vieram, então Prettier, ESLint e `astro check` deixam a pasta de fora.
+`.claude/skills/` traz as skills de [emilkowalski/skills](https://github.com/emilkowalski/skills) (licença MIT, em `.claude/skills/LICENSE`), que o Claude Code carrega sozinho neste repositório: `emil-design-eng` (a base), `animate`, `choreograph`, `gestures`, `apple-design`, `mobile-native`, `fix-layout-shift`, `break-ui` e as outras. Elas guiaram este desenho. Duas só rodam quando você pede: `/review-animations`, para revisar uma mudança de movimento, e `/learn-taste`, que transforma as correções de design de uma sessão em regras escritas. Os arquivos ficam como vieram, então Prettier, ESLint e `astro check` deixam a pasta de fora.
 
 ## Licença
 

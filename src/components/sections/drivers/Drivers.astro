@@ -331,4 +331,21 @@ import { toolPoints } from "@/data/tools";
       margin-bottom: 6px;
     }
   }
+
+  /* menos movimento: o risco na versão antiga e o check só aparecem, sem correr nem crescer */
+  @media (prefers-reduced-motion: reduce) {
+    .old b::after {
+      opacity: 0;
+      transform: none;
+      transition: opacity var(--dur-ui) ease;
+    }
+
+    .done .old b::after {
+      opacity: 1;
+    }
+
+    .mark :global(.icon) {
+      transform: none;
+    }
+  }
 </style>
