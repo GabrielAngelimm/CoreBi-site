@@ -1,0 +1,53 @@
+---
+/**
+ * Duas colunas: o texto de um lado e a demonstração do outro, centrados um no outro.
+ * `reverse` põe a demonstração à esquerda; no celular o texto vem sempre primeiro.
+ */
+interface Props {
+  reverse?: boolean;
+}
+
+const { reverse = false } = Astro.props;
+---
+
+<div class:list={["split", { reverse }]}>
+  <div class="text">
+    <slot name="text" />
+  </div>
+  <div class="demo">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(48px, 6vw, 96px);
+    align-items: center;
+  }
+
+  .reverse {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .reverse .text {
+    order: 2;
+  }
+
+  .text :global(.lead) {
+    margin-top: 24px;
+  }
+
+  @media (max-width: 960px) {
+    .split,
+    .reverse {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 48px;
+    }
+
+    .reverse .text {
+      order: 0;
+    }
+  }
+</style>

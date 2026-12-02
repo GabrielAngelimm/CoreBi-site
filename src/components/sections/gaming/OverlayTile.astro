@@ -1,6 +1,6 @@
 ---
+import Panel from "@/components/ui/Panel.astro";
 import { features } from "@/data/features";
-import FeatureTile from "@/components/ui/FeatureTile.astro";
 
 interface Props {
   class?: string;
@@ -15,37 +15,54 @@ const rows = [
 ] as const;
 ---
 
-<FeatureTile {...features.overlay} class={Astro.props.class} dark>
+<Panel {...features.overlay} tone="stage" class={Astro.props.class}>
   <div
     class="scene"
     data-overlay
     role="group"
     aria-label="Exemplo do OverlayBi por cima de um jogo"
   >
-    <svg class="land" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect width="600" height="340" class="sky"></rect>
-      <circle cx="430" cy="120" r="34" class="moon"></circle>
+    <svg class="land" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="scene-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="sky-top"></stop>
+          <stop offset="1" class="sky-low"></stop>
+        </linearGradient>
+      </defs>
+      <rect width="640" height="360" fill="url(#scene-sky)"></rect>
+      <circle cx="452" cy="176" r="30" class="sun"></circle>
       <polygon
-        points="0,220 90,150 160,200 250,120 340,195 420,140 510,200 600,160 600,340 0,340"
         class="far"
+        points="0,214 70,168 128,196 210,132 286,184 352,150 430,196 516,140 590,178 640,160 640,360 0,360"
       ></polygon>
       <polygon
-        points="0,260 110,205 200,245 300,190 390,240 490,205 600,245 600,340 0,340"
+        class="mid"
+        points="0,248 96,206 170,236 256,196 330,232 410,204 498,240 572,212 640,232 640,360 0,360"
+      ></polygon>
+      <polygon
         class="near"
+        points="0,282 120,250 214,276 318,244 420,274 520,252 640,276 640,360 0,360"
       ></polygon>
       <polygon
-        points="0,340 0,290 140,268 280,296 420,272 600,292 600,340"
         class="ground"
+        points="0,360 0,312 150,296 300,318 450,300 640,314 640,360"
       ></polygon>
-      <polygon points="70,292 84,240 98,292" class="ground"></polygon>
-      <polygon points="96,292 112,226 128,292" class="ground"></polygon>
-      <polygon points="500,294 515,236 530,294" class="ground"></polygon>
+      <g class="ground">
+        <polygon points="62,316 78,262 94,316"></polygon>
+        <polygon points="90,318 108,248 126,318"></polygon>
+        <polygon points="540,318 556,266 572,318"></polygon>
+        <polygon points="566,320 580,276 594,320"></polygon>
+      </g>
+      <!-- a mira no meio da tela: é um jogo, e o overlay fica no canto, longe dela -->
+      <g class="aim">
+        <path d="M320 168v10M320 192v10M302 185h10M328 185h10"></path>
+      </g>
     </svg>
     <div class="hud num" aria-hidden="true">
       <div class="fps">
         <b data-fps>144</b>
         <span>FPS</span>
-        <span data-frametime>6,9 ms</span>
+        <span data-frametime>6,9&nbsp;ms</span>
       </div>
       <table>
         {rows.map((r) => (
@@ -59,41 +76,58 @@ const rows = [
       </table>
     </div>
   </div>
-</FeatureTile>
+</Panel>
 
 <script>
   import "./overlay.client";
 </script>
 
 <style>
-  .land .sky {
-    fill: var(--scene-sky);
+  .sky-top {
+    stop-color: var(--scene-sky-top);
   }
 
-  .land .moon {
-    fill: var(--scene-moon);
+  .sky-low {
+    stop-color: var(--scene-sky);
   }
 
-  .land .far {
+  .sun {
+    fill: var(--scene-sun);
+  }
+
+  .far {
     fill: var(--scene-far);
   }
 
-  .land .near {
+  .mid {
+    fill: var(--scene-mid);
+  }
+
+  .near {
     fill: var(--scene-near);
   }
 
-  .land .ground {
+  .ground {
     fill: var(--scene-ground);
   }
 
-  /* a tela do jogo em 16:9, como um monitor de verdade */
+  .aim path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+    opacity: 0.7;
+  }
+
+  /* a tela do jogo em 16:9, como um monitor */
   .scene {
     position: relative;
     aspect-ratio: 16 / 9;
-    margin: 24px;
+    margin: 24px var(--pad) var(--pad);
     overflow: hidden;
-    border-radius: var(--radius-md);
+    border-radius: var(--r-md);
     background: var(--scene-sky);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
 
   .land {
@@ -103,15 +137,17 @@ const rows = [
     height: 100%;
   }
 
+  /* o OverlayBi, como no app: um painel escuro e compacto no canto de cima */
   .hud {
     position: absolute;
     top: 14px;
     left: 14px;
     padding: 10px 12px 12px;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--night) 92%, transparent);
-    font: 500 var(--text-2xs)/1.3 var(--font-readout);
-    color: var(--night-fg);
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--stage) 90%, transparent);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    font: 500 var(--fs-2xs) / 1.3 var(--font-num);
+    color: var(--ink);
   }
 
   .fps {
@@ -122,12 +158,12 @@ const rows = [
   }
 
   .fps b {
-    font: 600 var(--text-3xl)/1 var(--font-readout);
+    font: 600 var(--num-sm) / 1 var(--font-num);
     color: var(--signal-hi);
   }
 
   .fps span {
-    color: var(--night-muted);
+    color: var(--muted);
   }
 
   table {
@@ -141,7 +177,7 @@ const rows = [
 
   td:first-child {
     padding-right: 10px;
-    color: var(--night-faint);
+    color: var(--faint);
   }
 
   td.v {
@@ -149,9 +185,15 @@ const rows = [
     text-align: right;
   }
 
-  @media (max-width: 700px) {
-    .scene {
-      margin-inline: var(--pad);
+  @media (max-width: 420px) {
+    .hud {
+      top: 10px;
+      left: 10px;
+      padding: 8px 10px 10px;
+    }
+
+    .fps b {
+      font-size: var(--fs-2xl);
     }
   }
 </style>

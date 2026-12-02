@@ -5,8 +5,12 @@
  * cooler fraco, que bate no limite e para. Ninguém precisa clicar para ver as duas.
  */
 import Section from "@/components/layout/Section.astro";
+import Split from "@/components/layout/Split.astro";
+import Points from "@/components/ui/Points.astro";
+import SectionHead from "@/components/ui/SectionHead.astro";
 import { decimal } from "@/lib/format";
 import { scenarios, stress } from "@/data/stress";
+import { toolPoints } from "@/data/tools";
 
 const { min, max, cut, steps } = stress;
 const W = 600;
@@ -31,17 +35,15 @@ const cutY = (y(cut) / H) * 100;
 ---
 
 <Section id="teste" label="teste-title">
-  <div class="wrap layout">
-    <div>
-      <h2 id="teste-title" class="h2">
-        Teste o seu PC até o limite.
-      </h2>
+  <Split>
+    <Fragment slot="text">
+      <SectionHead id="teste-title" layout="stack" title="Teste o seu PC até o limite." />
       <p class="lead">
         O CoreBi deixa o PC no máximo por alguns minutos e mostra se ele fica estável e se a
-        refrigeração dá conta.
+        refrigeração dá conta. Esquentou demais? O teste para sozinho.
       </p>
-      <p class="lead">Esquentou demais? O teste para sozinho.</p>
-    </div>
+      <Points items={toolPoints.stress} />
+    </Fragment>
 
     <div
       class="card"
@@ -52,7 +54,7 @@ const cutY = (y(cut) / H) * 100;
       <header>
         <div>
           <b>Teste de carga</b>
-          <span>CPU, GPU e RAM em 100 % por 10 min</span>
+          <span>CPU, GPU e RAM em 100&nbsp;% por 10&nbsp;min</span>
         </div>
         <div class="pcs" role="group" aria-label="Escolha o PC do exemplo">
           {scenarios.map((s, i) => (
@@ -79,14 +81,14 @@ const cutY = (y(cut) / H) * 100;
           ))}
         </div>
         <span class="cut-label" style={`top:${cutY}%`}>
-          limite {cut} °C, o teste para aqui
+          limite {cut}&nbsp;°C, o teste para aqui
         </span>
         <i class="tip cpu-tip" data-cpu-tip style={`left:100%;top:${(y(good.cpu) / H) * 100}%`}></i>
         <i class="tip gpu-tip" data-gpu-tip style={`left:100%;top:${(y(good.gpu) / H) * 100}%`}></i>
         <div class="x-labels" aria-hidden="true">
           <span>0</span>
-          <span>5 min</span>
-          <span>10 min</span>
+          <span>5&nbsp;min</span>
+          <span>10&nbsp;min</span>
         </div>
       </div>
 
@@ -126,10 +128,10 @@ const cutY = (y(cut) / H) * 100;
 
       <p class="message ok" data-message aria-live="polite">
         <i></i>
-        <span>Aprovado: estável por 10 min, sem erros. Máxima de {peak} °C.</span>
+        <span>Aprovado: estável por 10&nbsp;min, sem erros. Máxima de {peak}&nbsp;°C.</span>
       </p>
     </div>
-  </div>
+  </Split>
 </Section>
 
 <script>
@@ -137,75 +139,83 @@ const cutY = (y(cut) / H) * 100;
 </script>
 
 <style>
-  .layout {
-    display: grid;
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    gap: 96px;
-    align-items: center;
-  }
-
   .card {
     overflow: hidden;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: var(--paper);
-    box-shadow: var(--shadow-md);
+    border-radius: var(--r-lg);
+    background: var(--panel);
+    box-shadow:
+      inset 0 0 0 1px var(--edge),
+      var(--highlight),
+      var(--shadow-md);
   }
 
   header {
     display: flex;
     align-items: center;
     gap: 16px;
-    padding: 24px 32px;
-    border-bottom: 1px solid var(--line);
+    padding: 22px 28px;
+    border-bottom: 1px solid var(--edge);
   }
 
   header b {
     display: block;
     margin-bottom: 4px;
-    font: 500 var(--text-xl)/1.1 var(--font-display);
+    font: 500 var(--fs-lg) / 1.2 var(--font-display);
     color: var(--ink);
   }
 
   header span {
-    font-size: var(--text-sm);
+    font-size: var(--fs-sm);
     color: var(--faint);
   }
 
-  /* qual PC está no exemplo; troca sozinho, mas também dá para escolher */
+  /* qual PC está no exemplo: troca sozinho, mas também dá para escolher */
   .pcs {
     display: flex;
-    gap: 4px;
+    gap: 2px;
     margin-left: auto;
-    padding: 4px;
-    border-radius: var(--radius-pill);
-    background: var(--tint);
+    padding: 3px;
+    border-radius: var(--r-pill);
+    background: var(--panel-2);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
 
   .pcs button {
     height: 32px;
     padding: 0 14px;
     border: 0;
-    border-radius: var(--radius-pill);
+    border-radius: var(--r-pill);
     background: transparent;
-    font: 500 var(--text-sm)/1 var(--font-display);
+    font: 500 var(--fs-sm) / 1 var(--font-display);
     color: var(--muted);
+    white-space: nowrap;
     cursor: pointer;
     transition:
-      background-color 0.2s,
-      color 0.2s;
+      transform var(--dur-press) var(--ease-out),
+      background-color var(--dur-hover) ease,
+      color var(--dur-hover) ease;
+  }
+
+  .pcs button:active {
+    transform: scale(0.97);
   }
 
   .pcs button[aria-pressed="true"] {
-    background: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent-line);
-    color: var(--on-accent);
+    background: var(--fill-3);
+    box-shadow: inset 0 0 0 1px var(--edge-2);
+    color: var(--ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pcs button:hover {
+      color: var(--ink);
+    }
   }
 
   .chart {
     position: relative;
     height: 240px;
-    margin: 32px 32px 0 64px;
+    margin: 36px 28px 0 64px;
   }
 
   .chart svg {
@@ -220,20 +230,20 @@ const cutY = (y(cut) / H) * 100;
   }
 
   .grid {
-    stroke: var(--line);
+    stroke: var(--edge);
     stroke-dasharray: 3 4;
   }
 
-  .area {
-    fill: var(--cpu-soft) !important;
-    transition: fill 0.4s;
+  .chart .area {
+    fill: var(--cpu-soft);
+    transition: fill var(--dur-move) ease;
   }
 
   .cpu {
     stroke: var(--cpu);
     stroke-width: 2.5;
     stroke-linejoin: round;
-    transition: stroke 0.4s;
+    transition: stroke var(--dur-move) ease;
   }
 
   .gpu {
@@ -253,8 +263,8 @@ const cutY = (y(cut) / H) * 100;
     stroke: var(--danger);
   }
 
-  [data-state="stop"] .area {
-    fill: var(--danger-soft) !important;
+  [data-state="stop"] .chart .area {
+    fill: var(--danger-soft);
   }
 
   [data-state="stop"] .cpu-tip {
@@ -265,7 +275,7 @@ const cutY = (y(cut) / H) * 100;
     position: absolute;
     left: -40px;
     translate: 0 -50%;
-    font: 500 var(--text-xs)/1 var(--font-readout);
+    font: 500 var(--fs-xs) / 1 var(--font-num);
     color: var(--faint);
   }
 
@@ -273,7 +283,7 @@ const cutY = (y(cut) / H) * 100;
     position: absolute;
     right: 0;
     translate: 0 calc(-100% - 6px);
-    font: 500 var(--text-xs)/1 var(--font-display);
+    font: 500 var(--fs-xs) / 1 var(--font-display);
     color: var(--danger-text);
   }
 
@@ -281,8 +291,8 @@ const cutY = (y(cut) / H) * 100;
     position: absolute;
     width: 10px;
     height: 10px;
-    border: 2px solid var(--paper);
     border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--panel);
     translate: -50% -50%;
   }
 
@@ -297,31 +307,33 @@ const cutY = (y(cut) / H) * 100;
   .x-labels {
     display: flex;
     justify-content: space-between;
-    margin-top: 8px;
-    font: 500 var(--text-xs)/1 var(--font-readout);
+    margin-top: 10px;
+    font: 500 var(--fs-xs) / 1 var(--font-num);
     color: var(--faint);
   }
 
   .reads {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin: 32px 32px 0;
+    margin: 36px 28px 0;
     padding-top: 20px;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--edge);
   }
 
   .reads div + div {
-    padding-left: 24px;
-    border-left: 1px solid var(--line);
+    padding-left: 20px;
+    border-left: 1px solid var(--edge);
   }
 
   dt {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 8px;
-    font: 500 var(--text-sm)/1 var(--font-display);
+    margin-bottom: 10px;
+    font: 500 var(--fs-sm) / 1 var(--font-display);
+    letter-spacing: 0.01em;
     color: var(--faint);
+    white-space: nowrap;
   }
 
   dt i {
@@ -336,15 +348,17 @@ const cutY = (y(cut) / H) * 100;
     align-items: baseline;
     gap: 6px;
     margin: 0;
+    white-space: nowrap;
   }
 
   dd .num {
-    font: 600 var(--num-md)/1 var(--font-readout);
+    font: 600 var(--num-md) / 1 var(--font-num);
+    letter-spacing: -0.01em;
     color: var(--ink);
   }
 
   small {
-    font: 500 var(--text-md)/1 var(--font-display);
+    font: 500 var(--fs-md) / 1 var(--font-display);
     color: var(--faint);
   }
 
@@ -354,12 +368,15 @@ const cutY = (y(cut) / H) * 100;
     align-items: center;
     gap: 10px;
     min-height: 48px;
-    margin: 24px 32px 32px;
+    margin: 24px 28px 28px;
     padding: 12px 16px;
-    border-radius: var(--radius-sm);
-    background: var(--tint);
-    font: 500 var(--text-md)/1.35 var(--font-display);
+    border-radius: var(--r-sm);
+    background: var(--panel-2);
+    font: 500 var(--fs-md) / 1.35 var(--font-display);
     color: var(--text);
+    transition:
+      background-color var(--dur-ui) ease,
+      color var(--dur-ui) ease;
   }
 
   .message i {
@@ -383,13 +400,6 @@ const cutY = (y(cut) / H) * 100;
     background: var(--danger);
   }
 
-  @media (max-width: 900px) {
-    .layout {
-      grid-template-columns: 1fr;
-      gap: 48px;
-    }
-  }
-
   @media (max-width: 600px) {
     header {
       flex-wrap: wrap;
@@ -402,7 +412,7 @@ const cutY = (y(cut) / H) * 100;
 
     .chart {
       height: 180px;
-      margin: 24px 20px 0 52px;
+      margin: 28px 20px 0 52px;
     }
 
     .cut-label {
@@ -419,6 +429,10 @@ const cutY = (y(cut) / H) * 100;
 
     dd .num {
       font-size: var(--num-sm);
+    }
+
+    small {
+      font-size: var(--fs-sm);
     }
 
     .message {

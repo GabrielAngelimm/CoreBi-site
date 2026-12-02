@@ -1,20 +1,23 @@
 ---
 /**
- * O mostrador atrás da abertura: três anéis em volta do ícone do app, cada um girando inteiro
- * com as suas três bolhas presas nele, e o vizinho girando ao contrário (anti-horário, horário,
+ * O mostrador atrás da abertura: três anéis em volta do conteúdo, cada um girando inteiro com
+ * as suas três bolhas presas nele, e o vizinho girando ao contrário (anti-horário, horário,
  * anti-horário). As bolhas são painéis com o ícone em branco e o aro na cor da peça, e ficam
- * em pé.
+ * em pé enquanto o anel gira.
  *
  * Cada anel tem um caráter, e tudo o que ele desenha fica em cima da própria linha, para
  * passar por baixo das bolhas em vez de raspar nelas:
  * 1. linha com luz: a cor de cada peça nasce na bolha e vai sumindo até o cinza, balançando
- *    devagar; doze marcas cruzando a linha, como as horas de um relógio, longe das bolhas
+ *    devagar; marcas cruzando a linha, como as horas de um relógio, longe das bolhas
  * 2. a mesma luz, mais fraca e num ritmo diferente, com pontos cinza em cima
  * 3. linha cinza com marcas finas cruzando, como uma régua
+ *
+ * No celular o mostrador fica em volta do ícone do app, no topo (veja Hero.astro).
  */
 import Bubble from "@/components/ui/Bubble.astro";
 import { orbit, rings, type OrbitItem, type RingId } from "@/data/hero";
 import { parts } from "@/data/parts";
+import { trackGradient, type Glow } from "@/lib/dial";
 
 const ids: readonly RingId[] = [1, 2, 3];
 const layers = ids.map((id) => ({
@@ -32,60 +35,13 @@ const vars = { ...radius(1), ...radius(2), ...radius(3) };
 
 const mod = (n: number) => ((n % 360) + 360) % 360;
 
-/**
- * A cor da linha nasce em cada bolha: na bolha ela tem a cor da peça e, para os dois lados,
- * vai perdendo força devagar até virar o cinza do mostrador, no meio do caminho até a
- * bolha vizinha (no máximo 80°). No navegador a camada de cor balança alguns graus para lá e
- * para cá em volta das bolhas (veja .sway), então a luz parece viva sem sair do lugar.
- * `tone` é a força da cor na bolha.
- * O rastro é uma camada à parte, por cima da linha cinza fina do anel: onde ele some, fica só
- * o cinza, e como o rastro é mais grosso que a linha, ele também afina ao apagar.
- * O gradiente é amostrado de 3 em 3 graus no build, e trechos iguais seguidos viram um só.
- * O conic-gradient conta a partir do meio-dia; os ângulos das peças, a partir das 3 horas.
- */
-function trackColors(items: readonly OrbitItem[], key: "angle" | "mobileAngle", tone: number) {
-  const hold = 4;
-  const signed = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
-  const bubbles = items.flatMap((item) =>
-    item.part ? [{ at: mod(item[key] + 90), color: parts[item.part].color }] : [],
-  );
-  if (bubbles.length === 0) return "none";
-  // cada lado do brilho vai até a metade do vão para a vizinha daquele lado
-  const glows = bubbles.map((b) => {
-    const others = bubbles.filter((o) => o !== b);
-    const reach = (dir: number) => {
-      const gaps = others.map((o) => mod((o.at - b.at) * dir));
-      return Math.min(80, (gaps.length ? Math.min(...gaps) : 360) / 2 - 2);
-    };
-    return { ...b, ahead: reach(1), behind: reach(-1) };
-  });
-  const weight = (theta: number, b: (typeof glows)[number]) => {
-    const d = signed(theta - b.at);
-    if (Math.abs(d) <= hold) return 1;
-    const t = (Math.abs(d) - hold) / ((d > 0 ? b.ahead : b.behind) - hold);
-    return t >= 1 ? 0 : (1 - t) ** 1.7;
-  };
-  const stops: string[] = [];
-  let last = "";
-  for (let theta = 0; theta <= 360; theta += 3) {
-    let best = { w: 0, color: "" };
-    for (const b of glows) {
-      const w = weight(theta, b);
-      if (w > best.w) best = { w, color: b.color };
-    }
-    const pct = Math.round(best.w * tone);
-    const color =
-      pct === 0 ? "transparent" : `color-mix(in oklab, ${best.color} ${pct}%, transparent)`;
-    if (color === last && theta !== 360) continue;
-    stops.push(`${color} ${theta}deg`);
-    last = color;
-  }
-  return `conic-gradient(${stops.join(", ")})`;
-}
+/** As peças de um anel, com a cor de cada uma, para o rastro de cor (lib/dial.ts). */
+const glowsOf = (items: readonly OrbitItem[], key: "angle" | "mobileAngle"): Glow[] =>
+  items.flatMap((item) => (item.part ? [{ angle: item[key], color: parts[item.part].color }] : []));
 
 /**
- * Marcas do anel 1, de 15 em 15°, cruzando a linha. As que cairiam a menos de 8° de uma
- * bolha não são desenhadas, então cada bolha ocupa o lugar de uma marca, com folga dos dois lados.
+ * Marcas do anel 1, de 15 em 15°, cruzando a linha. As que cairiam a menos de 8° de uma bolha
+ * não são desenhadas, então cada bolha ocupa o lugar de uma marca, com folga dos dois lados.
  * Em unidades do viewBox (o raio do anel é 100); `half` é meio comprimento da marca.
  */
 function hourMarks(items: readonly OrbitItem[], key: "angle" | "mobileAngle", half: number) {
@@ -111,12 +67,12 @@ const ring1 = layers[0]?.items ?? [];
 const ring2 = layers[1]?.items ?? [];
 const track = {
   1: {
-    "--track-d": trackColors(ring1, "angle", 56),
-    "--track-m": trackColors(ring1, "mobileAngle", 56),
+    "--track-d": trackGradient(glowsOf(ring1, "angle"), 56),
+    "--track-m": trackGradient(glowsOf(ring1, "mobileAngle"), 56),
   },
   2: {
-    "--track-d": trackColors(ring2, "angle", 44),
-    "--track-m": trackColors(ring2, "mobileAngle", 44),
+    "--track-d": trackGradient(glowsOf(ring2, "angle"), 44),
+    "--track-m": trackGradient(glowsOf(ring2, "mobileAngle"), 44),
   },
   3: {},
 };
@@ -135,9 +91,9 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
         ...track[layer.id],
       }}
     >
+      <span class="ring base" />
       {layer.id === 1 && (
         <>
-          <span class="ring base" />
           <span class="ring track vivid" />
           <svg class="ticks" viewBox="-100 -100 200 200">
             <path class="hours hours-d" d={hours.d} />
@@ -147,7 +103,6 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
       )}
       {layer.id === 2 && (
         <>
-          <span class="ring base" />
           <span class="ring track medium" />
           <svg class="ticks" viewBox="-100 -100 200 200">
             <circle r="99.9" pathLength="480" class="dots" />
@@ -155,12 +110,9 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
         </>
       )}
       {layer.id === 3 && (
-        <>
-          <span class="ring base" />
-          <svg class="ticks" viewBox="-100 -100 200 200">
-            <circle r="99.95" pathLength="900" class="rule" />
-          </svg>
-        </>
+        <svg class="ticks" viewBox="-100 -100 200 200">
+          <circle r="99.95" pathLength="900" class="rule" />
+        </svg>
       )}
       {layer.items.map((item, i) => (
         <div
@@ -168,7 +120,7 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
           style={{
             "--angle": `${item.angle}deg`,
             "--angle-m": `${item.mobileAngle}deg`,
-            "--pop": `${0.55 + layer.id * 0.12 + i * 0.08}s`,
+            "--pop": `${300 + layer.id * 90 + i * 60}ms`,
           }}
         >
           <Bubble part={item.part} icon={item.icon} class="orb" />
@@ -178,11 +130,14 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
   ))}
 </div>
 
+<script>
+  import "./dial.client";
+</script>
+
 <style>
   /*
    * --u é o "pixel" do mostrador: 1px numa tela de 1920 × 900, menor em telas menores e maior
-   * nas maiores (ou com o zoom do navegador abaixo de 100%).
-   * Tudo no desktop é medido em --u, então o desenho inteiro escala junto, sem JavaScript.
+   * nas maiores. Tudo no computador é medido em --u, então o desenho inteiro escala junto.
    */
   .dial {
     /* o cinza dos anéis, um tom acima das linhas do mostrador */
@@ -199,11 +154,12 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
   }
 
   /*
-   * Cada anel é uma peça só: a linha, as marcas e as bolhas giram juntas, sem nada
-   * escorregando por cima. A entrada abre de dentro para fora; depois a volta é constante.
+   * Cada anel é uma peça só: a linha, as marcas e as bolhas giram juntas. A entrada abre de
+   * dentro para fora, um anel 60 ms depois do outro; depois a volta é constante (linear).
    */
   .layer {
     --b: var(--b-d);
+    --track: var(--track-d);
     position: absolute;
     left: 50%;
     top: var(--cy);
@@ -212,23 +168,19 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
     translate: -50% -50%;
     animation:
       turn var(--t) linear infinite,
-      open 1.6s var(--ease-out) both;
+      open 900ms var(--ease-out) both;
   }
 
   .layer.left {
     animation-direction: reverse, normal;
   }
 
-  .l1 {
-    animation-delay: 0s, 0.05s;
-  }
-
   .l2 {
-    animation-delay: 0s, 0.17s;
+    animation-delay: 0ms, 60ms;
   }
 
   .l3 {
-    animation-delay: 0s, 0.29s;
+    animation-delay: 0ms, 120ms;
   }
 
   .ring {
@@ -237,11 +189,12 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
     border-radius: 50%;
   }
 
-  /* anéis 1 e 2: a linha é um conic-gradient recortado num traço fino pela máscara */
-  .layer {
-    --track: var(--track-d);
+  /* a linha cinza de cada anel, por baixo de tudo */
+  .base {
+    border: 1px solid var(--arc);
   }
 
+  /* anéis 1 e 2: a linha de cor é um conic-gradient recortado num traço fino pela máscara */
   .track {
     background: var(--track);
     mask: radial-gradient(
@@ -253,11 +206,6 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
     );
   }
 
-  /* a linha cinza de cada anel, por baixo de tudo */
-  .base {
-    border: 1px solid var(--arc);
-  }
-
   /*
    * o rastro acende depois que as bolhas chegam: primeiro o mostrador cinza, depois as peças,
    * por fim a cor escorrendo atrás delas
@@ -265,28 +213,21 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
   .vivid {
     --w: 2.5px;
     animation:
-      trail-in 1.8s var(--ease-out) 1.1s both,
+      fade-in 900ms var(--ease-out) 600ms both,
       sway 9s ease-in-out -4.5s infinite alternate;
   }
 
   .medium {
     --w: 2px;
     animation:
-      trail-in 1.8s var(--ease-out) 1.35s both,
+      fade-in 900ms var(--ease-out) 720ms both,
       sway 12s ease-in-out -6s infinite alternate-reverse;
   }
 
-  @keyframes trail-in {
-    from {
-      opacity: 0;
-    }
-  }
-
   /*
-   * a luz de cada peça balança em volta da bolha, adiantando e atrasando alguns graus, sempre
-   * com a mesma força. O balanço já começa no meio do caminho (atraso negativo de meio ciclo),
-   * então a luz acende andando e nunca dá um tranco nem muda de tom. Só transform e opacity,
-   * então quem trabalha é a placa de vídeo
+   * a luz de cada peça balança em volta da bolha, adiantando e atrasando alguns graus. O
+   * balanço já começa no meio do caminho (atraso negativo de meio ciclo), então acende andando
+   * e nunca dá um tranco. Só rotação: quem trabalha é a placa de vídeo
    */
   @keyframes sway {
     from {
@@ -314,6 +255,7 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
 
   /* anel 1: marcas de uns 12 px cruzando a linha, de 15 em 15°, com folga em volta das bolhas */
   .hours {
+    fill: none;
     stroke: var(--dial-major);
     stroke-width: 0.4;
     stroke-linecap: round;
@@ -323,7 +265,7 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
     display: none;
   }
 
-  /* anel 2: pontos redondos de uns 4 px em cima da linha */
+  /* anel 2: pontos redondos em cima da linha */
   .dots {
     stroke: color-mix(in srgb, var(--dial-major) 75%, transparent);
     stroke-width: 0.55;
@@ -331,7 +273,7 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
     stroke-dasharray: 0.01 3.99;
   }
 
-  /* anel 3: marcas finas de uns 10 px cruzando a linha, como uma régua */
+  /* anel 3: marcas finas cruzando a linha, como uma régua */
   .rule {
     stroke: var(--dial-tick);
     stroke-width: 1.1;
@@ -350,26 +292,22 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
   }
 
   /*
-   * a bolha gira ao contrário do anel, no mesmo tempo, então o ícone nunca tomba;
-   * entra depois do anel, com um leve crescimento
+   * a bolha gira ao contrário do anel, no mesmo tempo, então o ícone nunca tomba; entra
+   * depois do anel. O respiro na cor do fundo em volta faz a linha parar antes de encostar.
    */
   .sat :global(.orb) {
     --s: var(--b);
     position: absolute;
     translate: -50% -50%;
-    /*
-     * um painel do app: fio fino com um toque da cor da peça, o ícone em branco e um
-     * respiro na cor do fundo em volta, para a linha do anel parar antes de encostar na bolha
-     */
-    border: 1px solid color-mix(in oklab, var(--c) var(--edge), var(--line-2));
-    background: var(--paper);
+    background: var(--panel);
     color: var(--ink);
     box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--c) var(--edge-mix), var(--edge-2)),
       0 0 0 calc(var(--b) * 0.1) var(--bg),
-      0 8px 20px -10px color-mix(in srgb, var(--shade) 80%, transparent);
+      var(--shadow-md);
     animation:
       turn var(--t) linear infinite,
-      pop 0.8s var(--ease-out) var(--pop) both;
+      pop 500ms var(--ease-out) var(--pop) both;
   }
 
   .right .sat :global(.orb) {
@@ -383,15 +321,15 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
 
   /* o toque de cor no fio da bolha diminui de dentro para fora, como o rastro */
   .l1 {
-    --edge: 42%;
+    --edge-mix: 46%;
   }
 
   .l2 {
-    --edge: 34%;
+    --edge-mix: 36%;
   }
 
   .l3 {
-    --edge: 26%;
+    --edge-mix: 26%;
   }
 
   /* fora da abertura, tudo para onde está e continua dali na volta */
@@ -410,38 +348,39 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
   @keyframes open {
     from {
       opacity: 0;
-      scale: 0.94;
+      scale: 0.96;
     }
   }
 
   @keyframes pop {
     from {
       opacity: 0;
-      scale: 0.86;
+      scale: 0.9;
     }
   }
 
-  @media (max-width: 900px) {
+  /* telas médias: o desenho acompanha a largura, para os anéis seguirem em volta do texto */
+  @media (max-width: 1199px) {
     .dial {
-      --u: calc(100vw / 1300);
+      --u: max(min(100vw / 1920, 100vh / 900), 100vw / 1500);
     }
   }
 
   /* celular: a órbita envolve o ícone do app, no topo, e some antes do título */
-  @media (max-width: 560px) {
+  @media (max-width: 639px) {
     .dial {
-      --cy: 238px;
+      --cy: var(--dial-cy);
       --r1: var(--r1-m);
       --r2: var(--r2-m);
       --r3: var(--r3-m);
-      mask-image: linear-gradient(#000 0 262px, transparent 360px);
+      mask-image: linear-gradient(
+        #000 0 calc(var(--dial-cy) + 92px),
+        transparent calc(var(--dial-cy) + 184px)
+      );
     }
 
     .layer {
       --b: var(--b-m);
-    }
-
-    .layer {
       --track: var(--track-m);
     }
 
@@ -467,6 +406,26 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
 
     .sat {
       --a: var(--angle-m);
+    }
+  }
+
+  /*
+   * menos movimento: os anéis não giram nem balançam, e tudo só aparece, sem crescer.
+   * O mostrador parado continua contando a mesma história.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .layer,
+    .layer.left {
+      animation: fade-in 400ms ease both;
+    }
+
+    .vivid,
+    .medium {
+      animation: fade-in 400ms ease both;
+    }
+
+    .sat :global(.orb) {
+      animation: fade-in 400ms ease both;
     }
   }
 </style>

@@ -59,7 +59,7 @@ function pick(index: number): void {
   gpu = [];
   for (const b of buttons)
     b.setAttribute("aria-pressed", String(b.dataset["scenario"] === String(index)));
-  say("", "Rodando: CPU, GPU e RAM em 100 %");
+  say("", "Rodando: CPU, GPU e RAM em 100\u00a0%");
 }
 
 function draw(): void {
@@ -101,7 +101,7 @@ function tick(): void {
   if (nextCpu >= cut) {
     say(
       "stop",
-      `Parado aos ${clock(step * 5)}: o processador chegou a ${cut} °C. Confira o cooler.`,
+      `Parado aos ${clock(step * 5)}: o processador chegou a ${cut}\u00a0°C. Confira o cooler.`,
     );
     hold = HOLD;
     return;
@@ -109,7 +109,7 @@ function tick(): void {
   if (++step > steps) {
     say(
       "ok",
-      `Aprovado: estável por 10 min, sem erros. Máxima de ${decimal(Math.max(...cpu))} °C.`,
+      `Aprovado: estável por 10\u00a0min, sem erros. Máxima de ${decimal(Math.max(...cpu))}\u00a0°C.`,
     );
     hold = HOLD;
   }

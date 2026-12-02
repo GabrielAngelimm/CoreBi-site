@@ -1,45 +1,31 @@
 /**
- * Perguntas frequentes: abre e fecha com animação de altura, uma de cada vez.
- * A que fecha e a que abre andam juntas, com a mesma duração e a mesma curva, então a
- * lista troca de resposta num movimento só. A caixa da lista reserva a altura da maior
- * resposta aberta, para a tela não se recentralizar a cada clique.
- * Sem JavaScript, o <details> nativo continua funcionando.
+ * Perguntas frequentes: abre e fecha com animação de altura, uma de cada vez. A que fecha e a
+ * que abre andam juntas, com a mesma duração e a mesma curva, então a lista troca de resposta
+ * num movimento só. Cada animação começa de onde a anterior parou: clicar no meio dela não dá
+ * tranco. Sem JavaScript, o <details> nativo continua funcionando.
  */
 import { prefersReducedMotion } from "@/scripts/motion";
 
-const MS = 360;
-const EASING = "cubic-bezier(.45,0,.2,1)";
+const MS = 250;
+const EASING = "cubic-bezier(0.23, 1, 0.32, 1)";
 
-function setup(box: HTMLElement): void {
-  const items = [...box.querySelectorAll<HTMLDetailsElement>("details")];
+function setup(list: HTMLElement): void {
+  const items = [...list.querySelectorAll<HTMLDetailsElement>("details")];
   const running = new WeakMap<HTMLDetailsElement, Animation>();
   const answerOf = (item: HTMLDetailsElement) => item.querySelector<HTMLElement>("[data-answer]");
-
-  /** Mede a lista com cada resposta aberta e guarda a maior altura como mínimo da caixa. */
-  const reserve = () => {
-    const opened = items.map((item) => item.open);
-    box.style.minHeight = "";
-    let tallest = 0;
-    for (const item of items) {
-      items.forEach((other) => (other.open = other === item));
-      tallest = Math.max(tallest, box.offsetHeight);
-    }
-    items.forEach((item, i) => (item.open = opened[i] ?? false));
-    box.style.minHeight = `${tallest}px`;
-  };
 
   const animate = (item: HTMLDetailsElement, opening: boolean) => {
     const answer = answerOf(item);
     if (!answer) return;
-    // começa de onde a animação anterior parou; fechado, o navegador ainda mede a resposta
-    // escondida, então o ponto de partida é zero
+    // começa de onde a animação anterior parou (altura e opacidade); fechado, parte do zero
     const from = item.open ? answer.getBoundingClientRect().height : 0;
+    const fade = item.open ? Number(getComputedStyle(answer).opacity) : 0;
     running.get(item)?.cancel();
     if (opening) item.open = true;
     const to = opening ? answer.scrollHeight : 0;
     const animation = answer.animate(
       [
-        { height: `${from}px`, opacity: opening ? 0 : 1 },
+        { height: `${from}px`, opacity: fade },
         { height: `${to}px`, opacity: opening ? 1 : 0 },
       ],
       { duration: prefersReducedMotion() ? 0 : MS, easing: EASING },
@@ -67,13 +53,6 @@ function setup(box: HTMLElement): void {
     });
     item.dataset["target"] = item.open ? "open" : "";
   }
-
-  reserve();
-  let resizeTimer: number | undefined;
-  window.addEventListener("resize", () => {
-    window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(reserve, 150);
-  });
 }
 
-document.querySelectorAll<HTMLElement>("[data-faq-box]").forEach(setup);
+document.querySelectorAll<HTMLElement>("[data-faq]").forEach(setup);

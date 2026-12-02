@@ -1,8 +1,8 @@
 ---
+import Panel from "@/components/ui/Panel.astro";
 import RunButton from "@/components/ui/RunButton.astro";
 import { features } from "@/data/features";
 import { GAUGE_END, GAUGE_START, arcPath, ticks } from "@/lib/geometry";
-import FeatureTile from "@/components/ui/FeatureTile.astro";
 
 interface Props {
   class?: string;
@@ -27,7 +27,7 @@ const inner = arcPath(GAUGE_START, GAUGE_END, 62);
 const fill = (score: number) => `${((score / top) * 100).toFixed(1)} 100`;
 ---
 
-<FeatureTile {...features.benchmark} class={Astro.props.class} dark>
+<Panel {...features.benchmark} tone="stage" class={Astro.props.class} data-bench-tile>
   <div class="gauge" data-bench data-before={before} data-after={after} data-top={top}>
     <svg viewBox="-110 -110 220 220" aria-hidden="true">
       <g class="ticks">
@@ -63,9 +63,9 @@ const fill = (score: number) => `${((score / top) * 100).toFixed(1)} 100`;
         3.850
       </b>
     </div>
-    <RunButton data-run>Rodar</RunButton>
+    <RunButton data-run>Rodar de novo</RunButton>
   </div>
-</FeatureTile>
+</Panel>
 
 <script>
   import "./benchmark.client";
@@ -74,9 +74,10 @@ const fill = (score: number) => `${((score / top) * 100).toFixed(1)} 100`;
 <style>
   .gauge {
     position: relative;
-    width: 212px;
-    height: 212px;
-    margin: 24px auto 0;
+    width: min(240px, 72%);
+    aspect-ratio: 1;
+    margin: auto;
+    padding-top: 8px;
   }
 
   svg {
@@ -91,17 +92,17 @@ const fill = (score: number) => `${((score / top) * 100).toFixed(1)} 100`;
   }
 
   .ticks path {
-    stroke: var(--night-line);
+    stroke: var(--dial-tick);
     stroke-width: 1.2;
   }
 
   .track {
-    stroke: color-mix(in srgb, var(--night-fg) 7%, transparent);
+    stroke: var(--fill-2);
     stroke-width: 9;
   }
 
   .before {
-    stroke: var(--night-faint);
+    stroke: var(--faint);
     stroke-width: 9;
   }
 
@@ -117,32 +118,34 @@ const fill = (score: number) => `${((score / top) * 100).toFixed(1)} 100`;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 6px;
     padding-top: 6px;
   }
 
   .center b {
-    font: 600 var(--num-md)/1 var(--font-readout);
-    color: var(--night-fg);
+    font: 600 var(--num-md) / 1 var(--font-num);
+    letter-spacing: -0.01em;
+    color: var(--ink);
   }
 
   .center small {
     margin-left: 2px;
-    font: 500 var(--text-base)/1 var(--font-display);
-    color: var(--night-muted);
+    font: 500 var(--fs-base) / 1 var(--font-display);
+    color: var(--muted);
   }
 
   .center span {
-    font: 500 var(--text-sm)/1 var(--font-display);
-    color: var(--night-muted);
+    font: 500 var(--fs-sm) / 1 var(--font-display);
+    color: var(--muted);
   }
 
   .legend {
     display: flex;
     align-items: center;
-    gap: 20px;
-    margin-top: auto;
-    padding: 6px var(--pad) 24px;
+    gap: 24px;
+    margin: 0 var(--pad);
+    padding: 20px 0 var(--pad);
+    border-top: 1px solid var(--edge);
   }
 
   .legend div {
@@ -153,13 +156,13 @@ const fill = (score: number) => `${((score / top) * 100).toFixed(1)} 100`;
   }
 
   .legend i {
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
   }
 
   .dot-before {
-    background: var(--night-faint);
+    background: var(--faint);
   }
 
   .dot-after {
@@ -167,24 +170,29 @@ const fill = (score: number) => `${((score / top) * 100).toFixed(1)} 100`;
   }
 
   .legend span {
-    font: 500 var(--text-sm)/1 var(--font-display);
-    color: var(--night-muted);
+    font: 500 var(--fs-sm) / 1 var(--font-display);
+    color: var(--faint);
   }
 
   .legend b {
     grid-column: 2;
-    font: 600 var(--text-2xl)/1.2 var(--font-readout);
-    color: var(--night-fg);
+    margin-top: 6px;
+    font: 600 var(--fs-2xl) / 1 var(--font-num);
+    color: var(--ink);
   }
 
   .legend :global(.run) {
     margin-left: auto;
-    background: var(--night-fg);
-    color: var(--night);
   }
 
-  .legend :global(.run:disabled) {
-    background: var(--night-line);
-    color: var(--night-muted);
+  @media (max-width: 420px) {
+    .legend {
+      flex-wrap: wrap;
+      gap: 16px 24px;
+    }
+
+    .legend :global(.run) {
+      margin-left: 0;
+    }
   }
 </style>

@@ -43,34 +43,28 @@ const { class: className, label, enter = false } = Astro.props;
   /*
    * Entrada: o C e o B deslizam um ao encontro do outro e se encaixam; com o contorno quase
    * assentado, a haste do "i" cresce de baixo para cima e o ponto acende por último, como um
-   * LED. Uma curva só, longa e macia, para tudo parecer um movimento contínuo.
-   * Quem desativa animações no sistema vê o símbolo pronto (motion.css).
+   * LED. Uns 750 ms ao todo, uma curva só, para ler como um gesto contínuo.
    */
-  .enter {
-    --glide: cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
   .enter .frame,
   .enter .core {
     transform-box: fill-box;
   }
 
   .enter .c {
-    animation: logo-c 1.2s var(--glide) both;
+    animation: logo-c 600ms var(--ease-out) both;
   }
 
   .enter .b {
-    animation: logo-b 1.2s var(--glide) 0.05s both;
+    animation: logo-b 600ms var(--ease-out) 40ms both;
   }
 
   .enter .stem {
-    transform-origin: 50% 100%;
-    animation: logo-stem 0.9s var(--glide) 0.45s both;
+    animation: logo-stem 400ms var(--ease-out) 260ms both;
   }
 
   .enter .dot {
     transform-origin: 50% 50%;
-    animation: logo-dot 0.8s var(--glide) 0.8s both;
+    animation: logo-dot 300ms var(--ease-out) 460ms both;
   }
 
   @keyframes logo-c {
@@ -89,15 +83,30 @@ const { class: className, label, enter = false } = Astro.props;
 
   @keyframes logo-stem {
     from {
-      opacity: 0;
-      transform: scaleY(0);
+      clip-path: inset(100% 0 0 0);
+    }
+
+    to {
+      clip-path: inset(0 0 0 0);
     }
   }
 
   @keyframes logo-dot {
     from {
       opacity: 0;
-      transform: scale(0.3);
+      transform: scale(0.9);
+    }
+  }
+
+  /* com movimento reduzido o símbolo já vem montado e só aparece */
+  @media (prefers-reduced-motion: reduce) {
+    .enter .frame,
+    .enter .core {
+      animation: none;
+    }
+
+    .enter {
+      animation: fade-in 300ms ease both;
     }
   }
 </style>

@@ -5,7 +5,7 @@ const sizeFormat = new Intl.NumberFormat("pt-BR", {
 
 /** 57966303 → "55,3 MB" (base 1024, como o Windows mostra). */
 export function formatSize(bytes: number): string {
-  return `${sizeFormat.format(bytes / 1024 / 1024)} MB`;
+  return `${sizeFormat.format(bytes / 1024 / 1024)}\u00a0MB`;
 }
 
 /** Encurta um hash para leitura: "226ea7e8…136228". */

@@ -1,0 +1,221 @@
+---
+/**
+ * Uma folha: no celular sobe do pé da tela, como nos apps; em telas maiores abre no meio, como
+ * um diálogo. É um <dialog> nativo, então o foco fica preso nela, Esc fecha e o resto da página
+ * some para o leitor de tela. Tocar no fundo escurecido também fecha. Quem abre cada folha é o
+ * script de quem a usa, com `openSheet` (sheet.client.ts).
+ */
+import Icon from "./Icon.astro";
+
+interface Props {
+  id: string;
+  title: string;
+}
+
+const { id, title } = Astro.props;
+---
+
+<dialog id={id} class="sheet" aria-labelledby={`${id}-title`} data-sheet>
+  <div class="grip" aria-hidden="true"></div>
+  <div class="head">
+    <h2 id={`${id}-title`}>{title}</h2>
+    <button type="button" class="close" data-sheet-close aria-label="Fechar">
+      <Icon name="close" />
+    </button>
+  </div>
+  <slot />
+</dialog>
+
+<script>
+  import "./sheet.client";
+</script>
+
+<style>
+  /*
+   * Celular: a folha sobe com a curva da folha do iOS. Abrir leva 500 ms (a curva começa tão
+   * íngreme que ainda parece imediata); fechar é mais rápido, porque a pessoa já decidiu sair.
+   */
+  .sheet {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100svh - 24px);
+    margin: 0;
+    padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 20px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    background: var(--panel);
+    color: var(--text);
+    box-shadow:
+      inset 0 1px 0 var(--edge-2),
+      var(--shadow-md);
+    transform: translateY(100%);
+    transition:
+      transform 300ms var(--ease-out),
+      overlay 300ms allow-discrete,
+      display 300ms allow-discrete;
+  }
+
+  .sheet[open] {
+    transform: none;
+    transition-duration: var(--dur-sheet);
+    transition-timing-function: var(--ease-drawer);
+  }
+
+  @starting-style {
+    .sheet[open] {
+      transform: translateY(100%);
+    }
+  }
+
+  .sheet::backdrop {
+    background: transparent;
+    transition:
+      background-color 300ms var(--ease-out),
+      overlay 300ms allow-discrete,
+      display 300ms allow-discrete;
+  }
+
+  .sheet[open]::backdrop {
+    background: var(--scrim);
+    transition-duration: var(--dur-sheet);
+    transition-timing-function: var(--ease-drawer);
+  }
+
+  @starting-style {
+    .sheet[open]::backdrop {
+      background: transparent;
+    }
+  }
+
+  .grip {
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 8px;
+    border-radius: var(--r-pill);
+    background: var(--edge-3);
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0 0 8px 8px;
+  }
+
+  h2 {
+    margin: 0;
+    font: 500 var(--fs-2xl) / 1.1 var(--font-display);
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .close {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-left: auto;
+    border: 0;
+    border-radius: 50%;
+    background: var(--fill-2);
+    color: var(--ink);
+    cursor: pointer;
+    transition:
+      transform var(--dur-press) var(--ease-out),
+      background-color var(--dur-hover) ease;
+  }
+
+  .close:active {
+    transform: scale(0.94);
+  }
+
+  .close :global(.icon) {
+    width: 18px;
+    height: 18px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .close:hover {
+      background: var(--fill-3);
+    }
+  }
+
+  /* telas maiores: um diálogo no meio da tela, que cresce do centro (não há gatilho a seguir) */
+  @media (min-width: 640px) {
+    .sheet {
+      inset: 0;
+      width: min(480px, calc(100% - 48px));
+      max-height: calc(100svh - 96px);
+      margin: auto;
+      padding: 16px 20px 24px;
+      border-radius: var(--r-xl);
+      opacity: 0;
+      transform: scale(0.96);
+      transition:
+        opacity 200ms var(--ease-out),
+        transform 200ms var(--ease-out),
+        overlay 200ms allow-discrete,
+        display 200ms allow-discrete;
+    }
+
+    .sheet[open] {
+      opacity: 1;
+      transform: none;
+      transition-duration: 250ms;
+      transition-timing-function: var(--ease-out);
+    }
+
+    @starting-style {
+      .sheet[open] {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+    }
+
+    .sheet::backdrop,
+    .sheet[open]::backdrop {
+      transition-duration: 250ms;
+      transition-timing-function: var(--ease-out);
+    }
+
+    .grip {
+      display: none;
+    }
+  }
+
+  /* menos movimento: a folha só aparece e some, sem subir nem crescer */
+  @media (prefers-reduced-motion: reduce) {
+    .sheet,
+    .sheet[open] {
+      transform: none;
+    }
+
+    .sheet {
+      opacity: 0;
+      transition:
+        opacity 200ms ease,
+        overlay 200ms allow-discrete,
+        display 200ms allow-discrete;
+    }
+
+    .sheet[open] {
+      opacity: 1;
+    }
+
+    @starting-style {
+      .sheet[open] {
+        opacity: 0;
+        transform: none;
+      }
+    }
+  }
+
+  :global(html:has(.sheet[open])) {
+    overflow: hidden;
+  }
+</style>

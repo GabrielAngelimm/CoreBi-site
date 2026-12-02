@@ -1,7 +1,7 @@
 ---
+import Panel from "@/components/ui/Panel.astro";
+import Stats from "@/components/ui/Stats.astro";
 import { features } from "@/data/features";
-import FeatureTile from "@/components/ui/FeatureTile.astro";
-import TileStats from "@/components/ui/TileStats.astro";
 
 interface Props {
   class?: string;
@@ -10,24 +10,24 @@ interface Props {
 // 24 barras de download e 8 de upload, com alturas iniciais fixas (o script faz elas variarem).
 const bars = Array.from({ length: 32 }, (_, i) => ({
   upload: i >= 24,
-  height: i >= 24 ? 30 + ((i * 37) % 35) : 40 + ((i * 53) % 60),
+  level: i >= 24 ? 0.3 + ((i * 37) % 35) / 100 : 0.4 + ((i * 53) % 60) / 100,
 }));
 ---
 
-<FeatureTile {...features.network} class={Astro.props.class}>
+<Panel {...features.network} class={Astro.props.class} data-network-tile>
   <div class="bars" data-network aria-hidden="true">
     {bars.map((b) => (
-      <i class:list={{ up: b.upload }} style={`height:${b.height}%`} />
+      <i class:list={{ up: b.upload }} style={`transform:scaleY(${b.level})`} />
     ))}
   </div>
-  <TileStats
+  <Stats
     slot="foot"
     items={[
       { label: "Download", value: "486", unit: "Mbps", hook: "down", color: "var(--net)" },
       { label: "Upload", value: "212", unit: "Mbps", hook: "up", color: "var(--signal-hi)" },
     ]}
   />
-</FeatureTile>
+</Panel>
 
 <script>
   import "./network.client";
@@ -39,19 +39,29 @@ const bars = Array.from({ length: 32 }, (_, i) => ({
     grid-template-columns: repeat(32, 1fr);
     align-items: end;
     gap: 4px;
-    height: calc(var(--visual-h) + 24px);
-    margin: auto var(--pad) 24px;
-    padding-top: 24px;
+    height: 216px;
+    margin: auto var(--pad) 0;
+    padding: 24px 0 20px;
   }
 
+  /* cada barra tem a altura toda e encolhe por transform, ancorada no chão: não mexe no layout */
   .bars i {
-    border-radius: 2px 2px 0 0;
+    height: 100%;
+    border-radius: 2px;
     background: var(--net);
-    opacity: 0.85;
-    transition: height 0.5s var(--ease-out);
+    opacity: 0.88;
+    transform-origin: bottom;
+    transition: transform 500ms var(--ease-out);
   }
 
   .bars i.up {
     background: var(--signal-hi);
+  }
+
+  @media (max-width: 560px) {
+    .bars {
+      gap: 3px;
+      height: 184px;
+    }
   }
 </style>

@@ -105,6 +105,25 @@ export function tween(
 
 export const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 
+/**
+ * Reserva a largura do valor final num número que vai contar do zero: "0" e "4.650" ocupam o
+ * mesmo espaço, então a unidade ao lado não anda enquanto ele sobe. A medida é em em, para
+ * acompanhar a fonte, e é refeita quando as fontes do site terminam de chegar.
+ */
+export function reserveWidth(el: HTMLElement, finalText: string): void {
+  const measure = () => {
+    const shown = el.textContent;
+    el.style.display = "inline-block";
+    el.style.minWidth = "";
+    el.textContent = finalText;
+    const size = Number.parseFloat(getComputedStyle(el).fontSize) || 16;
+    el.style.minWidth = `${(el.getBoundingClientRect().width / size).toFixed(3)}em`;
+    el.textContent = shown;
+  };
+  measure();
+  void document.fonts.ready.then(measure);
+}
+
 /** Busca um elemento obrigatório dentro de `root`; falha cedo se a marcação mudar. */
 export function required<T extends Element = HTMLElement>(root: ParentNode, selector: string): T {
   const el = root.querySelector<T>(selector);
