@@ -47,6 +47,14 @@ const stopOf = (page: Page, id: string) =>
     .locator(`#${id}`)
     .evaluate((el) => Number.parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
 
+/** Espera as respostas das perguntas frequentes pararem de abrir e fechar. */
+const faqSettled = (page: Page) =>
+  expect
+    .poll(() =>
+      page.locator("#perguntas").evaluate((el) => el.getAnimations({ subtree: true }).length),
+    )
+    .toBe(0);
+
 test.describe("página inicial", () => {
   test("carrega sem erros e com o título certo", async ({ page }) => {
     const errors = collectErrors(page);
@@ -88,19 +96,20 @@ test.describe("página inicial", () => {
     }
   });
 
-  test("cada pergunta abre e fecha sozinha, sem fechar as outras", async ({ page }) => {
+  test("abrir uma pergunta fecha a que estava aberta", async ({ page }) => {
     await page.goto("/");
     const items = page.locator("#perguntas details");
+    const open = page.locator("#perguntas details[open]");
     await items.first().scrollIntoViewIfNeeded();
     await expect(items.first()).toHaveAttribute("open", "");
-    // abrir outra não fecha a primeira: nada é puxado para cima debaixo do dedo
+    // uma resposta aberta por vez: abrir a terceira fecha a primeira
     await items.nth(2).locator("summary").click();
     await expect(items.nth(2)).toHaveAttribute("open", "");
-    await expect(items.first()).toHaveAttribute("open", "");
+    await expect(items.first()).not.toHaveAttribute("open");
+    await expect(open).toHaveCount(1);
     // clicar de novo fecha
     await items.nth(2).locator("summary").click();
-    await expect(items.nth(2)).not.toHaveAttribute("open");
-    await expect(page.locator("#perguntas details[open]")).toHaveCount(1);
+    await expect(open).toHaveCount(0);
   });
 
   test("a primeira parada do Tab pula para o conteúdo", async ({ page, isMobile }) => {
@@ -288,6 +297,29 @@ test.describe("computador", () => {
       );
     expect(tall).toEqual([]);
   });
+
+  test("nas perguntas, o título fica parado e a seção cabe com qualquer resposta aberta", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator("#perguntas").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+    const titleTop = () =>
+      page.locator("#faq-title").evaluate((el) => el.getBoundingClientRect().top);
+    const start = await titleTop();
+    const summaries = page.locator("#perguntas summary");
+    // da última para a primeira: cada clique abre uma e fecha a de antes
+    for (let i = (await summaries.count()) - 1; i >= 0; i--) {
+      await summaries.nth(i).click();
+      await faqSettled(page);
+      await expect(page.locator("#perguntas details[open]")).toHaveCount(1);
+      expect(Math.abs((await titleTop()) - start), `pergunta ${i + 1}`).toBeLessThan(1);
+      const overflow = await page
+        .locator("#perguntas")
+        .evaluate((el) => el.getBoundingClientRect().height - window.innerHeight);
+      expect(overflow, `pergunta ${i + 1}`).toBeLessThanOrEqual(1);
+    }
+  });
 });
 
 test.describe("celular", () => {
@@ -378,6 +410,26 @@ test.describe("celular", () => {
     await page.waitForTimeout(600);
     await expect(sheet).toBeVisible();
     expect(Math.abs(await sheetOffset(page))).toBeLessThan(1);
+  });
+
+  test("nas perguntas, a tocada fica debaixo do dedo enquanto a de cima fecha", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const tapped = page.locator("#perguntas summary").nth(2);
+    await tapped.evaluate((el) =>
+      window.scrollTo({
+        top: el.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2,
+        behavior: "instant",
+      }),
+    );
+    const before = await tapped.evaluate((el) => el.getBoundingClientRect().top);
+    await tapped.tap();
+    await expect(page.locator("#perguntas details").first()).not.toHaveAttribute("open");
+    await faqSettled(page);
+    const after = await tapped.evaluate((el) => el.getBoundingClientRect().top);
+    expect(Math.abs(after - before)).toBeLessThan(2);
   });
 
   test("Baixar para Windows avisa que o CoreBi é para o PC", async ({ page }) => {

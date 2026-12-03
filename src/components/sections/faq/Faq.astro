@@ -1,4 +1,9 @@
 ---
+/**
+ * Perguntas frequentes: o título e o convite para abrir uma issue de um lado, as perguntas do
+ * outro, uma resposta aberta por vez (a primeira já vem aberta). Como abrir e fechar funciona e
+ * por que o título não se mexe está em faq.client.ts.
+ */
 import Section from "@/components/layout/Section.astro";
 import Icon from "@/components/ui/Icon.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
@@ -23,7 +28,7 @@ import { emphasis } from "@/lib/format";
 
     <div class="list" data-faq>
       {faq.map((item, i) => (
-        <details open={i === 0}>
+        <details name="faq" open={i === 0}>
           <summary>
             {item.question}
             <span class="toggle" aria-hidden="true">
@@ -69,12 +74,13 @@ import { emphasis } from "@/lib/format";
     transition: text-decoration-color var(--dur-hover) ease;
   }
 
-  .list {
-    border-bottom: 1px solid var(--edge);
-  }
-
   details {
     border-top: 1px solid var(--edge);
+  }
+
+  /* a linha de baixo acompanha a última pergunta, e não o fim da altura que a lista reserva */
+  details:last-of-type {
+    border-bottom: 1px solid var(--edge);
   }
 
   summary {
