@@ -1,16 +1,16 @@
 ---
 /**
- * Instalar apps: a área de trabalho de um PC recém-formatado, com a barra de tarefas vazia e
- * a janela do CoreBi instalando a fila. Um app de cada vez, como o app faz pelo winget: o
- * ícone aparece na janela, a barra enche e ele desce para a barra de tarefas, que vai se
- * enchendo. O fundo da tela é uma imagem gerada para o site (src/assets/gerado/papel-de-parede.*),
- * ou um fundo desenhado em CSS quando ela não existe.
+ * Instalar apps: a área de trabalho de um PC recém-formatado. A janela do CoreBi instala a fila
+ * um app de cada vez, como o app faz pelo winget: o próximo sai da fila e sobe para o lugar do
+ * app da vez, a barra enche e o ícone cai num arco até a barra de tarefas, que abre espaço para
+ * ele. No fim, a janela se minimiza no ícone do CoreBi e a área de trabalho diz quantos apps
+ * chegaram. O fundo é uma imagem gerada para o site (src/assets/gerado/papel-de-parede.*), ou um
+ * fundo desenhado em CSS quando ela não existe. Sem JavaScript, fica o fim: a barra cheia.
  */
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
-import Icon from "@/components/ui/Icon.astro";
 import Logo from "@/components/ui/Logo.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import { queue } from "@/data/apps";
@@ -59,17 +59,29 @@ const total = queue.length;
         <span class="wall drawn" aria-hidden="true" />
       )}
 
-      <!-- a janela do CoreBi, com o app da vez -->
-      <div class="window" aria-hidden="true">
+      <!-- o que fica na área de trabalho quando a fila termina -->
+      <div class="note" aria-hidden="true">
+        <b class="num" data-note>
+          {total}
+        </b>
+        <span data-note>
+          apps instalados,
+          <br />
+          nenhum Avançar clicado
+        </span>
+      </div>
+
+      <!-- a janela do CoreBi: o app da vez em cima, a fila embaixo -->
+      <div class="window" aria-hidden="true" data-window>
         <div class="bar">
           <Logo class="bar-logo" />
           <span>Instalar apps</span>
+          <span class="count num">
+            <b data-count>{total}</b>&nbsp;de&nbsp;{total}
+          </span>
         </div>
         <div class="now">
           <span class="slot">
-            <span class="done-mark">
-              <Icon name="check" />
-            </span>
             {queue.map((app, i) => (
               <Image
                 src={app.icon}
@@ -83,27 +95,47 @@ const total = queue.length;
             ))}
           </span>
           <span class="what">
-            <b data-name>Tudo instalado</b>
+            <b data-name>Instalando {queue[0]?.name}</b>
+            <span class="from">winget · fonte oficial</span>
             <span class="track">
               <i data-progress></i>
             </span>
           </span>
         </div>
-        <span class="count num">
-          <b data-count>{total}</b> de {total}
-        </span>
+        <div class="queue">
+          <span class="label">Na fila</span>
+          <span class="lane">
+            <span class="line" data-line>
+              {queue.map((app, i) => (
+                <Image
+                  src={app.icon}
+                  alt=""
+                  width={24}
+                  height={24}
+                  class="q"
+                  data-q={i}
+                  loading="lazy"
+                />
+              ))}
+            </span>
+          </span>
+        </div>
       </div>
 
-      <!-- a barra de tarefas: o CoreBi fixado e um lugar reservado para cada app da fila -->
+      <!-- a barra de tarefas: o CoreBi fixado e, ao lado, os apps que forem chegando -->
       <div class="taskbar" aria-hidden="true">
-        <span class="pin">
-          <Logo class="pin-logo" />
-        </span>
-        {queue.map((app, i) => (
-          <span class="pin app" data-pin={i}>
-            <Image src={app.icon} alt="" width={32} height={32} loading="lazy" />
+        <div class="icons" data-icons>
+          <span class="pin home">
+            <Logo class="pin-logo" />
+            <i class="running"></i>
           </span>
-        ))}
+          {queue.map((app, i) => (
+            <span class="pin app" data-pin={i}>
+              <Image src={app.icon} alt="" width={32} height={32} loading="lazy" />
+            </span>
+          ))}
+        </div>
+        <span class="clock num">22:40</span>
       </div>
     </div>
   </Split>
@@ -115,6 +147,8 @@ const total = queue.length;
 
 <style>
   .desktop {
+    --step: 6.4cqw;
+    --pin: 5cqw;
     position: relative;
     width: min(100%, 60svh * 16 / 10);
     aspect-ratio: 16 / 10;
@@ -134,6 +168,7 @@ const total = queue.length;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: 60% 40%;
   }
 
   /* sem a imagem: dobras largas de azul-petróleo sobre o grafite, como um papel de parede */
@@ -144,20 +179,55 @@ const total = queue.length;
       radial-gradient(30% 40% at 60% 60%, rgb(39 201 188 / 10%), transparent 70%), var(--stage);
   }
 
-  /* --- a janela do CoreBi --- */
+  /* o pé da tela escurece um pouco, para a barra de tarefas assentar sobre a imagem */
+  .desktop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to top, color-mix(in srgb, var(--stage) 55%, transparent), transparent 38%),
+      linear-gradient(to right, color-mix(in srgb, var(--stage) 40%, transparent), transparent 46%);
+    pointer-events: none;
+  }
+
+  /* --- o recado da área de trabalho, quando a fila acaba --- */
+  .note {
+    position: absolute;
+    top: 7cqw;
+    left: 6.5cqw;
+    z-index: 1;
+    display: grid;
+    gap: 1.2cqw;
+  }
+
+  .note b {
+    font: 600 max(var(--num-sm), 8cqw) / 0.9 var(--font-num);
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .note span {
+    font: 500 max(var(--fs-xs), 1.9cqw) / 1.35 var(--font-display);
+    color: var(--text);
+  }
+
+  /* --- a janela do CoreBi, de vidro sobre o papel de parede --- */
   .window {
     position: absolute;
-    top: 14%;
+    top: 12%;
     left: 50%;
-    width: 64%;
+    z-index: 2;
+    width: 58%;
     overflow: hidden;
     border-radius: var(--r-md);
-    background: color-mix(in srgb, var(--panel) 94%, transparent);
+    background: color-mix(in srgb, var(--panel) 84%, transparent);
     box-shadow:
       inset 0 0 0 1px var(--edge-2),
       var(--highlight),
       var(--shadow-md);
+    backdrop-filter: blur(20px) saturate(1.2);
     translate: -50% 0;
+    transform-origin: 0 0;
   }
 
   .bar {
@@ -176,11 +246,24 @@ const total = queue.length;
     height: 14px;
   }
 
+  .count {
+    margin-left: auto;
+    color: var(--faint);
+  }
+
+  .count b {
+    display: inline-block;
+    min-width: 2ch;
+    font-weight: 600;
+    color: var(--ink);
+    text-align: right;
+  }
+
   .now {
     display: flex;
     align-items: center;
     gap: 16px;
-    padding: 24px 20px 10px;
+    padding: 20px 20px 16px;
   }
 
   .slot {
@@ -188,37 +271,19 @@ const total = queue.length;
     display: grid;
     flex: none;
     place-items: center;
-    width: 48px;
-    height: 48px;
-  }
-
-  /* fila terminada: o lugar do app da vez vira a marca de pronto */
-  .done-mark {
-    display: grid;
-    grid-area: 1 / 1;
-    place-items: center;
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    background: var(--signal-soft);
-    color: var(--signal-hi);
-  }
-
-  .done-mark :global(.icon) {
-    width: 50%;
-    height: 50%;
-    stroke-width: 2.4;
-  }
-
-  .desktop[data-state] .done-mark {
-    visibility: hidden;
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: var(--fill);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
 
   .cur {
     grid-area: 1 / 1;
-    width: 48px;
-    height: 48px;
+    width: 40px;
+    height: 40px;
     visibility: hidden;
+    transform-origin: 0 0;
   }
 
   .cur.show {
@@ -228,7 +293,7 @@ const total = queue.length;
   .what {
     display: grid;
     flex: 1;
-    gap: 10px;
+    gap: 6px;
     min-width: 0;
   }
 
@@ -240,8 +305,14 @@ const total = queue.length;
     white-space: nowrap;
   }
 
+  .from {
+    font-size: var(--fs-xs);
+    color: var(--faint);
+  }
+
   .track {
     height: 4px;
+    margin-top: 4px;
     overflow: hidden;
     border-radius: var(--r-pill);
     background: var(--fill-2);
@@ -250,21 +321,49 @@ const total = queue.length;
   .track i {
     display: block;
     height: 100%;
+    border-radius: inherit;
     background: var(--signal);
-    transform: scaleX(var(--p, 1));
+    transform: scaleX(var(--p, 0));
     transform-origin: left;
   }
 
-  .count {
-    display: block;
-    padding: 4px 20px 20px 84px;
+  /* a fila: os próximos em linha; a cada app, a linha anda um passo para a esquerda */
+  .queue {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px 16px;
+    border-top: 1px solid var(--edge);
+  }
+
+  .label {
+    flex: none;
     font-size: var(--fs-xs);
     color: var(--faint);
   }
 
-  .count b {
-    font-weight: 600;
-    color: var(--text);
+  .lane {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .line {
+    --qstep: 34px;
+    display: flex;
+    gap: 10px;
+    transform: translateX(calc(var(--done, 0) * var(--qstep) * -1));
+    transition: transform 480ms var(--ease-in-out);
+  }
+
+  .q {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+
+  .q.gone {
+    visibility: hidden;
   }
 
   /* --- a barra de tarefas, de vidro, no pé da tela --- */
@@ -273,21 +372,33 @@ const total = queue.length;
     right: 0;
     bottom: 0;
     left: 0;
-    display: flex;
-    justify-content: center;
-    gap: 1.2cqw;
-    padding: 1.4cqw 0;
-    background: color-mix(in srgb, var(--stage) 72%, transparent);
+    z-index: 1;
+    height: calc(var(--pin) + 2.6cqw);
+    background: color-mix(in srgb, var(--stage) 68%, transparent);
     box-shadow: inset 0 1px 0 var(--edge-2);
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px) saturate(1.2);
+  }
+
+  /* os ícones ficam sempre no meio: os que ainda não chegaram empurram a linha meio passo cada */
+  .icons {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--step) - var(--pin));
+    translate: calc(var(--hidden, 0) * var(--step) / 2) 0;
+    transition: translate 520ms var(--ease-in-out);
   }
 
   .pin {
+    position: relative;
     display: grid;
+    flex: none;
     place-items: center;
-    width: 5.4cqw;
-    height: 5.4cqw;
-    border-radius: 1.2cqw;
+    width: var(--pin);
+    height: var(--pin);
+    border-radius: 1.1cqw;
   }
 
   .pin :global(img),
@@ -296,57 +407,130 @@ const total = queue.length;
     height: 64%;
   }
 
-  .pin:first-child {
+  .home {
     background: var(--fill-2);
   }
 
-  /* um app que ainda não chegou ocupa o lugar dele, vazio: a barra não muda de largura */
-  .desktop[data-state] .app:not(.in) :global(img) {
-    visibility: hidden;
+  /* o tracinho de app aberto, como no Windows 11 */
+  .running {
+    position: absolute;
+    bottom: 0.25cqw;
+    left: 50%;
+    width: 1.2cqw;
+    height: 0.36cqw;
+    border-radius: var(--r-pill);
+    background: var(--signal-hi);
+    translate: -50% 0;
   }
 
-  .desktop[data-state] .app:not(.in) {
-    box-shadow: inset 0 0 0 1px var(--edge);
+  .clock {
+    position: absolute;
+    top: 50%;
+    right: 2.2cqw;
+    font-size: max(var(--fs-2xs), 1.3cqw);
+    color: var(--text);
+    translate: 0 -50%;
   }
 
-  /* o ícone que voa da janela até a barra, por cima de tudo */
+  /* o brilho de quando um ícone pousa */
+  .pin::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--fill-3);
+    opacity: 0;
+  }
+
+  .pin.land::before {
+    animation: land 640ms var(--ease-out);
+  }
+
+  @keyframes land {
+    from {
+      opacity: 1;
+    }
+  }
+
+  /* o ícone que cai da janela até a barra, por cima de tudo */
   .desktop :global(.flyer) {
     position: absolute;
     top: 0;
     left: 0;
-    z-index: 2;
+    z-index: 3;
     pointer-events: none;
-    transform-origin: 0 0;
+  }
+
+  .desktop :global(.flyer img) {
+    display: block;
+  }
+
+  /* --- o começo da cena, montado fora da tela --- */
+  .desktop:not([data-state]) .window {
+    visibility: hidden;
+  }
+
+  .desktop[data-state] .app:not(.in) :global(img) {
+    visibility: hidden;
+  }
+
+  .desktop[data-state] .note:not(.on) > * {
+    clip-path: inset(100% 0 0 0);
   }
 
   @media (max-width: 560px) {
+    .desktop {
+      --step: 8.2cqw;
+      --pin: 7cqw;
+    }
+
     .window {
-      top: 8%;
-      width: 78%;
+      top: 7%;
+      width: 80%;
+    }
+
+    .bar {
+      height: 28px;
+      padding-inline: 10px;
     }
 
     .now {
       gap: 10px;
-      padding: 12px 12px 6px;
+      padding: 10px 12px 8px;
     }
 
-    .slot,
+    .slot {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+    }
+
     .cur {
-      width: 36px;
-      height: 36px;
+      width: 28px;
+      height: 28px;
     }
 
-    .count {
-      padding: 2px 12px 10px 58px;
+    .from {
+      display: none;
     }
 
-    .taskbar {
-      gap: 1cqw;
+    .queue {
+      gap: 8px;
+      padding: 8px 12px 10px;
     }
 
-    .pin {
-      width: 7.2cqw;
-      height: 7.2cqw;
+    .line {
+      --qstep: 24px;
+      gap: 6px;
+    }
+
+    .q {
+      width: 18px;
+      height: 18px;
+    }
+
+    .clock {
+      display: none;
     }
   }
 </style>

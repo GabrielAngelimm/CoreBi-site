@@ -1,20 +1,24 @@
 ---
 /**
- * Drivers: a placa de vídeo desenhada de lado, a versão do driver num contador de rolo e os
- * quatro passos numa linha do tempo embaixo. Ao aparecer, o backup conta os drivers salvos, o
- * download conta os megabytes, as ventoinhas giram enquanto o trabalho acontece, e no fim os
- * rolos giram até a versão nova. Sem JavaScript, fica tudo pronto e a versão nova à mostra.
+ * Drivers: a lista de drivers do PC, como o app mostra, contando a ordem certa da atualização.
+ * Primeiro o backup: uma faixa passa por cada driver e as folhas do backup se empilham até os
+ * 214 estarem salvos. Depois a placa de vídeo baixa do site da NVIDIA, a assinatura é conferida
+ * e o contador gira da versão instalada até a nova. Por fim, o Windows Update atualiza o Wi-Fi
+ * e o que já está em dia fica como está. Sem JavaScript, a lista vem pronta, já atualizada.
  */
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
+import Icon from "@/components/ui/Icon.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import { driverExample as d } from "@/data/drivers";
+import { parts } from "@/data/parts";
+import { integer } from "@/lib/format";
 
-const blades = Array.from({ length: 11 }, (_, i) => (i * 360) / 11);
-const fans = [222, 418];
-// o contador mostra a versão nova; cada rolo sabe de onde parte (versão instalada)
-const digits = [...d.latest].map((ch, i) => ({ ch, from: d.installed[i] ?? ch }));
-const ports = [64, 96, 128, 160];
+const gpu = d.gpu;
+// o contador mostra a versão nova; cada rolo sabe de onde parte (a versão instalada)
+const digits = [...gpu.latest].map((ch, i) => ({ ch, from: gpu.installed[i] ?? ch }));
+const updated = d.others.filter((o) => "latest" in o).length;
+const ticks = Math.round(d.saved / 5);
 ---
 
 <Section id="drivers" label="drivers-title">
@@ -34,87 +38,116 @@ const ports = [64, 96, 128, 160];
     </Fragment>
 
     <div
-      class="rig"
+      class="ledger"
       data-drivers
       role="group"
-      aria-label={`Exemplo: driver da ${d.device} atualizado de ${d.installed} para ${d.latest}`}
+      aria-label={`Exemplo: backup de ${d.saved} drivers, driver da ${gpu.device} atualizado de ${gpu.installed} para ${gpu.latest} pelo site da NVIDIA e ${updated} driver atualizado pelo Windows Update`}
     >
-      <div class="head">
-        <div class="device">
-          <b>{d.device}</b>
-          <span>Placa de vídeo · {d.vendor}</span>
-        </div>
-        <div class="version">
-          <span class="was num" data-was>
-            {d.installed}
+      <!-- o backup vem antes de tudo: as folhas se empilham enquanto os drivers são salvos -->
+      <div class="row backup" aria-hidden="true">
+        <span class="glyph">
+          <svg viewBox="0 0 40 40">
+            <rect class="sheet" x="6" y="12" width="20" height="24" rx="3" data-sheet></rect>
+            <rect class="sheet" x="10" y="8" width="20" height="24" rx="3" data-sheet></rect>
+            <rect class="sheet top" x="14" y="4" width="20" height="24" rx="3" data-sheet></rect>
+            <path class="lines" d="M19 12h10M19 17h10M19 22h6"></path>
+          </svg>
+          <span class="badge" data-badge>
+            <Icon name="check" />
           </span>
-          <span class="odometer num" aria-hidden="true" data-odometer>
-            {digits.map((g) =>
-              /\d/.test(g.ch) ? (
-                <span class="roll" data-to={g.ch} data-from={g.from}>
-                  <span class="strip" style={`--n:${g.ch}`}>
-                    {Array.from({ length: 20 }, (_, n) => (
-                      <span>{n % 10}</span>
-                    ))}
-                  </span>
-                </span>
-              ) : (
-                <span class="sep">{g.ch}</span>
-              ),
-            )}
+        </span>
+        <b class="name">Backup de todos os drivers</b>
+        <span class="sub">
+          <span class="num" data-saved>
+            {integer(d.saved)}
           </span>
-        </div>
+          &nbsp;salvos, para restaurar depois de formatar
+        </span>
+        <!-- um risco por driver salvo (um para cada cinco), acendendo enquanto o backup corre -->
+        <span class="ticks" data-ticks>
+          <svg viewBox={`0 0 ${ticks * 4 - 2} 16`} preserveAspectRatio="none">
+            {Array.from({ length: ticks }, (_, i) => (
+              <rect x={i * 4} y="0" width="2" height="16" rx="1" />
+            ))}
+          </svg>
+          <svg class="lit" viewBox={`0 0 ${ticks * 4 - 2} 16`} preserveAspectRatio="none">
+            {Array.from({ length: ticks }, (_, i) => (
+              <rect x={i * 4} y="0" width="2" height="16" rx="1" />
+            ))}
+          </svg>
+        </span>
       </div>
 
-      <svg class="card" viewBox="0 0 640 220" aria-hidden="true">
-        <!-- o suporte de metal com as saídas de vídeo -->
-        <rect x="10" y="14" width="26" height="196" rx="4" class="bracket"></rect>
-        {ports.map((y) => (
-          <rect x="16" y={y} width="14" height="22" rx="2" class="port" />
-        ))}
-        <!-- a placa e a carcaça por cima dela -->
-        <rect x="36" y="150" width="584" height="22" rx="4" class="pcb"></rect>
-        <g class="fingers">
-          {Array.from({ length: 34 }, (_, i) => (
-            <rect x={130 + i * 9} y="172" width="5" height="18" rx="1" />
-          ))}
-        </g>
-        <rect x="36" y="24" width="590" height="132" rx="20" class="shroud"></rect>
-        <path d="M60 42H604M60 138H604" class="lines"></path>
-        {fans.map((cx) => (
-          <g>
-            <circle cx={cx} cy="90" r="58" class="ring" />
-            <g class="fan" data-fan style={`transform-origin:${cx}px 90px`}>
-              {blades.map((a) => (
-                <path
-                  d="M-4 -13 C 8 -22 18 -36 14 -54 C 6 -50 -2 -36 -8 -14 Z"
-                  transform={`translate(${cx} 90) rotate(${a.toFixed(2)})`}
-                  class="blade"
-                />
-              ))}
-            </g>
-            <circle cx={cx} cy="90" r="13" class="hub" />
-          </g>
-        ))}
-        <rect x="532" y="54" width="70" height="72" rx="10" class="plate"></rect>
-        <path d="M548 74h38M548 90h38M548 106h24" class="lines"></path>
-      </svg>
+      <div class="list" aria-hidden="true">
+        <span class="scan" data-scan></span>
+        <ul>
+          <li class="row gpu">
+            <span class="ico" style={`--c:${parts.gpu.color}`}>
+              <Icon name={parts.gpu.icon} />
+            </span>
+            <b class="name">{gpu.device}</b>
+            <span class="sub">
+              {parts.gpu.label} · {gpu.vendor}
+            </span>
+            <span class="ver">
+              <span class="was num" data-was>
+                {gpu.installed}
+              </span>
+              <span class="odometer num">
+                {digits.map((g) =>
+                  /\d/.test(g.ch) ? (
+                    <span class="roll" data-to={g.ch} data-from={g.from}>
+                      <span class="strip" style={`--n:${g.ch}`}>
+                        {Array.from({ length: 20 }, (_, n) => (
+                          <span>{n % 10}</span>
+                        ))}
+                      </span>
+                    </span>
+                  ) : (
+                    <span class="sep">{g.ch}</span>
+                  ),
+                )}
+              </span>
+            </span>
+            <span class="src" data-src>
+              <span class="final">
+                <Icon name="check" />
+                Assinatura da NVIDIA conferida
+              </span>
+              <span class="busy">
+                Baixando de nvidia.com ·{" "}
+                <span class="num" data-mb>
+                  {integer(gpu.size)}
+                </span>
+                &nbsp;MB
+              </span>
+            </span>
+            <span class="dl" data-dl></span>
+          </li>
 
-      <div class="timeline">
-        <span class="rail" aria-hidden="true">
-          <span class="fill" data-rail></span>
-        </span>
-        <ol class="steps" data-steps>
-          {d.steps.map((s) => (
-            <li class="done" data-ms={s.ms} data-count={"count" in s ? s.count : undefined}>
-              <span class="dot" aria-hidden="true"></span>
-              <b>{s.title}</b>
-              <span class="detail num" data-detail>
-                {s.detail}
+          {d.others.map((o) => (
+            <li class="row">
+              <span class="ico" style={`--c:${parts[o.part].color}`}>
+                <Icon name={parts[o.part].icon} />
+              </span>
+              <b class="name">{o.device}</b>
+              <span class="sub">{o.kind}</span>
+              <span class="ver small num">
+                {"latest" in o ? (
+                  <span class="flip" data-flip>
+                    <span>{o.installed}</span>
+                    <span>{o.latest}</span>
+                  </span>
+                ) : (
+                  o.installed
+                )}
+              </span>
+              <span class:list={["src", { quiet: !("latest" in o) }]} data-src>
+                <span class="final">{"latest" in o ? "Windows Update" : "Em dia"}</span>
               </span>
             </li>
           ))}
-        </ol>
+        </ul>
       </div>
     </div>
   </Split>
@@ -125,45 +158,268 @@ const ports = [64, 96, 128, 160];
 </script>
 
 <style>
-  .rig {
+  .ledger {
     display: grid;
-    gap: clamp(24px, 4svh, 40px);
-    width: min(100%, 680px);
+    gap: clamp(16px, 2.6svh, 28px);
+    width: min(100%, 600px);
     margin-inline: auto;
   }
 
-  .head {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 24px;
-  }
-
-  .device {
+  /* cada linha: ícone, nome e tipo à esquerda; versão e de onde veio à direita */
+  .row {
+    position: relative;
     display: grid;
-    gap: 4px;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "ico name ver"
+      "ico sub src";
+    column-gap: 16px;
+    row-gap: 6px;
+    align-items: baseline;
   }
 
-  .device b {
-    font: 500 var(--fs-xl) / 1.2 var(--font-display);
+  .ico,
+  .glyph {
+    grid-area: ico;
+    align-self: center;
+  }
+
+  .ico {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    color: var(--c);
+  }
+
+  .ico :global(.icon) {
+    width: 28px;
+    height: 28px;
+  }
+
+  .name {
+    grid-area: name;
+    overflow: hidden;
+    font: 500 var(--fs-base) / 1.25 var(--font-display);
     color: var(--ink);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .device span {
+  .sub {
+    grid-area: sub;
     font-size: var(--fs-sm);
     color: var(--faint);
   }
 
-  .version {
+  .ver {
+    grid-area: ver;
+    display: flex;
+    align-items: baseline;
+    justify-content: end;
+    gap: 12px;
+  }
+
+  .src {
+    grid-area: src;
     display: grid;
     justify-items: end;
-    gap: 4px;
+    font-size: var(--fs-sm);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* o texto do download e o final ocupam a mesma célula: a coluna já nasce na largura certa */
+  .src > span {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .src.quiet {
+    color: var(--faint);
+  }
+
+  .src :global(.icon) {
+    width: 14px;
+    height: 14px;
+    color: var(--signal-hi);
+    stroke-width: 2.2;
+  }
+
+  .src > .busy {
+    display: block;
+    visibility: hidden;
+  }
+
+  /* os números que contam reservam a largura final e crescem para a esquerda */
+  [data-saved],
+  [data-mb] {
+    text-align: right;
+  }
+
+  /* --- o backup --- */
+  .backup {
+    padding-bottom: clamp(16px, 2.6svh, 28px);
+    border-bottom: 1px solid var(--edge-2);
+    grid-template-areas:
+      "ico name ticks"
+      "ico sub ticks";
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+  }
+
+  .ticks {
+    grid-area: ticks;
+    display: grid;
+    align-self: center;
+    width: 172px;
+    height: 16px;
+  }
+
+  .ticks svg {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    fill: var(--edge-3);
+  }
+
+  .ticks .lit {
+    fill: var(--signal);
+    clip-path: inset(0 calc((1 - var(--saved-p, 1)) * 100%) 0 0);
+  }
+
+  .glyph {
+    position: relative;
+    width: 40px;
+    height: 40px;
+  }
+
+  .glyph svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .sheet {
+    fill: var(--draw-fill-2);
+    stroke: var(--draw-line);
+    stroke-width: 1.2;
+    transition:
+      transform 420ms var(--ease-out),
+      opacity 420ms var(--ease-out);
+  }
+
+  .sheet.top {
+    fill: var(--panel-3);
+    stroke: color-mix(in oklab, var(--signal) 55%, var(--draw-line));
+  }
+
+  .glyph .lines {
+    fill: none;
+    stroke: var(--edge-3);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    transition: opacity 300ms var(--ease-out);
+  }
+
+  .badge {
+    position: absolute;
+    right: -4px;
+    bottom: -2px;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--signal);
+    color: var(--on-signal);
+    box-shadow: 0 0 0 3px var(--bg);
+    transition:
+      transform 360ms var(--ease-out),
+      opacity 200ms var(--ease-out);
+  }
+
+  .badge :global(.icon) {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.6;
+  }
+
+  /* --- a lista --- */
+  .list {
+    position: relative;
+    overflow: clip;
+  }
+
+  .list ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .list .row {
+    padding-block: clamp(12px, 2svh, 18px);
+    border-bottom: 1px solid var(--edge);
+  }
+
+  .list .row:last-child {
+    border-bottom: 0;
+  }
+
+  /* a placa de vídeo é o destaque: o contador grande e a assinatura conferida */
+  .gpu {
+    row-gap: 8px;
+  }
+
+  .gpu .name {
+    font-size: var(--fs-lg);
+  }
+
+  .gpu .ico :global(.icon) {
+    width: 32px;
+    height: 32px;
+  }
+
+  .dl {
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    border-radius: var(--r-pill);
+    background: var(--signal);
+    transform: scaleX(0);
+    transform-origin: left;
+    visibility: hidden;
+  }
+
+  /* a faixa que lê cada driver durante o backup */
+  .scan {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(to bottom, transparent 55%, var(--fill));
+    pointer-events: none;
+    transform: translateY(-100%);
+    visibility: hidden;
+  }
+
+  .scan::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 1px;
+    background: var(--signal);
   }
 
   /* a versão instalada, riscada quando a nova chega */
   .was {
     position: relative;
-    font: 500 var(--fs-base) / 1 var(--font-num);
+    font: 500 var(--fs-sm) / 1 var(--font-num);
     color: var(--faint);
   }
 
@@ -174,11 +430,7 @@ const ports = [64, 96, 128, 160];
     height: 1.5px;
     background: currentColor;
     transform-origin: left;
-  }
-
-  /* enquanto atualiza, o contador mostra a versão instalada e a antiga ainda não está riscada */
-  .rig[data-state] .was {
-    visibility: hidden;
+    transition: transform 320ms var(--ease-out);
   }
 
   /* o contador de rolo: cada algarismo é uma fita de 0 a 9, duas vezes, que só gira para a frente */
@@ -186,9 +438,10 @@ const ports = [64, 96, 128, 160];
     display: flex;
     height: 1em;
     overflow: hidden;
-    font: 600 var(--num-xl) / 1 var(--font-num);
+    font: 600 var(--num-md) / 1 var(--font-num);
     letter-spacing: -0.02em;
     color: var(--signal-hi);
+    transition: color 400ms ease;
   }
 
   .roll {
@@ -214,179 +467,130 @@ const ports = [64, 96, 128, 160];
     text-align: center;
   }
 
-  .rig[data-state] .odometer {
+  /* as outras versões: a antiga sobe e a nova entra por baixo, no mesmo lugar */
+  .small {
+    font: 500 var(--fs-base) / 1.25 var(--font-num);
     color: var(--ink);
   }
 
-  /* --- a placa de vídeo --- */
-  .card {
-    width: 100%;
-    height: auto;
-  }
-
-  .bracket {
-    fill: var(--draw-fill-2);
-    stroke: var(--draw-line);
-  }
-
-  .port {
-    fill: var(--stage);
-    stroke: var(--draw-line);
-  }
-
-  .pcb {
-    fill: var(--draw-fill);
-    stroke: var(--draw-line);
-  }
-
-  .fingers rect {
-    fill: var(--gold);
-    opacity: 0.65;
-  }
-
-  .shroud {
-    fill: var(--draw-fill-2);
-    stroke: var(--draw-line);
-    stroke-width: 1.5;
-  }
-
-  .lines {
-    fill: none;
-    stroke: var(--draw-faint);
-    stroke-width: 2;
-    stroke-linecap: round;
-  }
-
-  .ring {
-    fill: var(--stage);
-    stroke: var(--draw-line);
-  }
-
-  .blade {
-    fill: var(--draw-fill-2);
-    stroke: color-mix(in oklab, var(--gpu) 45%, var(--draw-line));
-    stroke-width: 1.2;
-  }
-
-  .hub {
-    fill: var(--draw-fill-2);
-    stroke: color-mix(in oklab, var(--gpu) 60%, var(--draw-line));
-    stroke-width: 1.5;
-  }
-
-  .plate {
-    fill: none;
-    stroke: var(--draw-faint);
-  }
-
-  /* --- os quatro passos numa linha, com a linha enchendo de um ao outro --- */
-  .timeline {
-    position: relative;
-  }
-
-  .steps {
+  .flip {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    height: 1.25em;
+    overflow: hidden;
   }
 
-  .rail {
-    position: absolute;
-    top: 7px;
-    left: 8px;
-    right: calc(25% - 8px);
-    height: 2px;
-    background: var(--edge-2);
+  .flip span {
+    height: 1.25em;
+    text-align: right;
+    transform: translateY(-100%);
+    transition: transform 560ms var(--ease-in-out);
   }
 
-  .fill {
-    position: absolute;
-    inset: 0;
-    background: var(--signal);
-    transform-origin: left;
-    transition: transform linear;
+  /* --- o começo da cena, montado fora da tela --- */
+  .ledger[data-state] .sheet:not(.in) {
+    opacity: 0;
+    transform: translateY(-6px);
   }
 
-  li {
-    position: relative;
-    display: grid;
-    gap: 4px;
-    padding-top: 28px;
+  .ledger[data-state] .glyph:not(.done) .lines {
+    opacity: 0;
   }
 
-  .dot {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--bg);
-    box-shadow: inset 0 0 0 2px var(--edge-3);
-    transition: box-shadow var(--dur-ui) ease;
+  .ledger[data-state] .glyph:not(.done) .badge {
+    opacity: 0;
+    transform: scale(0.6);
   }
 
-  li.busy .dot {
-    box-shadow: inset 0 0 0 2px var(--signal);
+  .ledger[data-state] .src:not(.on) {
+    clip-path: inset(0 100% 0 0);
   }
 
-  li.done .dot {
-    background: var(--signal);
-    box-shadow: inset 0 0 0 2px var(--signal);
+  .src.on {
+    transition: clip-path 420ms var(--ease-out);
   }
 
-  li b {
-    font: 500 var(--fs-sm) / 1.3 var(--font-display);
+  .ledger[data-state] .src:not(.done) .final {
+    visibility: hidden;
+  }
+
+  .ledger[data-state] .src:not(.done) .busy {
+    visibility: visible;
+  }
+
+  .ledger[data-state] .odometer {
     color: var(--ink);
   }
 
-  .detail {
-    font-size: var(--fs-xs);
-    color: var(--faint);
+  .ledger[data-state] .was:not(.on) {
+    visibility: hidden;
+  }
+
+  .ledger[data-state] .was:not(.on)::after {
+    transform: scaleX(0);
+  }
+
+  .ledger[data-state] .flip:not(.on) span {
+    transform: none;
   }
 
   @media (max-width: 560px) {
-    .head {
-      flex-direction: column;
-      align-items: start;
+    .row {
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+      grid-template-areas:
+        "ico name ver"
+        "ico sub ver"
+        "ico src src";
+      column-gap: 12px;
+      row-gap: 4px;
     }
 
-    .version {
+    .backup {
+      grid-template-columns: 32px minmax(0, 1fr);
+      grid-template-areas:
+        "ico name"
+        "ico sub";
+    }
+
+    .ticks {
+      display: none;
+    }
+
+    .ico,
+    .glyph {
+      width: 32px;
+      height: 32px;
+    }
+
+    .ico :global(.icon),
+    .gpu .ico :global(.icon) {
+      width: 24px;
+      height: 24px;
+    }
+
+    .gpu .name,
+    .name {
+      font-size: var(--fs-base);
+    }
+
+    .ver {
+      flex-direction: column;
+      align-items: end;
+      align-self: center;
+      gap: 4px;
+    }
+
+    .src {
       justify-items: start;
+      margin-top: 4px;
+    }
+
+    .sub,
+    .src {
+      font-size: var(--fs-xs);
     }
 
     .odometer {
-      font-size: var(--num-lg);
-    }
-
-    .steps {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 18px;
-      padding-left: 30px;
-    }
-
-    .rail {
-      top: 8px;
-      bottom: 30px;
-      left: 7px;
-      right: auto;
-      width: 2px;
-      height: auto;
-    }
-
-    .fill {
-      transform-origin: top;
-    }
-
-    li {
-      padding-top: 0;
-    }
-
-    .dot {
-      left: -30px;
+      font-size: var(--fs-2xl);
     }
   }
 </style>
