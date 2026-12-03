@@ -40,7 +40,7 @@ src/
 │   │   ├── about/      as janelas soltas que voam para dentro do CoreBi
 │   │   ├── monitoring/ Sensores (a placa-mãe vista de cima), Saúde do SSD (o pente M.2) e Rede (a rota até a internet), uma seção cada
 │   │   ├── gaming/     Overlay de FPS (o monitor com o jogo) e Benchmark (a corrida antes × depois), sobre o palco
-│   │   └── ...         stress-test (a linha da temperatura nos 10 minutos), drivers (a placa de vídeo e o contador da versão), apps (a área de trabalho), install-steps, faq, final
+│   │   └── ...         stress-test (a linha da temperatura nos 10 minutos), drivers (a lista de drivers do PC atualizando na ordem do app), apps (a área de trabalho com a fila do winget), install-steps, faq, final
 │   ├── download/     o aviso de quem não está no Windows ("O CoreBi é para o PC")
 │   └── ui/           peças reutilizadas (botão, folha, ícone, logo, janela...)
 ├── data/             textos e números das seções, tipados
@@ -65,7 +65,7 @@ Regras que o projeto segue:
 - **Todo número leva `.num`.** A classe garante algarismos de largura fixa, para um valor que muda não empurrar o que está ao lado, e vence o atalho `font:` dos componentes (veja as armadilhas).
 - **Sem palavra solta no fim da linha.** Títulos, textos de painel e listas passam por `tidy()` (`lib/format.ts`), que prende as palavras de uma ou duas letras ("e", "de", "o") à seguinte com um espaço inseparável. Assim "e" ou "um" não ficam sozinhos no fim de uma linha.
 - **Sem enfeite.** Nada de selos acima dos títulos, brilhos, efeito de entrada ao rolar ou mola nos botões. Cor e movimento aparecem onde mostram um dado do app.
-- **Sem cards.** Cada seção explica uma coisa do app desenhando o objeto de que ela fala, não uma grade de cartões: a placa-mãe com as leituras saindo das peças, o SSD com as células e a régua de vida, o ping preso na fila do roteador, o monitor com o OverlayBi, as barras de antes e depois, a linha da temperatura que sobe até a faixa dos 85 °C, a placa de vídeo com as ventoinhas e o contador da versão, a área de trabalho que enche a barra de tarefas. Os desenhos são SVG no próprio componente, com as cores de peça dos tokens.
+- **Sem cards.** Cada seção explica uma coisa do app desenhando o objeto de que ela fala, não uma grade de cartões: a placa-mãe com as leituras saindo das peças, o SSD com as células e a régua de vida, o ping preso na fila do roteador, o monitor com o OverlayBi, as barras de antes e depois, a linha da temperatura que sobe até a faixa dos 85 °C, a lista de drivers que faz o backup, baixa o da placa de vídeo da NVIDIA e rola a versão, a área de trabalho em que cada app sai da fila e desce para a barra de tarefas. Os desenhos são SVG no próprio componente, com as cores de peça dos tokens.
 - **Espaço em múltiplos de 4.**
 - **Geometria no build.** Os rastros de cor dos anéis da abertura (`lib/dial.ts`) são calculados no build. O navegador recebe o desenho pronto.
 - **Fotos geradas, nunca obrigatórias.** A cena de jogo do monitor e o papel de parede da área de trabalho ficam em `src/assets/gerado/` e foram feitas com a skill do Nano Banana (modelo `gemini-carbon`) no PC do Gabriel; os originais ficam em `.site-imagens/`, fora do Git. Cada componente procura a imagem com `import.meta.glob` e tem um desenho em CSS ou SVG de reserva, então apagar a foto não quebra o build.
