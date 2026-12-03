@@ -1,9 +1,10 @@
 /**
  * Benchmark: as duas raias crescem juntas, na mesma curva e no mesmo tempo, com os pontos
  * contando ao lado. Como o "depois" vai mais longe, ele abre vantagem ao vivo. Quando as duas
- * param, o trecho a mais acende da esquerda para a direita e, enquanto ele acende, o ganho sobe
- * de dentro da própria linha, já no valor final: nada de número pulando, só o "+12,6 %"
- * chegando devagar e assentando. A frase do lado vem logo atrás.
+ * param, o trecho a mais acende da esquerda para a direita e, enquanto ele termina de acender, o
+ * "+12,6 %" sobe no mesmo sentido, um caractere depois do outro, saindo de um leve desfoque e já
+ * no valor final: nada de número pulando. A onda aperta no fim, então o número assenta inteiro,
+ * de uma vez, e a frase do lado vem logo atrás.
  */
 import { integer } from "@/lib/format";
 import { required, reserveWidth, scene, tween, wait } from "@/scripts/motion";
@@ -15,7 +16,7 @@ const bars = {
 };
 const scores = [...race.querySelectorAll<HTMLElement>("[data-score]")];
 const extra = required(race, "[data-extra]");
-const gain = required(race, "[data-gain]");
+const chars = [...required(race, "[data-gain]").querySelectorAll<HTMLElement>(".ch")];
 const say = required(race, "[data-say]");
 const RUN_MS = 1800;
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
@@ -72,30 +73,28 @@ async function play(): Promise<void> {
       fill: "backwards",
     }),
   );
-  // o ganho sobe de uma fenda na altura da sua linha de base: o recorte de baixo acompanha o
-  // deslocamento, então ele aparece no lugar, sem cruzar nada. A folga de 0,2em em volta deixa a
-  // vírgula e o "%" inteiros até o fim, para nada mudar quando o recorte sai.
-  running.push(
-    gain.animate(
-      [
-        {
-          opacity: 0,
-          transform: "translateY(0.55em)",
-          clipPath: "inset(-0.2em -0.2em 0.55em -0.2em)",
-        },
-        { opacity: 1, offset: 0.45 },
-        { opacity: 1, transform: "translateY(0)", clipPath: "inset(-0.2em -0.2em -0.2em -0.2em)" },
-      ],
-      { duration: 900, delay: 200, easing: SETTLE, fill: "backwards" },
-    ),
-  );
+  // o ganho sobe caractere por caractere, da esquerda para a direita. O intervalo entre um e
+  // outro encurta (48, 42, 36... ms), então a onda alcança o fim e o número fecha junto
+  let at = 140;
+  chars.forEach((ch, i) => {
+    running.push(
+      ch.animate(
+        [
+          { opacity: 0, transform: "translateY(0.4em)", filter: "blur(2px)" },
+          { opacity: 1, transform: "translateY(0)", filter: "blur(0px)" },
+        ],
+        { duration: 620, delay: at, easing: SETTLE, fill: "backwards" },
+      ),
+    );
+    at += Math.max(24, 48 - i * 6);
+  });
   running.push(
     say.animate(
       [
         { opacity: 0, transform: "translateY(8px)", filter: "blur(2px)" },
         { opacity: 1, transform: "translateY(0)", filter: "blur(0px)" },
       ],
-      { duration: 700, delay: 380, easing: SETTLE, fill: "backwards" },
+      { duration: 700, delay: at + 100, easing: SETTLE, fill: "backwards" },
     ),
   );
 }

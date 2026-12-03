@@ -4,7 +4,9 @@
  * mesma régua de pontos, com o nome do teste em cima. As duas raias saem juntas e no mesmo
  * tempo, então a do PC novo corre na frente e vai mais longe. No fim, o pedaço que o PC novo
  * andou além do antigo acende na cor da placa de vídeo, com uma linha tracejada onde o antigo
- * parou, e o ganho sobe devagar embaixo, já no valor final, na mesma cor.
+ * parou, e o ganho aparece embaixo, na mesma cor e já no valor final, rente à margem do nome do
+ * teste e dos rótulos: cada caractere é uma peça, para ele subir da esquerda para a direita, no
+ * mesmo sentido em que o trecho a mais acendeu.
  */
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
@@ -19,6 +21,8 @@ const after = 3850;
 const top = 4500;
 const gainValue = ((after - before) / before) * 100;
 const gain = decimal(gainValue);
+// "+12,6": um caractere por peça, para cada um subir sozinho (o "%" é a última peça)
+const gainChars = [...`+${gain}`];
 const lanes = [
   { key: "before", label: "Antes", detail: "GTX 1660 Super", score: before },
   { key: "after", label: "Depois", detail: "RTX 4060 Ti", score: after },
@@ -29,12 +33,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
 <Section id="benchmark" label="bench-title" tone="stage">
   <Split>
     <Fragment slot="text">
-      <SectionHead
-        id="bench-title"
-        layout="stack"
-        title="Trocou de peça?"
-        soft="Veja quanto o PC ganhou."
-      />
+      <SectionHead id="bench-title" layout="stack" title="Trocou de peça?" soft="Veja se valeu." />
       <p class="lead">{tidy(features.benchmark.text)}</p>
     </Fragment>
 
@@ -78,7 +77,10 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
 
       <div class="result" data-result aria-hidden="true">
         <b class="num" data-gain>
-          +{gain}&nbsp;%
+          {gainChars.map((c) => (
+            <span class="ch">{c}</span>
+          ))}
+          &nbsp;<span class="ch">%</span>
         </b>
         <span class="say" data-say>
           <span>mais rápido depois da troca</span>
@@ -96,6 +98,11 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
 </script>
 
 <style>
+  /* a pergunta numa linha, a resposta curta na outra */
+  #benchmark :global(.section-head .soft) {
+    display: block;
+  }
+
   .race {
     --label: 128px;
     --score: 64px;
@@ -238,12 +245,12 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
     color: var(--ink);
   }
 
-  /* --- o ganho, embaixo das raias, alinhado com o começo delas --- */
+  /* --- o ganho, embaixo das raias, na mesma margem do nome do teste e dos rótulos --- */
   .result {
     display: flex;
     align-items: center;
     gap: 16px;
-    margin: 32px 0 0 calc(var(--label) + 16px);
+    margin-top: 32px;
   }
 
   .result b {
@@ -251,6 +258,11 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
     letter-spacing: -0.02em;
     color: var(--gpu);
     white-space: nowrap;
+  }
+
+  /* cada caractere sobe sozinho; em bloco para o deslocamento valer */
+  .ch {
+    display: inline-block;
   }
 
   .say {
@@ -327,7 +339,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
 
     .result {
       gap: 12px;
-      margin: 24px 0 0;
+      margin-top: 24px;
     }
 
     .result b {

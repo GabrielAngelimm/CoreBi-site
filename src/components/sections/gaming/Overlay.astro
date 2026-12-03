@@ -32,13 +32,13 @@ const rows = [
 ---
 
 <Section id="jogos" label="jogos-title" tone="stage">
-  <Split reverse wide>
+  <Split reverse>
     <Fragment slot="text">
       <SectionHead
         id="jogos-title"
         layout="stack"
-        title="Jogue de olho no FPS."
-        soft="Sem sair da partida."
+        title="De olho no FPS."
+        soft="Sem sair do jogo."
       />
       <p class="lead">{tidy(features.overlay.text)}</p>
     </Fragment>
@@ -143,8 +143,8 @@ const rows = [
 </script>
 
 <style>
-  /* o título respira: um pouco mais de entrelinha, o complemento numa linha à parte e o texto
-     mais afastado */
+  /* o título respira: um pouco mais de entrelinha, cada frase numa linha (são duas, curtas o
+     bastante para caber inteiras na coluna) e o texto mais afastado */
   #jogos :global(.section-head .h2) {
     line-height: 1.06;
   }
