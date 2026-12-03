@@ -55,5 +55,6 @@ export function emphasis(text: string): string {
  * português: "Veja cada peça ao vivo" quebra antes de "ao", nunca depois.
  */
 export function tidy(text: string): string {
-  return text.replace(/(^|[\s\u00a0])([\p{L}\p{N}]{1,2}) +/gu, "$1$2\u00a0");
+  // o lookbehind não consome o espaço anterior, então "e o upload" prende o "e" e também o "o"
+  return text.replace(/(?<=^|[\s\u00a0])([\p{L}\p{N}]{1,2}) +/gu, "$1\u00a0");
 }
