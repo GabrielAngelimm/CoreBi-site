@@ -1,56 +1,39 @@
 ---
 /**
- * Teste de carga: um mostrador dos 10 minutos. A linha dá a volta no tempo do teste, a partir
- * do meio-dia, e se afasta do centro conforme o processador esquenta; a borda tracejada é o
- * corte (90 °C, o padrão do app), e as marcas em volta acendem com o tempo que passou. A cor
- * da linha é a da temperatura: verde-água longe do corte, âmbar e vermelho perto dele.
+ * Teste de carga: as listras do calor. Dois PCs rodam o mesmo teste de 10 minutos ao mesmo
+ * tempo, cada um na sua faixa. Cada listra resume 10 s do teste e tem a cor da temperatura do
+ * processador naquele trecho: verde-água escuro com a máquina fria, verde-água vivo quando ela
+ * esquenta, âmbar perto do corte e vermelho no corte (90 °C, o padrão do app). As listras
+ * apagadas embaixo são o teste inteiro, então o que falta numa faixa é o que o PC não aguentou.
  *
- * A cena roda dois PCs. Primeiro um com cooler fraco: a linha corre para a borda, encosta nela
- * aos 3:10 e o teste para sozinho. A cena volta pela própria linha e roda um com cooler bom,
- * que dá a volta inteira longe da borda. O HTML já traz esse fim (o estado sem JavaScript e
- * com movimento reduzido).
+ * O de cooler fraco esquenta rápido e para sozinho aos 3:10; o de cooler bom vai até o fim
+ * sem sair do verde-água. O HTML já traz esse fim (o estado sem JavaScript e com movimento
+ * reduzido); a cena começa as duas faixas vazias e pinta as duas juntas, no mesmo relógio.
  */
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
+import Icon from "@/components/ui/Icon.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import { clock, decimal, tidy } from "@/lib/format";
-import { captions, elapsed, scenarios, series, stress } from "@/data/stress";
-import { R_CUT, point, radius, spiral } from "./spiral";
+import { captions, elapsed, heat, scenarios, series, stress, stripes } from "@/data/stress";
 
-const { cut, steps } = stress;
-const runs = scenarios.map((s) => ({ ...series(s), label: s.label }));
-const [weak, good] = runs;
-if (!weak || !good || weak.stop === null) throw new Error("Cenários do teste de carga trocados");
+const { cut, steps, stripe } = stress;
+const seconds = steps * 5;
+const count = seconds / stripe;
 
-// o fim da cena: o PC com cooler bom, teste completo
-const last = good.cpu.at(-1) ?? stress.start;
-const peak = Math.round(Math.max(...good.cpu));
-const [hx, hy] = point(steps, last);
-
-const f = (n: number) => n.toFixed(2);
-
-/** As 60 marcas do mostrador, uma a cada 10 s; a de cada minuto é mais longa. */
-const ticks = Array.from({ length: 60 }, (_, i) => {
-  const a = (i / 60) * Math.PI * 2;
-  const minute = i % 6 === 0;
-  const [r0, r1] = minute ? [84.5, 91] : [86, 89];
-  const [s, c] = [Math.sin(a), -Math.cos(a)];
-  return { d: `M${f(s * r0)} ${f(c * r0)}L${f(s * r1)} ${f(c * r1)}`, minute };
+const runs = scenarios.map((s) => {
+  const data = series(s);
+  const last = data.cpu.at(-1) ?? stress.start;
+  return { ...s, ...data, last, bands: stripes(data.cpu), reach: (data.stop ?? steps) / steps };
 });
+const [weak, good] = runs;
+if (!weak || !good || weak.stop === null || good.stop !== null) {
+  throw new Error("Cenários do teste de carga trocados");
+}
+const peak = Math.round(Math.max(...good.cpu));
 
-/** Arco de -60° a 60° sobre o corte, por onde corre o rótulo dele (da esquerda para a direita). */
-const labelR = R_CUT + 3;
-const arc = (deg: number) => {
-  const a = (deg * Math.PI) / 180;
-  return `${f(Math.sin(a) * labelR)} ${f(-Math.cos(a) * labelR)}`;
-};
-const labelArc = `M${arc(-60)}A${labelR} ${labelR} 0 0 1 ${arc(60)}`;
-
-// a cor do calor presa ao raio: verde-água até 83 °C, âmbar aos 85 °C (5 °C antes do corte,
-// quando o app também acende o âmbar) e vermelho no corte. A virada é curta de propósito: o
-// meio do caminho entre o verde-água e o âmbar é um cinza esverdeado.
-const stop = (t: number) => f(radius(t) / R_CUT);
-const view = "-96 -96 192 192";
+/** A régua do tempo, de 2 em 2 minutos. */
+const marks = [0, 2, 4, 6, 8, 10];
 
 const lead = tidy(
   "Processador, placa de vídeo e memória a 100\u00a0% por 10\u00a0minutos. No fim, você sabe se " +
@@ -71,75 +54,65 @@ const lead = tidy(
     </Fragment>
 
     <figure
-      class="rig"
+      class="heat"
       data-stress
-      data-run="1"
-      data-state="done"
+      style={{ "--cells": count }}
       role="img"
-      aria-label={`Exemplo do teste de carga. Com cooler fraco, o processador chega a ${cut} °C aos ${elapsed(weak.stop)} e o teste para sozinho. Com cooler bom, ele aguenta os 10 minutos sem passar de ${peak} °C.`}
+      aria-label={`Exemplo do teste de carga com dois PCs ao mesmo tempo. No de cooler fraco, o processador chega a ${cut} °C aos ${elapsed(weak.stop)} e o teste para sozinho. No de cooler bom, ele aguenta os 10 minutos sem passar de ${peak} °C.`}
     >
-      <div class="dial">
-        <svg class="face" viewBox={view} aria-hidden="true">
-          <defs>
-            <path id="stress-label-arc" d={labelArc}></path>
-            <radialGradient id="stress-heat" gradientUnits="userSpaceOnUse" cx="0" cy="0" r={R_CUT}>
-              <stop offset={stop(cut - 7)} style="stop-color: var(--signal)"></stop>
-              <stop offset={stop(cut - 5)} style="stop-color: var(--heat-1)"></stop>
-              <stop offset="1" style="stop-color: var(--heat-2)"></stop>
-            </radialGradient>
-          </defs>
-          {ticks.map((t) => (
-            <path d={t.d} class:list={["tick", { minute: t.minute }]} />
-          ))}
-          <circle class="cut" r={R_CUT}></circle>
-          <text class="cut-label">
-            <textPath href="#stress-label-arc" startOffset="50%" text-anchor="middle">
-              <tspan class="cut-temp">{cut}&nbsp;°C</tspan> · o teste para aqui
-            </textPath>
-          </text>
-        </svg>
-
-        <!-- as marcas acesas: o tempo que já passou, revelado em fatia junto com a linha -->
-        <div class="lit" data-lit>
-          <svg viewBox={view} aria-hidden="true">
-            {ticks.map((t) => (
-              <path d={t.d} class:list={["tick", { minute: t.minute }]} />
-            ))}
-          </svg>
-        </div>
-
-        {runs.map((r, i) => (
-          <div class="trace" data-trace={i}>
-            <svg viewBox={view} aria-hidden="true">
-              <path d={spiral(r.cpu)} class="line" />
-            </svg>
-          </div>
-        ))}
-
-        <svg class="top" viewBox={view} aria-hidden="true">
-          <g class="head" data-head style={`transform: translate(${f(hx)}px, ${f(hy)}px)`}>
-            <circle class="ping" r="3" data-ping></circle>
-            <circle class="dot" r="3"></circle>
-          </g>
-        </svg>
-
-        <div class="center" aria-hidden="true">
-          <span class="what">Processador</span>
-          <span class="temp">
-            <span class="num" data-temp>
-              {decimal(last)}
-            </span>
-            <small>°C</small>
-          </span>
-          <span class="num time" data-clock>
-            {clock(steps * 5)}
-          </span>
-        </div>
+      <div class="top" aria-hidden="true">
+        <span class="name">
+          <Icon name="cpu" />
+          Teste de carga
+        </span>
+        <span class="clock num" data-clock>
+          {clock(seconds)}
+        </span>
       </div>
 
-      <p class="verdict" aria-hidden="true">
-        <b data-who>{good.label}:</b> <span data-what>{captions.done(peak)}</span>
-      </p>
+      {runs.map((r) => (
+        <div
+          class="run"
+          data-run={r.key}
+          data-state={r.stop === null ? "done" : "stop"}
+          style={{ "--reach": r.reach }}
+          aria-hidden="true"
+        >
+          <div class="line">
+            <span class="who">{r.label}</span>
+            <span class="temp">
+              <span class="num" data-temp>
+                {decimal(r.last)}
+              </span>
+              <small>°C</small>
+            </span>
+          </div>
+          <div class="ribbon">
+            <div class="cells ghost">
+              {Array.from({ length: count }, () => (
+                <i />
+              ))}
+            </div>
+            <div class="cells paint" data-paint>
+              {r.bands.map((t) => (
+                <i style={{ background: heat(t) }} />
+              ))}
+            </div>
+            <div class="now" data-head>
+              <i />
+            </div>
+          </div>
+          <p class="note" data-note>
+            {r.stop === null ? captions.done(peak) : captions.stopped(r.stop)}
+          </p>
+        </div>
+      ))}
+
+      <div class="axis" aria-hidden="true">
+        {marks.map((m) => (
+          <span style={{ "--at": m / 10 }}>{m === 10 ? "10 min" : m}</span>
+        ))}
+      </div>
     </figure>
   </Split>
 </Section>
@@ -153,192 +126,193 @@ const lead = tidy(
     text-wrap: balance;
   }
 
-  .rig {
+  .heat {
+    --ribbon-h: clamp(52px, 9.6svh, 104px);
     display: grid;
-    justify-items: center;
-    gap: clamp(12px, 2.2svh, 24px);
-    width: min(100%, 520px);
+    gap: clamp(20px, 3svh, 32px);
+    width: min(100%, 680px);
     margin: 0 auto;
   }
 
-  .dial {
-    position: relative;
-    width: min(100%, 470px, 58svh);
-    aspect-ratio: 1;
-    container-type: inline-size;
+  /* --- o nome do teste e o relógio dele --- */
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--edge);
   }
 
-  .dial svg,
-  .lit,
-  .trace {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 500 var(--fs-lg) / 1.2 var(--font-display);
+    color: var(--ink);
   }
 
-  .lit svg,
-  .trace svg {
-    position: static;
+  .name :global(.icon) {
+    width: 22px;
+    height: 22px;
+    color: var(--signal);
   }
 
-  /* --- o mostrador: as marcas dos 10 minutos e a borda do corte --- */
-  .tick {
-    fill: none;
-    stroke: var(--dial-tick);
-    stroke-width: 0.7;
-    stroke-linecap: round;
-  }
-
-  .tick.minute {
-    stroke: var(--dial-major);
-    stroke-width: 0.9;
-  }
-
-  .lit .tick {
-    stroke: var(--dial-major);
-  }
-
-  .lit .tick.minute {
-    stroke: var(--ink);
-  }
-
-  .cut {
-    fill: none;
-    stroke: var(--danger);
-    stroke-width: 0.6;
-    stroke-dasharray: 1.2 1.8;
-  }
-
-  .cut-label {
-    font: 400 6px var(--font-text);
-    letter-spacing: 0.02em;
-    fill: var(--faint);
-  }
-
-  .cut-temp {
-    font-weight: 500;
-    fill: var(--danger-text);
-  }
-
-  /* --- a linha da temperatura --- */
-  /* pontas retas: o começo fica no risco do meio-dia, e o fim da volta não passa dele */
-  .line {
-    fill: none;
-    stroke: url(#stress-heat);
-    stroke-width: 2.2;
-    stroke-linecap: butt;
-    stroke-linejoin: round;
-  }
-
-  /* só a linha do PC da vez aparece */
-  .rig[data-run="0"] .trace[data-trace="1"],
-  .rig[data-run="1"] .trace[data-trace="0"] {
-    visibility: hidden;
-  }
-
-  /* a ponta: onde o teste está agora */
-  .dot {
-    fill: var(--ink);
-    stroke: var(--bg);
-    stroke-width: 1.8;
-    paint-order: stroke;
-  }
-
-  .ping {
-    fill: none;
-    stroke: var(--danger);
-    stroke-width: 0.8;
-    opacity: 0;
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-
-  .rig[data-heat="hot"] .dot {
-    fill: var(--heat-1);
-  }
-
-  .rig[data-state="stop"] .dot {
-    fill: var(--danger);
-  }
-
-  /* --- a leitura no centro --- */
-  .center {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: 2cqw;
-    pointer-events: none;
-  }
-
-  .what {
-    font: 500 var(--fs-sm) / 1 var(--font-display);
+  .clock {
+    font: 600 var(--fs-2xl) / 1 var(--font-num);
+    letter-spacing: 0.01em;
     color: var(--muted);
+  }
+
+  /* --- cada PC: o nome, a temperatura agora, a faixa e o resultado --- */
+  .run {
+    display: grid;
+    gap: 12px;
+  }
+
+  .line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .who {
+    font: 500 var(--fs-md) / 1.2 var(--font-display);
+    color: var(--text);
   }
 
   .temp {
     display: flex;
     align-items: baseline;
     gap: 4px;
-    font: 600 clamp(var(--num-md), 13cqw, var(--num-xl)) / 1 var(--font-num);
-    letter-spacing: -0.02em;
+    font: 600 var(--num-md) / 1 var(--font-num);
+    letter-spacing: -0.01em;
     color: var(--ink);
   }
 
+  .temp > .num {
+    transition: color var(--dur-ui) ease;
+  }
+
   .temp small {
-    font: 400 var(--fs-base) / 1 var(--font-text);
+    font: 400 var(--fs-sm) / 1 var(--font-text);
     letter-spacing: 0;
     color: var(--faint);
   }
 
-  .time {
-    font: 500 var(--fs-md) / 1 var(--font-num);
-    color: var(--muted);
-  }
-
-  .rig[data-heat="hot"] .temp > .num {
+  .run[data-heat="hot"] .temp > .num {
     color: var(--heat-1);
   }
 
-  .rig[data-state="stop"] .temp > .num,
-  .rig[data-state="stop"] .time {
+  .run[data-state="stop"] .temp > .num {
     color: var(--danger-text);
   }
 
-  /* --- o resultado, embaixo: quem é o PC e como ele foi --- */
-  .verdict {
-    min-height: 2.8em;
+  /*
+   * A faixa: embaixo, as listras apagadas do teste inteiro; em cima, as pintadas, reveladas da
+   * esquerda para a direita junto com a ponta. Só o eixo de lado corta (a ponta passa da faixa
+   * em cima e embaixo).
+   */
+  .ribbon {
+    position: relative;
+    height: var(--ribbon-h);
+    overflow: clip visible;
+  }
+
+  .cells {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--cells), minmax(0, 1fr));
+    gap: 1px;
+  }
+
+  .cells i {
+    border-radius: 2px;
+  }
+
+  .ghost i {
+    background: var(--fill);
+  }
+
+  .paint {
+    clip-path: inset(0 calc(100% - var(--reach) * 100%) 0 0);
+  }
+
+  /* a ponta: onde o teste está agora. Anda inteira, como um carrinho, por transform */
+  .now {
+    position: absolute;
+    inset: -6px 0;
+    transform: translateX(calc(var(--reach) * 100%));
+    transition: opacity var(--dur-ui) ease;
+    pointer-events: none;
+  }
+
+  .now i {
+    position: absolute;
+    inset-block: 0;
+    left: -1px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--ink);
+    transition: background-color var(--dur-ui) ease;
+  }
+
+  .run[data-state="stop"] .now i {
+    background: var(--danger);
+  }
+
+  .run[data-state="done"] .now {
+    opacity: 0;
+  }
+
+  .note {
+    min-height: 1.4em;
     margin: 0;
-    font: 400 var(--fs-md) / 1.4 var(--font-text);
+    font: 400 var(--fs-sm) / 1.4 var(--font-text);
     color: var(--muted);
-    text-align: center;
-    text-wrap: balance;
   }
 
-  .verdict b {
-    font-weight: 500;
-    color: var(--ink);
-  }
-
-  .rig[data-state="stop"] .verdict span {
+  .run[data-state="stop"] .note {
     color: var(--danger-text);
+  }
+
+  .run[data-state="run"] .note {
+    opacity: 0;
+  }
+
+  /* --- a régua do tempo, embaixo das duas faixas --- */
+  .axis {
+    position: relative;
+    height: 14px;
+    margin-top: -8px;
+    font: 400 var(--fs-2xs) / 1 var(--font-text);
+    color: var(--faint);
+  }
+
+  .axis span {
+    position: absolute;
+    left: calc(var(--at) * 100%);
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .axis span:first-child {
+    transform: none;
+  }
+
+  .axis span:last-child {
+    transform: translateX(-100%);
   }
 
   @media (max-width: 560px) {
-    .cut-label {
-      font-size: 6.6px;
+    .heat {
+      --ribbon-h: 56px;
     }
 
-    .what,
-    .time {
-      font-size: var(--fs-xs);
-    }
-
-    .temp small {
-      font-size: var(--fs-sm);
+    .temp {
+      font-size: var(--num-sm);
     }
   }
 </style>

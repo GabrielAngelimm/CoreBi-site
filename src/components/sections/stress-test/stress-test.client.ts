@@ -1,128 +1,106 @@
 /**
- * Teste de carga: o mostrador conta a história de dois PCs. O de cooler fraco corre para a
- * borda e encosta no corte aos 3:10: a ponta fica vermelha, solta um aro e o teste para. Depois
- * de um respiro, a cena volta pela própria linha até o começo (a linha recolhe, as marcas
- * apagam, os números descem) e roda o PC de cooler bom, que dá a volta inteira. O tempo do
- * teste corre a um passo (5 s) a cada 52 ms; a linha, as marcas acesas e a ponta andam juntos,
- * pelo mesmo ângulo.
+ * Teste de carga: as duas faixas começam vazias e são pintadas juntas, no mesmo relógio, como
+ * dois PCs rodando o teste lado a lado. A ponta de cada faixa anda com o tempo, e a temperatura
+ * ao lado acompanha a listra que está nascendo. O PC de cooler fraco bate o corte aos 3:10: a
+ * faixa dele para ali, a ponta fica vermelha e a frase aparece embaixo. O de cooler bom segue
+ * até os 10 minutos. Os 10 minutos do teste passam em 6,4 s, com a largada e a chegada macias.
  */
-import { captions, scenarios, series, stress } from "@/data/stress";
+import { sample, scenarios, series, stress } from "@/data/stress";
 import { clock, decimal } from "@/lib/format";
 import { required, reserveWidth, scene, tween, wait } from "@/scripts/motion";
-import { point, sample, wedge } from "./spiral";
 
-const rig = required(document, "[data-stress]");
-const traces = [...rig.querySelectorAll<HTMLElement>("[data-trace]")];
-const lit = required(rig, "[data-lit]");
-const head = required<SVGGElement>(rig, "[data-head]");
-const ping = required<SVGCircleElement>(rig, "[data-ping]");
-const temp = required(rig, "[data-temp]");
-const time = required(rig, "[data-clock]");
-const who = required(rig, "[data-who]");
-const what = required(rig, "[data-what]");
+const figure = required(document, "[data-stress]");
+const time = required(figure, "[data-clock]");
+
+const rows = scenarios.map((s) => {
+  const el = required(figure, `[data-run="${s.key}"]`);
+  return {
+    el,
+    data: series(s),
+    paint: required(el, "[data-paint]"),
+    head: required(el, "[data-head]"),
+    temp: required(el, "[data-temp]"),
+    note: required(el, "[data-note]"),
+    ended: false,
+  };
+});
+
+type Row = (typeof rows)[number];
 
 const { cut, steps } = stress;
-const STEP_MS = 52;
+const RUN_MS = 6400;
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
-const runs = scenarios.map((s) => series(s));
 
-reserveWidth(temp, "88,8");
+for (const row of rows) reserveWidth(row.temp, "88,8");
 
 /** Tempo do teste com a largada e a chegada macias: anda reto no meio, como um relógio. */
 const glide = (t: number) => t - (Math.sin(2 * Math.PI * t) / (2 * Math.PI)) * 0.3;
-const EASE_IN_OUT = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-/** Põe o PC `index` no passo `at` (fracionário): linha, marcas, ponta e números. */
-function draw(index: number, at: number): void {
-  const run = runs[index];
-  if (!run) return;
-  const t = sample(run.cpu, at);
-  const share = at / steps;
-  const [x, y] = point(at, t);
-  head.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
-  const trace = traces[index];
-  if (trace) trace.style.clipPath = wedge(share);
-  lit.style.clipPath = wedge(share, 0.02);
-  temp.textContent = decimal(t);
-  time.textContent = clock(at * 5);
-  if (t >= cut - 5) rig.dataset["heat"] = "hot";
-  else delete rig.dataset["heat"];
+/** Põe a faixa no passo `at` (fracionário), sem passar de onde o teste dela terminou. */
+function place(row: Row, at: number): void {
+  const reached = Math.min(at, row.data.stop ?? steps);
+  const share = (reached / steps) * 100;
+  row.paint.style.clipPath = `inset(0 ${(100 - share).toFixed(3)}% 0 0)`;
+  row.head.style.transform = `translateX(${share.toFixed(3)}%)`;
+  const t = sample(row.data.cpu, reached);
+  row.temp.textContent = decimal(t);
+  if (t >= cut - 5) row.el.dataset["heat"] = "hot";
+  else delete row.el.dataset["heat"];
 }
 
-/** Troca a legenda, abrindo o texto novo da esquerda para a direita. */
-function say(label: string, text: string, animate = true): void {
-  who.textContent = `${label}:`;
-  what.textContent = text;
-  if (!animate) return;
-  what.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], {
-    duration: 420,
-    easing: EASE_OUT,
-  });
-}
-
-function begin(index: number): void {
-  rig.dataset["run"] = String(index);
-  delete rig.dataset["state"];
-  say(scenarios[index]?.label ?? "", captions.running, false);
-  draw(index, 0);
+/** O fim de uma faixa: o estado novo e a frase embaixo, que sobe de leve ao aparecer. */
+function end(row: Row, state: "stop" | "done"): void {
+  row.ended = true;
+  row.el.dataset["state"] = state;
+  row.note.animate(
+    [
+      { opacity: 0, transform: "translateY(4px)", filter: "blur(2px)" },
+      { opacity: 1, transform: "none", filter: "blur(0)" },
+    ],
+    { duration: 360, easing: EASE_OUT },
+  );
 }
 
 let token = 0;
 
-/** Roda o PC `index` do passo 0 até o fim dele (o corte ou os 10 minutos). */
-async function run(index: number, id: number): Promise<boolean> {
-  const data = runs[index];
-  if (!data) return false;
-  const end = data.stop ?? steps;
-  // sem o fim macio quando o teste é cortado: a parada é seca, como a do app
-  const ease = data.stop === null ? glide : (t: number) => glide(t * 0.5) * 2;
-  await tween(end * STEP_MS, (p) => id === token && draw(index, p * end), ease);
-  return id === token;
+/** As duas faixas vazias, no 0:00. */
+function reset(): void {
+  token++;
+  for (const row of rows) {
+    row.ended = false;
+    row.el.dataset["state"] = "run";
+    place(row, 0);
+  }
+  time.textContent = clock(0);
 }
 
-async function story(id: number): Promise<void> {
-  const [weak, good] = runs;
-  if (!weak || !good || weak.stop === null) return;
-
-  // 1. cooler fraco: corre para a borda e para no corte
-  begin(0);
-  await wait(450);
+async function play(id: number): Promise<void> {
+  await wait(400);
   if (id !== token) return;
-  if (!(await run(0, id))) return;
-  rig.dataset["state"] = "stop";
-  say(scenarios[0].label, captions.stopped(weak.stop));
-  ping.animate(
-    [
-      { transform: "scale(1)", opacity: 0.9 },
-      { transform: "scale(3.4)", opacity: 0 },
-    ],
-    { duration: 900, easing: EASE_OUT },
+  await tween(
+    RUN_MS,
+    (p) => {
+      if (id !== token) return;
+      const at = p * steps;
+      time.textContent = clock(at * 5);
+      for (const row of rows) {
+        if (row.ended) continue;
+        place(row, at);
+        const stop = row.data.stop;
+        if (stop !== null && at >= stop) end(row, "stop");
+      }
+    },
+    glide,
   );
-  await wait(2800);
   if (id !== token) return;
-
-  // 2. volta pela própria linha até o começo
-  delete rig.dataset["state"];
-  say(scenarios[1].label, captions.running);
-  const from = weak.stop;
-  await tween(1100, (p) => id === token && draw(0, from * (1 - p)), EASE_IN_OUT);
-  if (id !== token) return;
-
-  // 3. cooler bom: a volta inteira, longe da borda
-  begin(1);
-  await wait(300);
-  if (id !== token) return;
-  if (!(await run(1, id))) return;
-  rig.dataset["state"] = "done";
-  const peak = Math.round(Math.max(...good.cpu));
-  say(scenarios[1].label, captions.done(peak));
+  for (const row of rows) if (!row.ended) end(row, "done");
 }
 
-scene(rig, {
-  reset: () => {
-    token++;
-    begin(0);
+scene(figure, {
+  reset,
+  play: () => {
+    reset();
+    void play(token);
   },
-  play: () => void story(++token),
   threshold: 0.35,
 });

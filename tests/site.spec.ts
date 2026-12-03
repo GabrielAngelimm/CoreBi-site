@@ -152,6 +152,23 @@ test.describe("página inicial", () => {
     await expect(page.locator("#drivers [data-was]")).toBeVisible();
   });
 
+  test("no teste de carga, o cooler fraco para sozinho e o bom vai até o fim", async ({ page }) => {
+    await page.goto("/");
+    const figure = page.locator("#teste [data-stress]");
+    const weak = figure.locator('[data-run="fraco"]');
+    const good = figure.locator('[data-run="bom"]');
+    await figure.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    // a cena começa as duas faixas vazias e termina no mesmo estado que o HTML traz
+    await expect(good).toHaveAttribute("data-state", "run");
+    await expect(weak).toHaveAttribute("data-state", "stop", { timeout: 10_000 });
+    await expect(weak.locator("[data-temp]")).toHaveText("90,0");
+    // o fraco parou no corte e o bom segue no mesmo relógio
+    await expect(good).toHaveAttribute("data-state", "run");
+    await expect(good).toHaveAttribute("data-state", "done", { timeout: 10_000 });
+    await expect(figure.locator("[data-clock]")).toHaveText("10:00");
+    await expect(good.locator("[data-temp]")).toHaveText("76,5");
+  });
+
   test("todo número usa algarismos de largura fixa", async ({ page }) => {
     await page.goto("/");
     // o atalho `font:` de um componente zera o font-variant-numeric; `.num` tem de vencer sempre
