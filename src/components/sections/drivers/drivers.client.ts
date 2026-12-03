@@ -1,178 +1,205 @@
 /**
- * Drivers: a ordem certa de uma atualização, em uns quatro segundos.
- * 1. Backup: uma faixa desce pela lista lendo cada driver, o número de salvos conta até 214 e as
- *    folhas do backup se empilham; no fim, a marca de pronto.
- * 2. Placa de vídeo: baixa de nvidia.com (a linha enche e os megabytes contam), a assinatura é
- *    conferida e os rolos giram da versão instalada até a nova, da direita para a esquerda.
- * 3. O resto: o Windows Update troca a versão do Wi-Fi e o que está em dia só diz isso.
+ * Drivers: dois downloads, um de cada fonte, um depois do outro, em uns cinco segundos.
+ * 1. nvidia.com: a versão nova escreve por cima da instalada, da esquerda para a direita, com
+ *    uma agulha na borda e os megabytes contando no mesmo passo. Baixou: a assinatura é
+ *    conferida, a cor de pronto atravessa o número e a versão antiga aparece riscada ao lado.
+ * 2. Windows Update: os drivers entram em cascata, cada versão reescrita do mesmo jeito, e a
+ *    marca de pronto chega quando a linha termina.
+ * A borda entre a versão antiga e a nova é um único corte: o que está à esquerda já é novo, o
+ * que está à direita ainda é o antigo, e nunca aparecem as duas no mesmo ponto.
  */
 import { integer } from "@/lib/format";
 import { required, reserveWidth, scene, tween, wait } from "@/scripts/motion";
 
-const ledger = required(document, "[data-drivers]");
-const scan = required(ledger, "[data-scan]");
-const saved = required(ledger, "[data-saved]");
-const ticks = required(ledger, "[data-ticks]");
-const glyph = required(ledger, ".glyph");
-const sheets = [...ledger.querySelectorAll<SVGRectElement>("[data-sheet]")];
-const srcs = [...ledger.querySelectorAll<HTMLElement>("[data-src]")];
-const [gpuSrc, ...otherSrcs] = srcs;
-const mb = required(ledger, "[data-mb]");
-const dl = required(ledger, "[data-dl]");
-const was = required(ledger, "[data-was]");
-const rolls = [...ledger.querySelectorAll<HTMLElement>(".roll")];
-const flips = [...ledger.querySelectorAll<HTMLElement>("[data-flip]")];
+const feed = required(document, "[data-drivers]");
+const big = required(feed, "[data-big]");
+const bigOld = required(big, ".old");
+const bigNew = required(big, ".new");
+const bigOk = required(big, ".ok");
+const bigCaret = required(big, "[data-caret]");
+const mb = required(feed, "[data-mb]");
+const status = required(feed, "[data-status]");
+const meta = required(feed, "[data-meta]");
+const was = required(feed, "[data-was]");
+const rows = [...feed.querySelectorAll<HTMLElement>("[data-row]")].map((row) => ({
+  old: required(row, ".old"),
+  now: required(row, ".new"),
+  caret: required(row, "[data-caret]"),
+  tick: required(row, "[data-tick]"),
+}));
 
+const SIZE = Number(mb.textContent?.replace(/\D/g, "")) || 0;
+const DOWNLOAD_MS = 2000;
+const VERIFY_MS = 420;
+const SWEEP_MS = 640;
+const ROW_MS = 720;
+const ROW_STAGGER = 260;
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
-const EASE_IN_OUT = "cubic-bezier(0.77, 0, 0.175, 1)";
-const SAVED = Number(saved.textContent?.replace(/\D/g, "")) || 0;
-const MB = Number(mb.textContent?.replace(/\D/g, "")) || 0;
-const BACKUP_MS = 1300;
-const DOWNLOAD_MS = 1100;
-const ROLL_MS = 900;
-const ROLL_STAGGER = 90;
-const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const SWEEP_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
+/** Sai devagar, cruza e chega devagar: um download que começa e termina sem tranco. */
+const inOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 
-reserveWidth(saved, integer(SAVED));
-reserveWidth(mb, integer(MB));
+reserveWidth(mb, integer(SIZE));
 
 let run = 0;
-let scanning: Animation | undefined;
+let running: Animation[] = [];
 
-const strip = (roll: HTMLElement) => required(roll, ".strip");
+/** Põe a borda entre a versão antiga e a nova em `p` (0 a 1) e a agulha em cima dela. */
+function cut(old: HTMLElement, now: HTMLElement, caret: HTMLElement, width: number, p: number) {
+  const at = (p * 100).toFixed(2);
+  old.style.clipPath = `inset(0 0 0 ${at}%)`;
+  now.style.clipPath = `inset(0 ${(100 - p * 100).toFixed(2)}% 0 0)`;
+  caret.style.transform = `translateX(${(width * p).toFixed(1)}px)`;
+}
 
-function reset(): void {
-  run++;
-  ledger.dataset["state"] = "start";
-  scanning?.cancel();
-  for (const s of sheets) s.classList.remove("in");
-  glyph.classList.remove("done");
-  for (const s of srcs) s.classList.remove("on", "done");
-  for (const f of flips) f.classList.remove("on");
-  was.classList.remove("on");
-  saved.textContent = "0";
-  ticks.style.setProperty("--saved-p", "0");
-  mb.textContent = "0";
-  dl.style.visibility = "";
-  dl.style.transform = "";
-  for (const roll of rolls) {
-    const el = strip(roll);
-    el.style.transition = "none";
-    el.style.setProperty("--n", roll.dataset["from"] ?? "0");
+function clear(...els: HTMLElement[]): void {
+  for (const el of els) {
+    el.style.clipPath = "";
+    el.style.transform = "";
+    el.style.visibility = "";
   }
 }
 
-async function backup(id: number): Promise<void> {
-  // a faixa desce pela lista enquanto o número conta; uma folha entra a cada terço
-  scan.style.visibility = "visible";
-  scanning = scan.animate([{ transform: "translateY(-100%)" }, { transform: "translateY(100%)" }], {
-    duration: BACKUP_MS + 200,
-    easing: EASE_IN_OUT,
-  });
-  scanning.finished.then(() => (scan.style.visibility = "")).catch(() => undefined);
-  let shown = 0;
-  await tween(
-    BACKUP_MS,
-    (p) => {
-      if (id !== run) return;
-      saved.textContent = integer(SAVED * p);
-      ticks.style.setProperty("--saved-p", p.toFixed(4));
-      const want = Math.min(sheets.length, Math.floor(p * sheets.length + 0.34));
-      for (; shown < want; shown++) sheets[shown]?.classList.add("in");
-    },
-    inOut,
+/** Troca a frase do status com uma revelação curta da esquerda para a direita. */
+function phase(name: "busy" | "check" | "done"): void {
+  if (name === "done") delete status.dataset["phase"];
+  else status.dataset["phase"] = name;
+  const shown = status.querySelector<HTMLElement>(
+    name === "busy" ? ".busy" : name === "check" ? ".checking" : ".final",
   );
-  if (id !== run) return;
-  for (const s of sheets) s.classList.add("in");
-  glyph.classList.add("done");
-  ticks.style.removeProperty("--saved-p");
-}
-
-async function gpu(id: number): Promise<void> {
-  if (!gpuSrc) return;
-  gpuSrc.classList.add("on");
-  dl.style.visibility = "visible";
-  await tween(
-    DOWNLOAD_MS,
-    (p) => {
-      if (id !== run) return;
-      mb.textContent = integer(MB * p);
-      dl.style.transform = `scaleX(${p.toFixed(4)})`;
-    },
-    inOut,
-  );
-  if (id !== run) return;
-
-  // baixou: a linha some, a assinatura aparece no lugar do download e os rolos giram
-  dl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: "ease", fill: "forwards" })
-    .finished.then(() => {
-      if (id !== run) return;
-      dl.style.visibility = "";
-      dl.getAnimations().forEach((a) => a.cancel());
-    })
-    .catch(() => undefined);
-  gpuSrc.classList.remove("on");
-  gpuSrc.classList.add("done");
-  void gpuSrc.offsetWidth;
-  gpuSrc.classList.add("on");
-  await wait(160);
-  if (id !== run) return;
-
-  rolls
-    .slice()
-    .reverse()
-    .forEach((roll, i) => {
-      const el = strip(roll);
-      const from = Number(roll.dataset["from"]);
-      const to = Number(roll.dataset["to"]);
-      el.style.transition = `transform ${ROLL_MS}ms ${EASE_IN_OUT} ${i * ROLL_STAGGER}ms`;
-      el.style.setProperty("--n", String(to < from ? to + 10 : to));
-    });
-  // a versão antiga aparece ao lado quando os rolos assentam, e então é riscada
-  await wait(ROLL_MS - 200);
-  if (id !== run) return;
-  was.classList.add("on");
-  was.animate([{ transform: "translateX(6px)" }, { transform: "none" }], {
+  shown?.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], {
     duration: 320,
     easing: EASE_OUT,
   });
 }
 
-async function others(id: number): Promise<void> {
-  for (const [i, src] of otherSrcs.entries()) {
-    if (id !== run) return;
-    src.classList.add("on", "done");
-    if (i === 0) for (const f of flips) f.classList.add("on");
-    await wait(i === 0 ? 260 : 120);
-  }
+/** A agulha acende ao começar a escrever e apaga ao terminar, sem piscar no lugar. */
+function showCaret(caret: HTMLElement): void {
+  caret.style.visibility = "visible";
+  running.push(caret.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease" }));
+}
+
+function hideCaret(caret: HTMLElement, id: number): void {
+  const fade = caret.animate([{ opacity: 1 }, { opacity: 0 }], {
+    duration: 220,
+    easing: "ease",
+    fill: "forwards",
+  });
+  running.push(fade);
+  fade.finished
+    .then(() => {
+      if (id === run) caret.style.visibility = "";
+    })
+    .catch(() => undefined);
+}
+
+function reset(): void {
+  run++;
+  for (const a of running) a.cancel();
+  running = [];
+  feed.dataset["state"] = "start";
+  status.dataset["phase"] = "busy";
+  clear(bigOld, bigNew, bigOk, bigCaret);
+  for (const r of rows) clear(r.old, r.now, r.caret);
+  for (const r of rows) r.tick.classList.remove("on");
+  meta.classList.remove("on");
+  was.classList.remove("struck");
+  mb.textContent = "0";
+}
+
+async function download(id: number): Promise<void> {
+  const width = bigNew.getBoundingClientRect().width;
+  showCaret(bigCaret);
+  await tween(
+    DOWNLOAD_MS,
+    (p) => {
+      if (id !== run) return;
+      cut(bigOld, bigNew, bigCaret, width, p);
+      mb.textContent = integer(SIZE * p);
+    },
+    inOutSine,
+  );
+  if (id !== run) return;
+  hideCaret(bigCaret, id);
+}
+
+/** Conferida a assinatura, a cor de pronto atravessa o número na mesma direção do download. */
+async function verify(id: number): Promise<void> {
+  phase("check");
+  await wait(VERIFY_MS);
+  if (id !== run) return;
+  const timing = { duration: SWEEP_MS, easing: SWEEP_EASE, fill: "forwards" as const };
+  running.push(
+    bigOk.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }], timing),
+    bigNew.animate([{ clipPath: "inset(0 0 0 0%)" }, { clipPath: "inset(0 0 0 100%)" }], timing),
+  );
+  await wait(140);
+  if (id !== run) return;
+  phase("done");
+
+  // a versão antiga aparece ao lado quando a cor chega ao fim, e então é riscada
+  await wait(SWEEP_MS - 300);
+  if (id !== run) return;
+  meta.classList.add("on");
+  running.push(
+    meta.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], {
+      duration: 460,
+      easing: EASE_OUT,
+    }),
+  );
+  await wait(240);
+  if (id !== run) return;
+  was.classList.add("struck");
+}
+
+/** Cada driver do Windows Update: a versão é reescrita e a marca de pronto chega no fim. */
+async function row(r: (typeof rows)[number], id: number): Promise<void> {
+  const width = r.now.getBoundingClientRect().width;
+  showCaret(r.caret);
+  await tween(
+    ROW_MS,
+    (p) => {
+      if (id !== run) return;
+      cut(r.old, r.now, r.caret, width, p);
+    },
+    inOutSine,
+  );
+  if (id !== run) return;
+  hideCaret(r.caret, id);
+  r.tick.classList.add("on");
 }
 
 async function play(): Promise<void> {
   reset();
   const id = run;
-  await wait(300);
+  await wait(360);
   if (id !== run) return;
 
-  await backup(id);
+  await download(id);
   if (id !== run) return;
-  await wait(260);
+  await verify(id);
   if (id !== run) return;
-
-  await gpu(id);
-  if (id !== run) return;
-  await wait(200);
-  await others(id);
+  await wait(220);
   if (id !== run) return;
 
-  await wait(ROLL_MS);
+  // o Windows Update só começa quando a placa de vídeo terminou: um assunto de cada vez
+  await Promise.all(
+    rows.map(async (r, i) => {
+      await wait(i * ROW_STAGGER);
+      if (id !== run) return;
+      await row(r, id);
+    }),
+  );
   if (id !== run) return;
-  delete ledger.dataset["state"];
-  // os rolos que passaram do 9 voltam para a primeira volta da fita, sem animar
-  for (const roll of rolls) {
-    const el = strip(roll);
-    el.style.transition = "none";
-    el.style.setProperty("--n", roll.dataset["to"] ?? "0");
-  }
+  await wait(400);
+  if (id !== run) return;
+
+  // fim: as camadas voltam para o estado final do HTML, sem nada mudar na tela
+  for (const a of running) a.cancel();
+  running = [];
+  clear(bigOld, bigNew, bigOk, bigCaret);
+  for (const r of rows) clear(r.old, r.now, r.caret);
+  delete feed.dataset["state"];
 }
 
-scene(ledger, { reset, play: () => void play() });
+scene(feed, { reset, play: () => void play() });
