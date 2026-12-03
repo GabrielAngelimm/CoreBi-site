@@ -1,174 +1,128 @@
 /**
- * Teste de carga: a linha da temperatura se desenha da esquerda para a direita, um passo do
- * teste (5 s) a cada 55 ms, com a ponta marcando onde o teste está e as leituras e o relógio
- * acompanhando. Ao chegar na seção, roda o PC com cooler bom até o fim, espera, roda o de
- * cooler fraco e para quando ele bate nos 85 °C. Um clique no botão roda só o PC escolhido.
+ * Teste de carga: o mostrador conta a história de dois PCs. O de cooler fraco corre para a
+ * borda e encosta no corte aos 3:10: a ponta fica vermelha, solta um aro e o teste para. Depois
+ * de um respiro, a cena volta pela própria linha até o começo (a linha recolhe, as marcas
+ * apagam, os números descem) e roda o PC de cooler bom, que dá a volta inteira. O tempo do
+ * teste corre a um passo (5 s) a cada 52 ms; a linha, as marcas acesas e a ponta andam juntos,
+ * pelo mesmo ângulo.
  */
-import { scenarios, series, stress } from "@/data/stress";
+import { captions, scenarios, series, stress } from "@/data/stress";
 import { clock, decimal } from "@/lib/format";
-import { prefersReducedMotion, required, reserveWidth, scene, tween, wait } from "@/scripts/motion";
+import { required, reserveWidth, scene, tween, wait } from "@/scripts/motion";
+import { point, sample, wedge } from "./spiral";
 
 const rig = required(document, "[data-stress]");
-const plot = required(rig, "[data-plot]");
-const curves = [...rig.querySelectorAll<HTMLElement>("[data-curves]")];
-const tip = required(rig, "[data-tip]");
-const cpuText = required(rig, "[data-cpu]");
-const gpuText = required(rig, "[data-gpu]");
+const traces = [...rig.querySelectorAll<HTMLElement>("[data-trace]")];
+const lit = required(rig, "[data-lit]");
+const head = required<SVGGElement>(rig, "[data-head]");
+const ping = required<SVGCircleElement>(rig, "[data-ping]");
+const temp = required(rig, "[data-temp]");
 const time = required(rig, "[data-clock]");
-const message = required(rig, "[data-message]");
-const buttons = [...rig.querySelectorAll<HTMLButtonElement>("[data-scenario]")];
-const group = required(rig, "[data-pcs]");
-const lit = required(rig, "[data-pcs-lit]");
+const who = required(rig, "[data-who]");
+const what = required(rig, "[data-what]");
 
-const { min, max, cut, steps } = stress;
-const STEP_MS = 55;
-const HOLD_MS = 2600;
+const { cut, steps } = stress;
+const STEP_MS = 52;
+const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 const runs = scenarios.map((s) => series(s));
 
-reserveWidth(time, "10:00");
+reserveWidth(temp, "88,8");
 
-/** Recorta a cópia acesa em volta do botão do PC escolhido; `instant` pula a transição. */
-function lightPc(index: number, instant = false): void {
-  const button = buttons[index];
-  if (!button) return;
-  const left = button.offsetLeft;
-  const right = group.offsetWidth - left - button.offsetWidth;
-  if (instant) lit.style.transition = "none";
-  lit.style.clipPath = `inset(3px ${right}px 3px ${left}px round 999px)`;
-  if (instant) {
-    void lit.offsetWidth;
-    lit.style.transition = "";
-  }
-}
+/** Tempo do teste com a largada e a chegada macias: anda reto no meio, como um relógio. */
+const glide = (t: number) => t - (Math.sin(2 * Math.PI * t) / (2 * Math.PI)) * 0.3;
+const EASE_IN_OUT = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-function say(kind: "" | "ok" | "stop", text: string): void {
-  message.className = `message ${kind}`.trim();
-  required(message, "span").textContent = text;
-  if (kind) rig.dataset["state"] = kind;
-  else delete rig.dataset["state"];
-}
-
-function choose(index: number): void {
-  rig.dataset["run"] = String(index);
-  for (const b of buttons)
-    b.setAttribute("aria-pressed", String(b.dataset["scenario"] === String(index)));
-  lightPc(index);
-}
-
-let shown = { index: 0, at: 0 };
-
-/** Desenha o PC `index` até o passo `at` (pode ser fracionário). */
+/** Põe o PC `index` no passo `at` (fracionário): linha, marcas, ponta e números. */
 function draw(index: number, at: number): void {
-  shown = { index, at };
-  const run = runs[index] ?? runs[0];
+  const run = runs[index];
   if (!run) return;
-  const i = Math.min(Math.floor(at), run.cpu.length - 1);
-  const f = Math.min(1, at - i);
-  const lerp = (v: number[]) => (v[i] ?? 0) + ((v[i + 1] ?? v[i] ?? 0) - (v[i] ?? 0)) * f;
-  const cpu = lerp(run.cpu);
-  const gpu = lerp(run.gpu);
+  const t = sample(run.cpu, at);
   const share = at / steps;
-  const curve = curves[index];
-  if (curve) curve.style.clipPath = `inset(0 ${((1 - share) * 100).toFixed(2)}% 0 0)`;
-  const { width, height } = plot.getBoundingClientRect();
-  const x = share * width;
-  const y = ((max - cpu) / (max - min)) * height;
-  tip.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-  cpuText.textContent = decimal(cpu);
-  gpuText.textContent = decimal(gpu);
+  const [x, y] = point(at, t);
+  head.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
+  const trace = traces[index];
+  if (trace) trace.style.clipPath = wedge(share);
+  lit.style.clipPath = wedge(share, 0.02);
+  temp.textContent = decimal(t);
   time.textContent = clock(at * 5);
+  if (t >= cut - 5) rig.dataset["heat"] = "hot";
+  else delete rig.dataset["heat"];
+}
+
+/** Troca a legenda, abrindo o texto novo da esquerda para a direita. */
+function say(label: string, text: string, animate = true): void {
+  who.textContent = `${label}:`;
+  what.textContent = text;
+  if (!animate) return;
+  what.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], {
+    duration: 420,
+    easing: EASE_OUT,
+  });
+}
+
+function begin(index: number): void {
+  rig.dataset["run"] = String(index);
+  delete rig.dataset["state"];
+  say(scenarios[index]?.label ?? "", captions.running, false);
+  draw(index, 0);
 }
 
 let token = 0;
 
-/** Roda o teste do PC `index` do zero até o fim (ou até a parada por calor). */
-async function test(index: number, id: number): Promise<boolean> {
-  const run = runs[index] ?? runs[0];
-  if (!run) return false;
-  choose(index);
-  for (const c of curves) c.style.clipPath = "inset(0 100% 0 0)";
-  rig.classList.add("tracking");
-  say("", "Rodando: CPU, GPU e RAM em 100\u00a0%");
-  draw(index, 0);
-  await wait(500);
-  if (id !== token) return false;
+/** Roda o PC `index` do passo 0 até o fim dele (o corte ou os 10 minutos). */
+async function run(index: number, id: number): Promise<boolean> {
+  const data = runs[index];
+  if (!data) return false;
+  const end = data.stop ?? steps;
+  // sem o fim macio quando o teste é cortado: a parada é seca, como a do app
+  const ease = data.stop === null ? glide : (t: number) => glide(t * 0.5) * 2;
+  await tween(end * STEP_MS, (p) => id === token && draw(index, p * end), ease);
+  return id === token;
+}
 
-  const last = run.cpu.length - 1;
-  await tween(
-    last * STEP_MS,
-    (p) => {
-      if (id === token) draw(index, p * last);
-    },
-    (t) => t,
+async function story(id: number): Promise<void> {
+  const [weak, good] = runs;
+  if (!weak || !good || weak.stop === null) return;
+
+  // 1. cooler fraco: corre para a borda e para no corte
+  begin(0);
+  await wait(450);
+  if (id !== token) return;
+  if (!(await run(0, id))) return;
+  rig.dataset["state"] = "stop";
+  say(scenarios[0].label, captions.stopped(weak.stop));
+  ping.animate(
+    [
+      { transform: "scale(1)", opacity: 0.9 },
+      { transform: "scale(3.4)", opacity: 0 },
+    ],
+    { duration: 900, easing: EASE_OUT },
   );
-  if (id !== token) return false;
+  await wait(2800);
+  if (id !== token) return;
 
-  const peak = Math.max(...run.cpu);
-  if (run.stop !== null) {
-    say(
-      "stop",
-      `Parado aos ${clock(run.stop * 5)}: o processador chegou a ${cut}\u00a0°C. Confira o cooler.`,
-    );
-  } else {
-    say("ok", `Aprovado: estável por 10\u00a0min, sem erros. Máxima de ${decimal(peak)}\u00a0°C.`);
-  }
-  return true;
-}
+  // 2. volta pela própria linha até o começo
+  delete rig.dataset["state"];
+  say(scenarios[1].label, captions.running);
+  const from = weak.stop;
+  await tween(1100, (p) => id === token && draw(0, from * (1 - p)), EASE_IN_OUT);
+  if (id !== token) return;
 
-/** Mostra o resultado do PC `index` de uma vez, sem animar. */
-function show(index: number): void {
-  const run = runs[index] ?? runs[0];
-  if (!run) return;
-  choose(index);
-  rig.classList.add("tracking");
-  draw(index, run.cpu.length - 1);
-  const peak = Math.max(...run.cpu);
-  if (run.stop !== null)
-    say(
-      "stop",
-      `Parado aos ${clock(run.stop * 5)}: o processador chegou a ${cut}\u00a0°C. Confira o cooler.`,
-    );
-  else
-    say("ok", `Aprovado: estável por 10\u00a0min, sem erros. Máxima de ${decimal(peak)}\u00a0°C.`);
-}
-
-// a cópia acesa começa no PC do estado inicial e acompanha a fonte e a janela
-const settle = () => lightPc(Number(rig.dataset["run"] ?? 0), true);
-settle();
-group.classList.add("lit-ready");
-void document.fonts.ready.then(settle);
-window.addEventListener("resize", () => {
-  settle();
-  // a ponta se mede em px: refaz a posição no tamanho novo
-  if (rig.classList.contains("tracking")) draw(shown.index, shown.at);
-});
-
-for (const b of buttons) {
-  b.addEventListener("click", () => {
-    const index = Number(b.dataset["scenario"]);
-    token++;
-    if (prefersReducedMotion()) show(index);
-    else void test(index, token);
-  });
+  // 3. cooler bom: a volta inteira, longe da borda
+  begin(1);
+  await wait(300);
+  if (id !== token) return;
+  if (!(await run(1, id))) return;
+  rig.dataset["state"] = "done";
+  const peak = Math.round(Math.max(...good.cpu));
+  say(scenarios[1].label, captions.done(peak));
 }
 
 scene(rig, {
   reset: () => {
     token++;
-    choose(0);
-    rig.classList.add("tracking");
-    for (const c of curves) c.style.clipPath = "inset(0 100% 0 0)";
-    say("", "Rodando: CPU, GPU e RAM em 100\u00a0%");
-    draw(0, 0);
+    begin(0);
   },
-  play: () => {
-    const id = ++token;
-    void (async () => {
-      if (!(await test(0, id))) return;
-      await wait(HOLD_MS);
-      if (id !== token) return;
-      await test(1, id);
-    })();
-  },
-  threshold: 0.3,
+  play: () => void story(++token),
+  threshold: 0.35,
 });

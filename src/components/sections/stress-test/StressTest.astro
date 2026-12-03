@@ -1,163 +1,146 @@
 ---
 /**
- * Teste de carga: os 10 minutos do teste como uma linha de temperatura que se desenha. O
- * processador sobe rápido no começo e assenta onde o cooler segura; a cor da linha é a do calor
- * (verde-água no frio, âmbar no quente, vermelho no limite). No alto, a faixa de 85 °C, onde o
- * CoreBi para o teste sozinho. A demonstração roda um PC com cooler bom, que vai até o fim, e
- * depois um com cooler fraco, que bate na faixa e para. Dá para escolher o PC no botão.
+ * Teste de carga: um mostrador dos 10 minutos. A linha dá a volta no tempo do teste, a partir
+ * do meio-dia, e se afasta do centro conforme o processador esquenta; a borda tracejada é o
+ * corte (90 °C, o padrão do app), e as marcas em volta acendem com o tempo que passou. A cor
+ * da linha é a da temperatura: verde-água longe do corte, âmbar e vermelho perto dele.
+ *
+ * A cena roda dois PCs. Primeiro um com cooler fraco: a linha corre para a borda, encosta nela
+ * aos 3:10 e o teste para sozinho. A cena volta pela própria linha e roda um com cooler bom,
+ * que dá a volta inteira longe da borda. O HTML já traz esse fim (o estado sem JavaScript e
+ * com movimento reduzido).
  */
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
-import { clock, decimal } from "@/lib/format";
-import { scenarios, series, stress } from "@/data/stress";
+import { clock, decimal, tidy } from "@/lib/format";
+import { captions, elapsed, scenarios, series, stress } from "@/data/stress";
+import { R_CUT, point, radius, spiral } from "./spiral";
 
-const { min, max, cut, steps } = stress;
-const W = 1000;
-const H = 400;
-const x = (step: number) => (step / steps) * W;
-const y = (t: number) => ((max - t) / (max - min)) * H;
-const line = (values: number[]) =>
-  values.map((t, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(t).toFixed(1)}`).join("");
-const runs = scenarios.map((s) => {
-  const data = series(s);
-  const end = x(data.cpu.length - 1).toFixed(1);
-  return {
-    label: s.label,
-    cpu: line(data.cpu),
-    gpu: line(data.gpu),
-    area: `${line(data.cpu)}L${end} ${H}L0 ${H}Z`,
-  };
+const { cut, steps } = stress;
+const runs = scenarios.map((s) => ({ ...series(s), label: s.label }));
+const [weak, good] = runs;
+if (!weak || !good || weak.stop === null) throw new Error("Cenários do teste de carga trocados");
+
+// o fim da cena: o PC com cooler bom, teste completo
+const last = good.cpu.at(-1) ?? stress.start;
+const peak = Math.round(Math.max(...good.cpu));
+const [hx, hy] = point(steps, last);
+
+const f = (n: number) => n.toFixed(2);
+
+/** As 60 marcas do mostrador, uma a cada 10 s; a de cada minuto é mais longa. */
+const ticks = Array.from({ length: 60 }, (_, i) => {
+  const a = (i / 60) * Math.PI * 2;
+  const minute = i % 6 === 0;
+  const [r0, r1] = minute ? [84.5, 91] : [86, 89];
+  const [s, c] = [Math.sin(a), -Math.cos(a)];
+  return { d: `M${f(s * r0)} ${f(c * r0)}L${f(s * r1)} ${f(c * r1)}`, minute };
 });
 
-// estado sem JavaScript (e com movimento reduzido): o PC com cooler bom, teste completo
-const good = series(scenarios[0]);
-const finalCpu = good.cpu.at(-1) ?? stress.start;
-const finalGpu = good.gpu.at(-1) ?? stress.start;
-const peak = Math.max(...good.cpu);
-// as cores do calor presas às temperaturas: a linha muda de cor conforme sobe
-const stop = (t: number) => (y(t) / H).toFixed(3);
-const grid = [50, 65, 80];
+/** Arco de -60° a 60° sobre o corte, por onde corre o rótulo dele (da esquerda para a direita). */
+const labelR = R_CUT + 3;
+const arc = (deg: number) => {
+  const a = (deg * Math.PI) / 180;
+  return `${f(Math.sin(a) * labelR)} ${f(-Math.cos(a) * labelR)}`;
+};
+const labelArc = `M${arc(-60)}A${labelR} ${labelR} 0 0 1 ${arc(60)}`;
+
+// a cor do calor presa ao raio: verde-água até 83 °C, âmbar aos 85 °C (5 °C antes do corte,
+// quando o app também acende o âmbar) e vermelho no corte. A virada é curta de propósito: o
+// meio do caminho entre o verde-água e o âmbar é um cinza esverdeado.
+const stop = (t: number) => f(radius(t) / R_CUT);
+const view = "-96 -96 192 192";
+
+const lead = tidy(
+  "Processador, placa de vídeo e memória a 100\u00a0% por 10\u00a0minutos. No fim, você sabe se " +
+    "o PC aguenta firme e se o cooler dá conta. Esquentou demais? O teste para sozinho.",
+);
 ---
 
 <Section id="teste" label="teste-title">
   <Split>
     <Fragment slot="text">
-      <SectionHead id="teste-title" layout="stack" title="Teste o seu PC até o limite." />
-      <p class="lead">
-        O CoreBi deixa processador, placa de vídeo e memória em 100&nbsp;% por 10&nbsp;minutos e
-        mostra se o PC fica estável e se a refrigeração dá conta. Esquentou demais? O teste para
-        sozinho aos 85&nbsp;°C.
-      </p>
+      <SectionHead
+        id="teste-title"
+        layout="stack"
+        title="Leve o PC até o limite."
+        soft={"Sem\u00a0passar\u00a0dele."}
+      />
+      <p class="lead">{lead}</p>
     </Fragment>
 
-    <div
+    <figure
       class="rig"
       data-stress
-      data-run="0"
-      role="group"
-      aria-label="Exemplo do teste de carga: a temperatura do processador e da placa de vídeo durante os 10 minutos"
+      data-run="1"
+      data-state="done"
+      role="img"
+      aria-label={`Exemplo do teste de carga. Com cooler fraco, o processador chega a ${cut} °C aos ${elapsed(weak.stop)} e o teste para sozinho. Com cooler bom, ele aguenta os 10 minutos sem passar de ${peak} °C.`}
     >
-      <div class="top">
-        <div class="pcs" role="group" aria-label="Escolha o PC do exemplo" data-pcs>
-          {scenarios.map((s, i) => (
-            <button type="button" aria-pressed={i === 0 ? "true" : "false"} data-scenario={i}>
-              {s.label}
-            </button>
-          ))}
-          <!-- os mesmos rótulos acesos, recortados só no PC escolhido: o recorte anda na troca -->
-          <span class="pcs-lit" aria-hidden="true" data-pcs-lit>
-            {scenarios.map((s) => (
-              <span>{s.label}</span>
-            ))}
-          </span>
-        </div>
-        <span class="clock">
-          <span class="num" data-clock>
-            {clock(steps * 5)}
-          </span>
-          <small>de 10:00</small>
-        </span>
-      </div>
-
-      <dl class="reads">
-        <div class="read cpu">
-          <dt>Processador</dt>
-          <dd>
-            <span class="num" data-cpu>
-              {decimal(finalCpu)}
-            </span>
-            <small>°C</small>
-          </dd>
-        </div>
-        <div class="read gpu">
-          <dt>Placa de vídeo</dt>
-          <dd>
-            <span class="num" data-gpu>
-              {decimal(finalGpu)}
-            </span>
-            <small>°C</small>
-          </dd>
-        </div>
-      </dl>
-
-      <div class="plot" data-plot aria-hidden="true">
-        <span class="danger" style={`--h:${stop(cut)}`}>
-          <span>{cut}&nbsp;°C: o teste para sozinho</span>
-        </span>
-        {grid.map((t) => (
-          <span class="line" style={`--y:${stop(t)}`}>
-            <span>{t}°</span>
-          </span>
-        ))}
-
-        <svg class="defs" width="0" height="0">
+      <div class="dial">
+        <svg class="face" viewBox={view} aria-hidden="true">
           <defs>
-            <linearGradient
-              id="heat-line"
-              gradientUnits="userSpaceOnUse"
-              x1="0"
-              y1="0"
-              x2="0"
-              y2={H}
-            >
-              <stop offset={stop(cut)} style="stop-color: var(--heat-2)"></stop>
-              <stop offset={stop(76)} style="stop-color: var(--heat-1)"></stop>
-              <stop offset={stop(60)} style="stop-color: var(--heat-0-vivid)"></stop>
-            </linearGradient>
-            <linearGradient id="heat-area" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" style="stop-color: var(--heat-1); stop-opacity: 0.12"></stop>
-              <stop offset="1" style="stop-color: var(--heat-1); stop-opacity: 0"></stop>
-            </linearGradient>
+            <path id="stress-label-arc" d={labelArc}></path>
+            <radialGradient id="stress-heat" gradientUnits="userSpaceOnUse" cx="0" cy="0" r={R_CUT}>
+              <stop offset={stop(cut - 7)} style="stop-color: var(--signal)"></stop>
+              <stop offset={stop(cut - 5)} style="stop-color: var(--heat-1)"></stop>
+              <stop offset="1" style="stop-color: var(--heat-2)"></stop>
+            </radialGradient>
           </defs>
+          {ticks.map((t) => (
+            <path d={t.d} class:list={["tick", { minute: t.minute }]} />
+          ))}
+          <circle class="cut" r={R_CUT}></circle>
+          <text class="cut-label">
+            <textPath href="#stress-label-arc" startOffset="50%" text-anchor="middle">
+              <tspan class="cut-temp">{cut}&nbsp;°C</tspan> · o teste para aqui
+            </textPath>
+          </text>
         </svg>
 
+        <!-- as marcas acesas: o tempo que já passou, revelado em fatia junto com a linha -->
+        <div class="lit" data-lit>
+          <svg viewBox={view} aria-hidden="true">
+            {ticks.map((t) => (
+              <path d={t.d} class:list={["tick", { minute: t.minute }]} />
+            ))}
+          </svg>
+        </div>
+
         {runs.map((r, i) => (
-          <div class="curves" data-curves={i}>
-            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-              <path d={r.area} class="area" />
-              <path d={r.gpu} class="gpu-line" vector-effect="non-scaling-stroke" />
-              <path d={r.cpu} class="cpu-line" vector-effect="non-scaling-stroke" />
+          <div class="trace" data-trace={i}>
+            <svg viewBox={view} aria-hidden="true">
+              <path d={spiral(r.cpu)} class="line" />
             </svg>
           </div>
         ))}
 
-        <span class="tip" data-tip></span>
+        <svg class="top" viewBox={view} aria-hidden="true">
+          <g class="head" data-head style={`transform: translate(${f(hx)}px, ${f(hy)}px)`}>
+            <circle class="ping" r="3" data-ping></circle>
+            <circle class="dot" r="3"></circle>
+          </g>
+        </svg>
+
+        <div class="center" aria-hidden="true">
+          <span class="what">Processador</span>
+          <span class="temp">
+            <span class="num" data-temp>
+              {decimal(last)}
+            </span>
+            <small>°C</small>
+          </span>
+          <span class="num time" data-clock>
+            {clock(steps * 5)}
+          </span>
+        </div>
       </div>
 
-      <div class="axis" aria-hidden="true">
-        <span>0</span>
-        <span>5&nbsp;min</span>
-        <span>10&nbsp;min</span>
-      </div>
-
-      <p class="message ok" data-message aria-live="polite">
-        <i></i>
-        <span>
-          Aprovado: estável por 10&nbsp;min, sem erros. Máxima de {decimal(peak)}&nbsp;°C.
-        </span>
+      <p class="verdict" aria-hidden="true">
+        <b data-who>{good.label}:</b> <span data-what>{captions.done(peak)}</span>
       </p>
-    </div>
+    </figure>
   </Split>
 </Section>
 
@@ -166,327 +149,196 @@ const grid = [50, 65, 80];
 </script>
 
 <style>
+  .lead {
+    text-wrap: balance;
+  }
+
   .rig {
     display: grid;
-    gap: clamp(16px, 2.4svh, 24px);
-    width: min(100%, 640px);
-    margin-inline: auto;
+    justify-items: center;
+    gap: clamp(12px, 2.2svh, 24px);
+    width: min(100%, 520px);
+    margin: 0 auto;
   }
 
-  .top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  .clock {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    font: 500 var(--fs-md) / 1 var(--font-num);
-    color: var(--ink);
-    white-space: nowrap;
-  }
-
-  .clock small {
-    font: 400 var(--fs-sm) / 1 var(--font-text);
-    color: var(--faint);
-  }
-
-  /* --- as leituras: a legenda das linhas é o próprio valor ao vivo --- */
-  .reads {
-    display: flex;
-    gap: clamp(24px, 4vw, 48px);
-    margin: 0;
-  }
-
-  .read dt {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--fs-sm);
-    color: var(--muted);
-  }
-
-  .read dt::before {
-    content: "";
-    width: 14px;
-    height: 3px;
-    border-radius: var(--r-pill);
-    background: var(--key);
-  }
-
-  .read.cpu {
-    --key: linear-gradient(to right, var(--heat-0-vivid), var(--heat-1));
-  }
-
-  .read.gpu {
-    --key: var(--edge-3);
-  }
-
-  .read dd {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    margin: 8px 0 0;
-    font: 600 var(--num-md) / 1 var(--font-num);
-    letter-spacing: -0.02em;
-    color: var(--ink);
-    white-space: nowrap;
-  }
-
-  .read.gpu dd {
-    color: var(--text);
-  }
-
-  .read small {
-    font: 400 var(--fs-sm) / 1 var(--font-text);
-    letter-spacing: 0;
-    color: var(--faint);
-  }
-
-  .rig[data-state="stop"] .read.cpu dd span {
-    color: var(--danger-text);
-  }
-
-  /* --- o gráfico dos 10 minutos --- */
-  .plot {
+  .dial {
     position: relative;
-    aspect-ratio: 5 / 2;
-    border-bottom: 1px solid var(--edge-2);
+    width: min(100%, 470px, 58svh);
+    aspect-ratio: 1;
+    container-type: inline-size;
   }
 
-  /* a faixa do limite: tracejada, no alto, onde o teste para */
-  .danger {
-    position: absolute;
-    inset: 0 0 auto;
-    height: calc(var(--h) * 100%);
-    border-bottom: 1px dashed var(--danger);
-    background: repeating-linear-gradient(-45deg, var(--danger-soft) 0 6px, transparent 6px 12px);
-  }
-
-  .danger span {
-    position: absolute;
-    right: 8px;
-    bottom: 6px;
-    font-size: var(--fs-xs);
-    color: var(--danger-text);
-    white-space: nowrap;
-  }
-
-  .line {
-    position: absolute;
-    right: 0;
-    left: 0;
-    top: calc(var(--y) * 100%);
-    border-top: 1px dashed var(--edge);
-  }
-
-  .line span {
-    position: absolute;
-    right: 0;
-    bottom: 4px;
-    font-size: var(--fs-xs);
-    color: var(--faint);
-  }
-
-  .defs {
-    position: absolute;
-  }
-
-  .curves {
+  .dial svg,
+  .lit,
+  .trace {
     position: absolute;
     inset: 0;
-  }
-
-  .curves svg {
-    display: block;
     width: 100%;
     height: 100%;
     overflow: visible;
   }
 
-  /* só a linha do PC escolhido aparece */
-  .rig[data-run="0"] .curves:not([data-curves="0"]),
-  .rig[data-run="1"] .curves:not([data-curves="1"]) {
-    visibility: hidden;
+  .lit svg,
+  .trace svg {
+    position: static;
   }
 
-  .area {
-    fill: url(#heat-area);
-  }
-
-  .cpu-line {
+  /* --- o mostrador: as marcas dos 10 minutos e a borda do corte --- */
+  .tick {
     fill: none;
-    stroke: url(#heat-line);
-    stroke-width: 3;
+    stroke: var(--dial-tick);
+    stroke-width: 0.7;
     stroke-linecap: round;
-    stroke-linejoin: round;
   }
 
-  .gpu-line {
+  .tick.minute {
+    stroke: var(--dial-major);
+    stroke-width: 0.9;
+  }
+
+  .lit .tick {
+    stroke: var(--dial-major);
+  }
+
+  .lit .tick.minute {
+    stroke: var(--ink);
+  }
+
+  .cut {
     fill: none;
-    stroke: var(--edge-3);
-    stroke-width: 1.5;
+    stroke: var(--danger);
+    stroke-width: 0.6;
+    stroke-dasharray: 1.2 1.8;
+  }
+
+  .cut-label {
+    font: 400 6px var(--font-text);
+    letter-spacing: 0.02em;
+    fill: var(--faint);
+  }
+
+  .cut-temp {
+    font-weight: 500;
+    fill: var(--danger-text);
+  }
+
+  /* --- a linha da temperatura --- */
+  /* pontas retas: o começo fica no risco do meio-dia, e o fim da volta não passa dele */
+  .line {
+    fill: none;
+    stroke: url(#stress-heat);
+    stroke-width: 2.2;
+    stroke-linecap: butt;
     stroke-linejoin: round;
   }
 
-  /* a ponta da linha: onde o teste está agora */
-  .tip {
-    position: absolute;
-    top: -6px;
-    left: -6px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--ink);
-    box-shadow: 0 0 0 4px var(--bg);
+  /* só a linha do PC da vez aparece */
+  .rig[data-run="0"] .trace[data-trace="1"],
+  .rig[data-run="1"] .trace[data-trace="0"] {
     visibility: hidden;
   }
 
-  .rig:global(.tracking) .tip {
-    visibility: visible;
+  /* a ponta: onde o teste está agora */
+  .dot {
+    fill: var(--ink);
+    stroke: var(--bg);
+    stroke-width: 1.8;
+    paint-order: stroke;
   }
 
-  .rig[data-state="stop"] .tip {
-    background: var(--danger);
+  .ping {
+    fill: none;
+    stroke: var(--danger);
+    stroke-width: 0.8;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
   }
 
-  .axis {
+  .rig[data-heat="hot"] .dot {
+    fill: var(--heat-1);
+  }
+
+  .rig[data-state="stop"] .dot {
+    fill: var(--danger);
+  }
+
+  /* --- a leitura no centro --- */
+  .center {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 2cqw;
+    pointer-events: none;
+  }
+
+  .what {
+    font: 500 var(--fs-sm) / 1 var(--font-display);
+    color: var(--muted);
+  }
+
+  .temp {
     display: flex;
-    justify-content: space-between;
-    margin-top: -8px;
-    font-size: var(--fs-xs);
+    align-items: baseline;
+    gap: 4px;
+    font: 600 clamp(var(--num-md), 13cqw, var(--num-xl)) / 1 var(--font-num);
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .temp small {
+    font: 400 var(--fs-base) / 1 var(--font-text);
+    letter-spacing: 0;
     color: var(--faint);
   }
 
-  /* --- o veredito, sem caixa: um ponto e a frase --- */
-  .message {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    margin: 0;
-    font: 500 var(--fs-md) / 1.35 var(--font-display);
-    color: var(--text);
+  .time {
+    font: 500 var(--fs-md) / 1 var(--font-num);
+    color: var(--muted);
   }
 
-  .message i {
-    flex: none;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--signal-hi);
+  .rig[data-heat="hot"] .temp > .num {
+    color: var(--heat-1);
   }
 
-  .message.ok i {
-    background: var(--success);
-  }
-
-  .message.stop {
+  .rig[data-state="stop"] .temp > .num,
+  .rig[data-state="stop"] .time {
     color: var(--danger-text);
   }
 
-  .message.stop i {
-    background: var(--danger);
-  }
-
-  /* --- qual PC está no exemplo: troca sozinho, mas também dá para escolher --- */
-  .pcs {
-    position: relative;
-    display: flex;
-    gap: 2px;
-    padding: 3px;
-    border-radius: var(--r-pill);
-    background: var(--panel-2);
-    box-shadow: inset 0 0 0 1px var(--edge);
-  }
-
-  .pcs button {
-    height: 32px;
-    padding: 0 14px;
-    border: 0;
-    border-radius: var(--r-pill);
-    background: transparent;
-    font: 500 var(--fs-sm) / 1 var(--font-display);
+  /* --- o resultado, embaixo: quem é o PC e como ele foi --- */
+  .verdict {
+    min-height: 2.8em;
+    margin: 0;
+    font: 400 var(--fs-md) / 1.4 var(--font-text);
     color: var(--muted);
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-      transform var(--dur-press) var(--ease-out),
-      color var(--dur-hover) ease;
+    text-align: center;
+    text-wrap: balance;
   }
 
-  .pcs button:active {
-    transform: scale(0.97);
-  }
-
-  /* sem JavaScript, o escolhido se destaca sozinho; com ele, quem destaca é a cópia acesa */
-  .pcs:not(:global(.lit-ready)) button[aria-pressed="true"] {
-    background: var(--panel-3);
+  .verdict b {
+    font-weight: 500;
     color: var(--ink);
   }
 
-  /*
-   * A cópia acesa: mesmo desenho dos botões, fundo contínuo e texto claro, visível só dentro do
-   * recorte. Quando a demonstração troca de PC, o recorte anda até o outro (ease-in-out), e
-   * texto e fundo trocam juntos.
-   */
-  .pcs-lit {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    gap: 2px;
-    padding: 3px;
-    border-radius: var(--r-pill);
-    background: var(--panel-3);
-    pointer-events: none;
-    visibility: hidden;
-    transition: clip-path var(--dur-move) var(--ease-in-out);
-  }
-
-  .pcs:global(.lit-ready) .pcs-lit {
-    visibility: visible;
-  }
-
-  .pcs-lit span {
-    display: flex;
-    align-items: center;
-    height: 32px;
-    padding: 0 14px;
-    font: 500 var(--fs-sm) / 1 var(--font-display);
-    color: var(--ink);
-    white-space: nowrap;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .pcs button:hover {
-      color: var(--ink);
-    }
+  .rig[data-state="stop"] .verdict span {
+    color: var(--danger-text);
   }
 
   @media (max-width: 560px) {
-    .clock small {
-      display: none;
+    .cut-label {
+      font-size: 6.6px;
     }
 
-    .read dd {
-      font-size: var(--num-sm);
+    .what,
+    .time {
+      font-size: var(--fs-xs);
     }
 
-    .plot {
-      aspect-ratio: 3 / 2;
-    }
-
-    .danger span {
-      right: 4px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .pcs-lit {
-      transition: none;
+    .temp small {
+      font-size: var(--fs-sm);
     }
   }
 </style>
