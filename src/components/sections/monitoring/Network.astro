@@ -1,23 +1,20 @@
 ---
 /**
- * Rede: uma simulação do teste do CoreBi, nas fases do app. Primeiro os pings saem do PC até o
- * roteador e até a internet e voltam, e o tempo de cada um aparece embaixo do ponto. Depois o
- * download corre da internet para o PC e o upload faz o caminho de volta, cada um com o seu
- * número. No fim, o veredito numa linha. A etiqueta "Simulação" deixa claro que é um exemplo.
+ * Rede: o teste do CoreBi numa versão calma, na ordem do app. O fio acende do PC até o roteador
+ * e o tempo de resposta aparece embaixo dele; depois, do roteador até a internet. Com o caminho
+ * medido, a velocidade sobe: primeiro o download, depois o upload. No fim, uma frase curta diz
+ * como foi. O HTML já traz esse fim (o estado sem JavaScript e com movimento reduzido).
  */
 import Section from "@/components/layout/Section.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
-import Icon from "@/components/ui/Icon.astro";
-import { networkPhases, networkTest } from "@/data/network";
+import { networkTest as t } from "@/data/network";
 import { tidy } from "@/lib/format";
 
-const t = networkTest;
-/** Uma frase só quebra entre as orações: "Conexão estável." e "Hoje a culpa…" nunca se partem. */
-const whole = (sentence: string) => sentence.replaceAll(" ", "\u00a0");
-const phases = Object.entries(networkPhases).map(([key, text]) => ({
-  key,
-  text: tidy(text).split(". ").map(whole).join(". "),
-}));
+/** Cada frase do veredito fica inteira: se a linha quebrar, quebra entre as duas. */
+const verdict = tidy(t.verdict)
+  .split(". ")
+  .map((sentence) => sentence.replaceAll(" ", " "))
+  .join(". ");
 ---
 
 <Section id="rede" label="rede-title">
@@ -33,33 +30,21 @@ const phases = Object.entries(networkPhases).map(([key, text]) => ({
     class="test"
     data-network
     role="img"
-    aria-label={`Simulação do teste de rede: ${t.router.ms} ms até o roteador, ${t.internet.ms} ms até a internet, download de ${t.download} Mbps e upload de ${t.upload} Mbps. Conexão estável.`}
+    aria-label={`Exemplo do teste de rede: ${t.ping.router} ms até o roteador, ${t.ping.internet} ms até a internet, download de ${t.speed.download} Mbps e upload de ${t.speed.upload} Mbps. ${t.verdict}`}
   >
-    <!-- a etiqueta de simulação e, embaixo, a fase do teste com o seu sinal -->
-    <p class="status" aria-hidden="true">
-      <span class="tag">Simulação</span>
-      <span class="phases">
-        {phases.map((p) => (
-          <span class="phase" data-phase={p.key}>
-            {p.key === "done" ? <Icon name="check" class="ok" /> : <i class="live" />}
-            {p.text}
-          </span>
-        ))}
-      </span>
-    </p>
-
-    <!-- o caminho: o PC, o roteador e a internet, ligados por um fio -->
+    <!-- o caminho: o PC, o roteador e a internet, ligados por um fio que acende trecho a trecho -->
     <div class="path" aria-hidden="true">
-      <span class="track" data-track>
-        <span class="flow" data-flow>
-          <span class="stream" data-stream="left"></span>
-        </span>
-        <i class="ping" data-ping="router"></i>
-        <i class="ping" data-ping="net"></i>
+      <span class="track"></span>
+      <span class="seg to-router">
+        <span class="fill" data-fill="router"></span>
+      </span>
+      <span class="seg to-net">
+        <span class="fill" data-fill="net"></span>
       </span>
 
-      <span class="node">
+      <span class="node" data-node="pc">
         <span class="dot">
+          <i class="halo"></i>
           <svg viewBox="0 0 24 24">
             <rect x="3.5" y="5" width="17" height="11" rx="1.5"></rect>
             <path d="M9.5 19.5h5M12 16v3.5"></path>
@@ -68,8 +53,10 @@ const phases = Object.entries(networkPhases).map(([key, text]) => ({
         <b>Seu PC</b>
       </span>
 
-      <span class="node">
+      <span class="node" data-node="router">
         <span class="dot">
+          <i class="halo"></i>
+          <i class="wave" data-wave></i>
           <svg viewBox="0 0 24 24">
             <rect x="4" y="12" width="16" height="6" rx="1.5"></rect>
             <path d="M7.5 12 6 6M16.5 12 18 6"></path>
@@ -77,15 +64,17 @@ const phases = Object.entries(networkPhases).map(([key, text]) => ({
         </span>
         <b>Roteador</b>
         <span class="ms">
-          <span class="num" data-ms="router">
-            {t.router.ms}
+          <span class="num" data-ms>
+            {t.ping.router}
           </span>
           <small>ms</small>
         </span>
       </span>
 
-      <span class="node">
+      <span class="node" data-node="net">
         <span class="dot">
+          <i class="halo"></i>
+          <i class="wave" data-wave></i>
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="7.5"></circle>
             <path d="M4.5 12h15M12 4.5c-3 3.5-3 11.5 0 15M12 4.5c3 3.5 3 11.5 0 15"></path>
@@ -93,8 +82,8 @@ const phases = Object.entries(networkPhases).map(([key, text]) => ({
         </span>
         <b>Internet</b>
         <span class="ms">
-          <span class="num" data-ms="net">
-            {t.internet.ms}
+          <span class="num" data-ms>
+            {t.ping.internet}
           </span>
           <small>ms</small>
         </span>
@@ -112,7 +101,7 @@ const phases = Object.entries(networkPhases).map(([key, text]) => ({
         </span>
         <span class="value">
           <b class="num" data-speed="down">
-            {t.download}
+            {t.speed.download}
           </b>
           <small>Mbps</small>
         </span>
@@ -126,12 +115,16 @@ const phases = Object.entries(networkPhases).map(([key, text]) => ({
         </span>
         <span class="value">
           <b class="num" data-speed="up">
-            {t.upload}
+            {t.speed.upload}
           </b>
           <small>Mbps</small>
         </span>
       </div>
     </div>
+
+    <p class="verdict" data-verdict aria-hidden="true">
+      {verdict}
+    </p>
   </div>
 </Section>
 
@@ -153,83 +146,12 @@ const phases = Object.entries(networkPhases).map(([key, text]) => ({
   .test {
     --node: 72px;
     --cell: 132px;
-    --period: 28px;
-    --tail: 24px;
+    /* o que já foi medido: o fio e o contorno dos pontos ficam um tom mais claros */
+    --lit: color-mix(in srgb, var(--ink) 50%, transparent);
     display: grid;
     justify-items: center;
     max-width: 880px;
-    margin: clamp(32px, 6svh, 72px) auto 0;
-  }
-
-  /* --- o estado: a etiqueta em cima e a fase embaixo, as duas no centro --- */
-  .status {
-    display: grid;
-    justify-items: center;
-    gap: 10px;
-    margin: 0;
-    font-size: var(--fs-sm);
-    line-height: 1.2;
-    text-align: center;
-    color: var(--text);
-  }
-
-  .tag {
-    padding: 3px 10px;
-    border-radius: var(--r-pill);
-    font-size: var(--fs-xs);
-    color: var(--muted);
-    box-shadow: inset 0 0 0 1px var(--edge-2);
-  }
-
-  /* as frases das fases ocupam a mesma célula: trocar de fase não mexe em nada ao redor */
-  .phases {
-    display: grid;
-  }
-
-  /* cada frase vem com o seu sinal e fica no centro, seja curta ou longa */
-  .phase {
-    display: flex;
-    grid-area: 1 / 1;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-    visibility: hidden;
-  }
-
-  /* medindo: um ponto que pulsa; no fim: o visto. Os dois ocupam a mesma largura */
-  .live {
-    flex: none;
-    width: 6px;
-    height: 6px;
-    margin-inline: 5px;
-    border-radius: 50%;
-    background: var(--net);
-  }
-
-  .test:is([data-state="latency"], [data-state="download"], [data-state="upload"]) .live {
-    animation: live 1.2s ease-in-out infinite;
-  }
-
-  .phase :global(.ok) {
-    width: 16px;
-    height: 16px;
-    color: var(--signal-hi);
-    stroke-width: 2;
-  }
-
-  @keyframes live {
-    50% {
-      opacity: 0.35;
-      transform: scale(0.7);
-    }
-  }
-
-  .test:not([data-state]) .phase[data-phase="done"],
-  .test[data-state="ready"] .phase[data-phase="ready"],
-  .test[data-state="latency"] .phase[data-phase="latency"],
-  .test[data-state="download"] .phase[data-phase="download"],
-  .test[data-state="upload"] .phase[data-phase="upload"] {
-    visibility: visible;
+    margin: clamp(36px, 7svh, 80px) auto 0;
   }
 
   /* --- o caminho: três pontos ligados por um fio --- */
@@ -238,7 +160,48 @@ const phases = Object.entries(networkPhases).map(([key, text]) => ({
     display: flex;
     justify-content: space-between;
     width: 100%;
-    margin-top: clamp(24px, 4svh, 40px);
+  }
+
+  /* o fio apagado vai do centro do PC ao centro da internet, por baixo dos pontos */
+  .track,
+  .seg {
+    position: absolute;
+    top: calc(var(--node) / 2 - 1px);
+    height: 2px;
+  }
+
+  .track {
+    right: calc(var(--cell) / 2);
+    left: calc(var(--cell) / 2);
+    background: var(--edge-2);
+  }
+
+  /* os dois trechos que acendem vão de borda a borda dos pontos: chegar é encostar no próximo */
+  .seg {
+    overflow: hidden;
+  }
+
+  .to-router {
+    right: calc(50% + var(--node) / 2);
+    left: calc(var(--cell) / 2 + var(--node) / 2);
+  }
+
+  .to-net {
+    right: calc(var(--cell) / 2 + var(--node) / 2);
+    left: calc(50% + var(--node) / 2);
+  }
+
+  /*
+   * A luz que corre no fio: uma faixa um pouco maior que o trecho, com a ponta da frente
+   * esmaecida. Ela entra pela esquerda (translateX) e, parada no fim, a ponta suave fica escondida
+   * além do trecho, embaixo do próximo ponto.
+   */
+  .fill {
+    --front: 64px;
+    display: block;
+    width: calc(100% + var(--front));
+    height: 100%;
+    background: linear-gradient(90deg, var(--lit) calc(100% - var(--front)), transparent);
   }
 
   .node {
@@ -250,6 +213,7 @@ const phases = Object.entries(networkPhases).map(([key, text]) => ({
   }
 
   .dot {
+    position: relative;
     display: grid;
     place-items: center;
     width: var(--node);
@@ -257,6 +221,24 @@ const phases = Object.entries(networkPhases).map(([key, text]) => ({
     border-radius: 50%;
     background: var(--bg);
     box-shadow: inset 0 0 0 1px var(--edge-2);
+  }
+
+  /* o contorno aceso de quem já respondeu, e a onda que sai dele quando a resposta chega */
+  .halo,
+  .wave {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--lit);
+    pointer-events: none;
+  }
+
+  .halo {
+    transition: opacity 400ms ease;
+  }
+
+  .wave {
+    opacity: 0;
   }
 
   .dot svg {
@@ -291,73 +273,6 @@ const phases = Object.entries(networkPhases).map(([key, text]) => ({
   .ms small {
     font-size: var(--fs-xs);
     color: var(--faint);
-  }
-
-  /* o fio vai do centro do primeiro ponto ao centro do último; os pontos o cobrem */
-  .track {
-    position: absolute;
-    top: calc(var(--node) / 2 - 1px);
-    right: calc(var(--cell) / 2);
-    left: calc(var(--cell) / 2);
-    height: 2px;
-    background: var(--edge-2);
-  }
-
-  /* os dados correndo pelo fio: uma fileira de pacotes que anda para um lado ou para o outro */
-  .flow {
-    position: absolute;
-    inset: -1px 0;
-    overflow: hidden;
-    opacity: 0;
-  }
-
-  /* cada pacote é um risco que acende na ponta da frente: parado, ele já diz para onde vai */
-  .stream {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: calc(var(--period) * -1);
-    right: calc(var(--period) * -1);
-    background: repeating-linear-gradient(
-        90deg,
-        transparent 0 8px,
-        transparent 8px,
-        var(--net) 22px,
-        transparent 22px var(--period)
-      )
-      0 50% / 100% 2px no-repeat;
-  }
-
-  .stream[data-stream="left"] {
-    background-image: repeating-linear-gradient(
-      270deg,
-      transparent 0 8px,
-      transparent 8px,
-      var(--net) 22px,
-      transparent 22px var(--period)
-    );
-  }
-
-  /* o ping: um ponto com rastro que vai até o destino e volta; a virada fica atrás do ponto */
-  .ping {
-    position: absolute;
-    top: -2.5px;
-    left: -3.5px;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--ink);
-  }
-
-  .ping::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    right: 50%;
-    width: var(--tail);
-    height: 2px;
-    margin-top: -1px;
-    background: linear-gradient(90deg, transparent, var(--ink));
   }
 
   /* --- a velocidade --- */
@@ -402,6 +317,7 @@ const phases = Object.entries(networkPhases).map(([key, text]) => ({
     letter-spacing: -0.02em;
     color: var(--ink);
     text-align: right;
+    transition: color 300ms ease;
   }
 
   .value small {
@@ -409,11 +325,32 @@ const phases = Object.entries(networkPhases).map(([key, text]) => ({
     color: var(--faint);
   }
 
-  /* o que ainda não foi medido fica apagado: o traço do ping e a velocidade ainda em zero */
+  /* --- o veredito: uma frase, no fim --- */
+  .verdict {
+    margin: clamp(24px, 4.5svh, 48px) 0 0;
+    font: 400 var(--fs-base) / 1.5 var(--font-text);
+    color: var(--muted);
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /*
+   * O começo do teste (o script põe `data-state` enquanto a cena roda): o fio apagado, os
+   * pontos sem resposta, o ping num traço e a velocidade em zero, tudo um tom abaixo. Sem o
+   * atributo vale o fim, que é o que o HTML traz.
+   */
+  .test[data-state] .fill {
+    transform: translateX(-100%);
+  }
+
+  .test[data-state] .node:not([data-lit]) .halo,
+  .test[data-state] .verdict {
+    opacity: 0;
+  }
+
   .ms .num[data-empty],
-  .test[data-state="ready"] .value .num,
-  .test[data-state="latency"] .value .num,
-  .test[data-state="download"] .up .num {
+  .test:is([data-state="start"], [data-state="ping"]) .value b,
+  .test[data-state="down"] .up b {
     color: var(--faint);
   }
 
@@ -421,7 +358,6 @@ const phases = Object.entries(networkPhases).map(([key, text]) => ({
     .test {
       --node: 56px;
       --cell: 88px;
-      --tail: 16px;
     }
 
     .value b {

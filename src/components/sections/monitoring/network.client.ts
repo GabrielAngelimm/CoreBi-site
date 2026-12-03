@@ -1,148 +1,125 @@
 /**
- * Rede: a simulação do teste, nas fases do app. Os pings vão e voltam ao mesmo tempo, um até o
- * roteador e outro até a internet, e cada volta traz uma amostra até o tempo assentar. Depois a
- * fileira de pacotes corre da internet para o PC (download) e do PC para a internet (upload),
- * mais rápida quanto maior a velocidade, enquanto o número sobe e se acomoda. No fim, o veredito.
+ * Rede: o teste de exemplo, calmo e na ordem do app. O PC acende, o fio corre até o roteador e
+ * o roteador responde: o contorno acende, uma onda leve sai dele e o tempo aparece. Depois o
+ * mesmo até a internet, um pouco mais devagar, porque fica mais longe. Com o caminho medido, o
+ * download sobe até o valor e assenta; depois o upload. No fim, a frase do veredito.
  */
-import { networkTest as t, type NetworkPhase } from "@/data/network";
+import { networkTest as t } from "@/data/network";
 import { required, reserveWidth, scene, tween, wait } from "@/scripts/motion";
 
 const test = required(document, "[data-network]");
-const track = required(test, "[data-track]");
-const flow = required(test, "[data-flow]");
-const stream = required(test, "[data-stream]");
-const pings = {
-  router: required(test, "[data-ping='router']"),
-  net: required(test, "[data-ping='net']"),
+const pc = required(test, "[data-node='pc']");
+const router = required(test, "[data-node='router']");
+const net = required(test, "[data-node='net']");
+const fill = {
+  router: required(test, "[data-fill='router']"),
+  net: required(test, "[data-fill='net']"),
 };
 const ms = {
-  router: required(test, "[data-ms='router']"),
-  net: required(test, "[data-ms='net']"),
+  router: required(router, "[data-ms]"),
+  net: required(net, "[data-ms]"),
 };
 const speed = {
   down: required(test, "[data-speed='down']"),
   up: required(test, "[data-speed='up']"),
 };
-const phases = [...test.querySelectorAll<HTMLElement>("[data-phase]")];
+const verdict = required(test, "[data-verdict]");
 
-/** Ida e volta sem demorar nas pontas: a parte lenta fica escondida atrás dos pontos. */
-const PING = "cubic-bezier(0.45, 0, 0.55, 1)";
+/** O sinal no fio: sai sem tranco e chega devagar (easeInOutQuad). */
+const TRAVEL = "cubic-bezier(0.45, 0, 0.55, 1)";
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
-/** O ping ainda não medido: um traço curto, mais estreito que um algarismo, para o "ms" não andar. */
-const DASH = "\u2013";
+/** A velocidade sobe depressa e assenta num rabo longo, como a medição se acomodando. */
+const settle = (x: number) => 1 - Math.pow(1 - x, 4);
+/** O ping ainda não medido: um traço curto, mais estreito que um algarismo. */
+const DASH = "–";
 
-/** Escreve um tempo de ping; o traço fica apagado até a primeira volta chegar. */
+/** Quanto tempo cada passo leva, em ms. O teste inteiro fica perto de 7 s. */
+const TIME = {
+  start: 300,
+  leave: 200,
+  toRouter: 900,
+  afterRouter: 300,
+  toNet: 1100,
+  afterNet: 450,
+  download: 1400,
+  between: 200,
+  upload: 1200,
+  beforeVerdict: 300,
+  verdict: 550,
+};
+
+reserveWidth(ms.router, String(t.ping.router));
+reserveWidth(ms.net, String(t.ping.internet));
+reserveWidth(speed.down, String(t.speed.download));
+reserveWidth(speed.up, String(t.speed.upload));
+
+let run = 0;
+let moving: Animation[] = [];
+
+/** Escreve um tempo de ping; o traço fica apagado até a resposta chegar. */
 function show(el: HTMLElement, text: string): void {
   el.textContent = text;
   el.toggleAttribute("data-empty", text === DASH);
 }
 
-reserveWidth(ms.router, String(t.router.ms));
-reserveWidth(ms.net, String(t.internet.ms));
-reserveWidth(speed.down, String(t.download));
-reserveWidth(speed.up, String(t.upload));
-
-let run = 0;
-let moving: Animation[] = [];
-
-const period = () => parseFloat(getComputedStyle(test).getPropertyValue("--period")) || 28;
-const phaseEl = (key: NetworkPhase) => phases.find((p) => p.dataset["phase"] === key);
-
-/** Troca a frase da linha de estado: a nova entra subindo um pouco, sem empurrar nada. */
-function phase(key: NetworkPhase): void {
-  if (key === "done") delete test.dataset["state"];
-  else test.dataset["state"] = key;
-  phaseEl(key)?.animate(
-    [
-      { opacity: 0, transform: "translateY(4px)", filter: "blur(2px)" },
-      { opacity: 1, transform: "none", filter: "blur(0)" },
-    ],
-    { duration: 280, easing: EASE_OUT },
-  );
-}
-
-/** Um ping de ida e volta por amostra; cada volta atualiza o tempo embaixo do destino. */
-async function bounce(
-  dot: HTMLElement,
-  out: HTMLElement,
-  distance: number,
-  leg: number,
-  samples: readonly number[],
-  id: number,
-): Promise<void> {
-  for (const sample of samples) {
-    if (id !== run) return;
-    // na volta o rastro vira junto, atrás do ponto de destino, onde ninguém vê
-    const trip = dot.animate(
+/** Acende um ponto; quem respondeu solta uma onda leve, que some enquanto cresce. */
+function light(node: HTMLElement): void {
+  node.dataset["lit"] = "";
+  const wave = node.querySelector<HTMLElement>("[data-wave]");
+  if (!wave) return;
+  moving.push(
+    wave.animate(
       [
-        { transform: "translateX(0) scaleX(1)", easing: PING },
-        { transform: `translateX(${distance}px) scaleX(1)`, offset: 0.5 },
-        { transform: `translateX(${distance}px) scaleX(-1)`, offset: 0.5, easing: PING },
-        { transform: "translateX(0) scaleX(-1)" },
+        { opacity: 0.5, transform: "scale(1)" },
+        { opacity: 0, transform: "scale(1.45)" },
       ],
-      { duration: leg * 2 },
-    );
-    moving.push(trip);
-    await trip.finished.catch(() => undefined);
-    if (id !== run) return;
-    show(out, String(sample));
-  }
+      { duration: 900, easing: EASE_OUT },
+    ),
+  );
 }
 
-/**
- * Uma fase de velocidade: os pacotes aparecem e correm na direção certa, mais rápidos quanto
- * maior o número, que sobe depressa (como a conexão pegando embalo) e se acomoda no valor final.
- */
-async function transfer(
-  out: HTMLElement,
-  target: number,
-  toPc: boolean,
-  top: number,
-  id: number,
-): Promise<void> {
-  const step = period();
-  stream.dataset["stream"] = toPc ? "left" : "right";
-  const loop = stream.animate(
-    [{ transform: "translateX(0)" }, { transform: `translateX(${toPc ? -step : step}px)` }],
-    { duration: 110, iterations: Infinity },
-  );
-  loop.playbackRate = 0.15;
-  moving.push(loop);
-  moving.push(flow.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: "forwards" }));
-
-  await tween(
-    2200,
-    (p) => {
-      if (id !== run) return;
-      const rise = 1 - Math.pow(1 - Math.min(1, p / 0.8), 3);
-      // perto do fim o valor ainda oscila um pouco, como a medição de verdade, e então assenta
-      const wobble = p < 1 ? Math.sin(p * 47) * 0.014 * Math.min(1, (1 - p) * 5) * rise : 0;
-      const value = target * (rise + wobble);
-      out.textContent = String(Math.round(value));
-      loop.playbackRate = 0.15 + (top - 0.15) * (value / target);
-    },
-    (x) => x,
-  );
-  if (id !== run) return;
-  out.textContent = String(target);
-  await wait(250);
-  if (id !== run) return;
-  const fade = flow.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: 320,
-    easing: "ease",
+/** O fio acende de um ponto até o outro: a luz entra pela esquerda e para ao encostar no próximo. */
+async function travel(el: HTMLElement, duration: number): Promise<void> {
+  const go = el.animate([{ transform: "translateX(-100%)" }, { transform: "translateX(0)" }], {
+    duration,
+    easing: TRAVEL,
     fill: "forwards",
   });
-  moving.push(fade);
-  await fade.finished.catch(() => undefined);
-  loop.cancel();
+  moving.push(go);
+  await go.finished.catch(() => undefined);
+}
+
+/** A resposta chega: o traço vira o tempo medido, que sobe um pouco ao aparecer. */
+function answer(el: HTMLElement, value: number): void {
+  show(el, String(value));
+  moving.push(
+    el.animate(
+      [
+        { opacity: 0, transform: "translateY(4px)", filter: "blur(2px)" },
+        { opacity: 1, transform: "none", filter: "blur(0)" },
+      ],
+      { duration: 400, easing: EASE_OUT },
+    ),
+  );
+}
+
+/** Uma velocidade sobe do zero e assenta no valor medido. */
+function measure(el: HTMLElement, target: number, duration: number, id: number): Promise<void> {
+  return tween(
+    duration,
+    (p) => {
+      if (id === run) el.textContent = String(Math.round(target * p));
+    },
+    settle,
+  );
 }
 
 function reset(): void {
   run++;
   for (const a of moving) a.cancel();
   moving = [];
-  test.dataset["state"] = "ready";
-  // o ping ainda não medido é um traço; a velocidade começa do zero, como num teste de verdade
+  test.dataset["state"] = "start";
+  for (const node of [pc, router, net]) delete node.dataset["lit"];
   show(ms.router, DASH);
   show(ms.net, DASH);
   speed.down.textContent = "0";
@@ -152,38 +129,56 @@ function reset(): void {
 async function play(): Promise<void> {
   reset();
   const id = run;
-  await wait(500);
-  if (id !== run) return;
+  const alive = () => id === run;
+  await wait(TIME.start);
+  if (!alive()) return;
 
-  // 1. o ping: um até o roteador, outro até a internet, ao mesmo tempo
-  phase("latency");
-  const width = track.getBoundingClientRect().width;
-  await Promise.all([
-    bounce(pings.router, ms.router, width / 2, 300, t.router.samples, id),
-    bounce(pings.net, ms.net, width, 400, t.internet.samples, id),
-  ]);
-  if (id !== run) return;
-  show(ms.router, String(t.router.ms));
-  show(ms.net, String(t.internet.ms));
-  await wait(350);
-  if (id !== run) return;
+  // 1. o PC acende e o sinal vai até o roteador, que responde
+  test.dataset["state"] = "ping";
+  light(pc);
+  await wait(TIME.leave);
+  if (!alive()) return;
+  await travel(fill.router, TIME.toRouter);
+  if (!alive()) return;
+  light(router);
+  answer(ms.router, t.ping.router);
+  await wait(TIME.afterRouter);
+  if (!alive()) return;
 
-  // 2. o download: da internet para o PC
-  phase("download");
-  await transfer(speed.down, t.download, true, 1, id);
-  if (id !== run) return;
-  await wait(200);
-  if (id !== run) return;
+  // 2. do roteador até a internet, um pouco mais devagar: ela fica mais longe
+  await travel(fill.net, TIME.toNet);
+  if (!alive()) return;
+  light(net);
+  answer(ms.net, t.ping.internet);
+  await wait(TIME.afterNet);
+  if (!alive()) return;
 
-  // 3. o upload: do PC para a internet, mais devagar, como a velocidade
-  phase("upload");
-  await transfer(speed.up, t.upload, false, t.upload / t.download, id);
-  if (id !== run) return;
-  await wait(250);
-  if (id !== run) return;
+  // 3. a velocidade: o download, depois o upload
+  test.dataset["state"] = "down";
+  await measure(speed.down, t.speed.download, TIME.download, id);
+  if (!alive()) return;
+  await wait(TIME.between);
+  if (!alive()) return;
+  test.dataset["state"] = "up";
+  await measure(speed.up, t.speed.upload, TIME.upload, id);
+  if (!alive()) return;
+  await wait(TIME.beforeVerdict);
+  if (!alive()) return;
 
-  // o veredito: o estado final é o do HTML
-  phase("done");
+  // 4. o veredito; depois, o estado final é o do HTML
+  const done = verdict.animate(
+    [
+      { opacity: 0, transform: "translateY(6px)", filter: "blur(2px)" },
+      { opacity: 1, transform: "none", filter: "blur(0)" },
+    ],
+    { duration: TIME.verdict, easing: EASE_OUT, fill: "forwards" },
+  );
+  moving.push(done);
+  await done.finished.catch(() => undefined);
+  if (!alive()) return;
+  delete test.dataset["state"];
+  for (const a of moving) a.cancel();
+  moving = [];
 }
 
 scene(test, { reset, play: () => void play() });
