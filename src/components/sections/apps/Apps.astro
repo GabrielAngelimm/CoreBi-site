@@ -1,26 +1,22 @@
 ---
 /**
- * Instalar apps: a área de trabalho de um PC recém-formatado. A janela do CoreBi instala a fila
- * um app de cada vez, como o app faz pelo winget: o próximo sai da fila e sobe para o lugar do
- * app da vez, a barra enche e o ícone cai num arco até a barra de tarefas, que abre espaço para
- * ele. No fim, a janela se minimiza no ícone do CoreBi e a área de trabalho diz quantos apps
- * chegaram. O fundo é uma imagem gerada para o site (src/assets/gerado/papel-de-parede.*), ou um
- * fundo desenhado em CSS quando ela não existe. Sem JavaScript, fica o fim: a barra cheia.
+ * Instalar apps: o pacote de dez apps marcados, ainda cinza, e o botão do CoreBi embaixo. Um
+ * clique e o botão vira a barra da fila, como no app: um app por vez ganha cor num giro de
+ * relógio, recebe o visto e a barra anda um décimo, com o nome do app da vez passando nela e a
+ * conta "N de 10" ao lado. No fim, a barra diz quantos chegaram. Sem JavaScript, ou com
+ * movimento reduzido, fica o fim: tudo colorido e a barra cheia.
  */
 import { Image } from "astro:assets";
-import type { ImageMetadata } from "astro";
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
+import Icon from "@/components/ui/Icon.astro";
 import Logo from "@/components/ui/Logo.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import { queue } from "@/data/apps";
+import { tidy } from "@/lib/format";
 
-const found = import.meta.glob<{ default: ImageMetadata }>(
-  "/src/assets/gerado/papel-de-parede.{jpg,jpeg,png,webp}",
-  { eager: true },
-);
-const wallpaper = Object.values(found)[0]?.default;
 const total = queue.length;
+const names = queue.map((a) => a.name);
 ---
 
 <Section id="apps" label="apps-title">
@@ -28,114 +24,83 @@ const total = queue.length;
     <Fragment slot="text">
       <SectionHead
         id="apps-title"
+        class="apps-head"
         layout="stack"
         title="Formatou?"
-        soft="Instale tudo de uma vez."
+        soft="Seus apps voltam de uma vez."
       />
       <p class="lead">
-        Marque os apps, clique em Instalar e vá pegar um café. O CoreBi baixa cada um da fonte
-        oficial, pelo winget, e instala um depois do outro, sem você clicar em Avançar. São
-        73&nbsp;apps prontos, de navegador a jogos.
+        {tidy(
+          "Escolha entre 73 apps, ou pegue um kit pronto, e clique em Instalar. O CoreBi baixa cada um do site oficial, pelo winget, e instala um por vez, sem nenhum Avançar. Dá tempo de pegar um café.",
+        )}
       </p>
     </Fragment>
 
     <div
-      class="desktop"
+      class="pack"
       data-apps
-      data-names={JSON.stringify(queue.map((a) => a.name))}
+      data-names={JSON.stringify(names)}
       role="img"
-      aria-label={`Exemplo: ${queue.map((a) => a.name).join(", ")} instalados em fila pelo CoreBi`}
+      aria-label={`Exemplo: ${names.join(", ")}, instalados um por vez pelo CoreBi`}
     >
-      {wallpaper ? (
-        <Image
-          src={wallpaper}
-          alt=""
-          class="wall"
-          widths={[640, 960, 1280]}
-          sizes="(max-width: 960px) 92vw, 720px"
-          loading="lazy"
-        />
-      ) : (
-        <span class="wall drawn" aria-hidden="true" />
-      )}
-
-      <!-- o que fica na área de trabalho quando a fila termina -->
-      <div class="note" aria-hidden="true">
-        <b class="num" data-note>
-          {total}
-        </b>
-        <span data-note>
-          apps instalados,
-          <br />
-          nenhum Avançar clicado
-        </span>
-      </div>
-
-      <!-- a janela do CoreBi: o app da vez em cima, a fila embaixo -->
-      <div class="window" aria-hidden="true" data-window>
-        <div class="bar">
-          <Logo class="bar-logo" />
-          <span>Instalar apps</span>
-          <span class="count num">
-            <b data-count>{total}</b>&nbsp;de&nbsp;{total}
-          </span>
-        </div>
-        <div class="now">
-          <span class="slot">
-            {queue.map((app, i) => (
+      <!-- o pacote: cada app no seu lugar, na ordem em que vai instalar -->
+      <ol class="grid" aria-hidden="true">
+        {queue.map((app, i) => (
+          <li class="tile" data-tile={i}>
+            <span class="plate">
               <Image
                 src={app.icon}
                 alt=""
-                width={48}
-                height={48}
-                class="cur"
-                data-cur={i}
+                width={64}
+                height={64}
+                class="icon gray"
                 loading="lazy"
               />
-            ))}
-          </span>
-          <span class="what">
-            <b data-name>Instalando {queue[0]?.name}</b>
-            <span class="from">winget · fonte oficial</span>
-            <span class="track">
-              <i data-progress></i>
+              <Image
+                src={app.icon}
+                alt=""
+                width={64}
+                height={64}
+                class="icon color"
+                data-color
+                loading="lazy"
+              />
+              <span class="ring"></span>
+              <span class="badge">
+                <Icon name="check" />
+              </span>
             </span>
-          </span>
-        </div>
-        <div class="queue">
-          <span class="label">Na fila</span>
-          <span class="lane">
-            <span class="line" data-line>
-              {queue.map((app, i) => (
-                <Image
-                  src={app.icon}
-                  alt=""
-                  width={24}
-                  height={24}
-                  class="q"
-                  data-q={i}
-                  loading="lazy"
-                />
-              ))}
-            </span>
-          </span>
-        </div>
-      </div>
+            <span class="name">{app.name}</span>
+          </li>
+        ))}
+      </ol>
 
-      <!-- a barra de tarefas: o CoreBi fixado e, ao lado, os apps que forem chegando -->
-      <div class="taskbar" aria-hidden="true">
-        <div class="icons" data-icons>
-          <span class="pin home">
-            <Logo class="pin-logo" />
-            <i class="running"></i>
+      <!-- a barra da fila; antes do clique, o botão Instalar por cima dela -->
+      <div class="bar" aria-hidden="true">
+        <span class="fill" data-fill></span>
+        <span class="line">
+          <Logo class="bar-logo" />
+          <span class="ticker" data-what>
+            <span>{total} apps instalados</span>
           </span>
-          {queue.map((app, i) => (
-            <span class="pin app" data-pin={i}>
-              <Image src={app.icon} alt="" width={32} height={32} loading="lazy" />
+          <span class="end">
+            <span class="count num">
+              <span class="ticker n" data-n>
+                <span>{total}</span>
+              </span>
+              &nbsp;de&nbsp;{total}
             </span>
-          ))}
-        </div>
-        <span class="clock num">22:40</span>
+            <span class="finish" data-finish>
+              <Icon name="check" />
+            </span>
+          </span>
+        </span>
+        <span class="cta" data-cta>
+          <span class="cta-label">
+            <Icon name="download" />
+            Instalar {total} apps
+          </span>
+        </span>
       </div>
     </div>
   </Split>
@@ -146,391 +111,355 @@ const total = queue.length;
 </script>
 
 <style>
-  .desktop {
-    --step: 6.4cqw;
-    --pin: 5cqw;
-    position: relative;
-    width: min(100%, 60svh * 16 / 10);
-    aspect-ratio: 16 / 10;
+  /* a pergunta numa linha e a resposta embaixo, sem palavra solta no fim da primeira */
+  :global(.apps-head .soft) {
+    display: block;
+  }
+
+  .lead {
+    text-wrap: pretty;
+  }
+
+  .pack {
+    --plate: 76px;
+    --icon: 40px;
+    --bar-h: 56px;
+    display: grid;
+    gap: 40px;
+    width: min(100%, 560px);
     margin-inline: auto;
-    overflow: hidden;
-    border-radius: var(--r-lg);
-    background: var(--stage);
-    box-shadow:
-      0 0 0 1px var(--edge-2),
-      var(--shadow-md);
-    container-type: inline-size;
   }
 
-  .wall {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 60% 40%;
-  }
-
-  /* sem a imagem: dobras largas de azul-petróleo sobre o grafite, como um papel de parede */
-  .wall.drawn {
-    background:
-      radial-gradient(60% 80% at 78% 18%, rgb(23 58 76 / 85%), transparent 70%),
-      radial-gradient(50% 60% at 18% 70%, rgb(17 44 58 / 80%), transparent 72%),
-      radial-gradient(30% 40% at 60% 60%, rgb(39 201 188 / 10%), transparent 70%), var(--stage);
-  }
-
-  /* o pé da tela escurece um pouco, para a barra de tarefas assentar sobre a imagem */
-  .desktop::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(to top, color-mix(in srgb, var(--stage) 55%, transparent), transparent 38%),
-      linear-gradient(to right, color-mix(in srgb, var(--stage) 40%, transparent), transparent 46%);
-    pointer-events: none;
-  }
-
-  /* --- o recado da área de trabalho, quando a fila acaba --- */
-  .note {
-    position: absolute;
-    top: 7cqw;
-    left: 6.5cqw;
-    z-index: 1;
+  /* --- o pacote --- */
+  .grid {
     display: grid;
-    gap: 1.2cqw;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 28px 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .note b {
-    font: 600 max(var(--num-sm), 8cqw) / 0.9 var(--font-num);
-    letter-spacing: -0.02em;
-    color: var(--ink);
-  }
-
-  .note span {
-    font: 500 max(var(--fs-xs), 1.9cqw) / 1.35 var(--font-display);
-    color: var(--text);
-  }
-
-  /* --- a janela do CoreBi, de vidro sobre o papel de parede --- */
-  .window {
-    position: absolute;
-    top: 12%;
-    left: 50%;
-    z-index: 2;
-    width: 58%;
-    overflow: hidden;
-    border-radius: var(--r-md);
-    background: color-mix(in srgb, var(--panel) 84%, transparent);
-    box-shadow:
-      inset 0 0 0 1px var(--edge-2),
-      var(--highlight),
-      var(--shadow-md);
-    backdrop-filter: blur(20px) saturate(1.2);
-    translate: -50% 0;
-    transform-origin: 0 0;
-  }
-
-  .bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 34px;
-    padding-inline: 12px;
-    border-bottom: 1px solid var(--edge);
-    font: 500 var(--fs-xs) / 1 var(--font-display);
-    color: var(--text);
-  }
-
-  .bar :global(.bar-logo) {
-    width: 14px;
-    height: 14px;
-  }
-
-  .count {
-    margin-left: auto;
-    color: var(--faint);
-  }
-
-  .count b {
-    display: inline-block;
-    min-width: 2ch;
-    font-weight: 600;
-    color: var(--ink);
-    text-align: right;
-  }
-
-  .now {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 20px 20px 16px;
-  }
-
-  .slot {
-    position: relative;
+  .tile {
     display: grid;
-    flex: none;
-    place-items: center;
-    width: 56px;
-    height: 56px;
-    border-radius: 16px;
-    background: var(--fill);
-    box-shadow: inset 0 0 0 1px var(--edge);
-  }
-
-  .cur {
-    grid-area: 1 / 1;
-    width: 40px;
-    height: 40px;
-    visibility: hidden;
-    transform-origin: 0 0;
-  }
-
-  .cur.show {
-    visibility: visible;
-  }
-
-  .what {
-    display: grid;
-    flex: 1;
-    gap: 6px;
+    align-content: start;
+    justify-items: center;
+    gap: 12px;
     min-width: 0;
   }
 
-  .what b {
+  .plate {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--plate);
+    height: var(--plate);
+    border-radius: var(--r-lg);
+    background: var(--fill);
+    box-shadow:
+      inset 0 0 0 1px var(--edge),
+      var(--highlight);
+    transition: transform 420ms var(--ease-out);
+  }
+
+  .plate :global(.icon) {
+    grid-area: 1 / 1;
+    width: var(--icon);
+    height: var(--icon);
+  }
+
+  /* o app que ainda não chegou: o mesmo ícone, sem cor e apagado */
+  .plate :global(.gray) {
+    opacity: 0.38;
+    filter: grayscale(1);
+  }
+
+  /* o app da vez: um aro fora da placa, e a placa sobe um pouco */
+  .ring {
+    position: absolute;
+    inset: -5px;
+    border-radius: calc(var(--r-lg) + 5px);
+    box-shadow: 0 0 0 1.5px var(--signal);
+    opacity: 0;
+    transition: opacity 240ms var(--ease-out);
+    pointer-events: none;
+  }
+
+  .tile.on .ring {
+    opacity: 1;
+  }
+
+  .tile.on .plate {
+    transform: translateY(-4px);
+  }
+
+  /* o visto de instalado, recortado no fundo da página para descolar da placa */
+  .badge {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--signal);
+    box-shadow: 0 0 0 2.5px var(--bg);
+    color: var(--on-signal);
+    transition:
+      opacity 200ms var(--ease-out),
+      transform 320ms var(--ease-out);
+  }
+
+  .badge :global(.icon) {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.6;
+  }
+
+  .name {
+    max-width: 100%;
     overflow: hidden;
-    font: 500 var(--fs-sm) / 1.2 var(--font-display);
-    color: var(--ink);
+    font-size: var(--fs-xs);
+    line-height: 1.2;
+    color: var(--muted);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .from {
-    font-size: var(--fs-xs);
-    color: var(--faint);
+  /* começo e meio da fila: os que não chegaram ficam sem cor e sem visto */
+  .pack[data-state] .tile:not(.ok) .color {
+    clip-path: polygon(50% 50%, 50% 50%, 50% 50%);
   }
 
-  .track {
-    height: 4px;
-    margin-top: 4px;
-    overflow: hidden;
+  .pack[data-state] .tile:not(.ok) .badge {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  .pack[data-state="start"] .plate,
+  .pack[data-state="start"] .ring,
+  .pack[data-state="start"] .badge {
+    transition: none;
+  }
+
+  /* --- a barra da fila --- */
+  .bar {
+    position: relative;
+    height: var(--bar-h);
     border-radius: var(--r-pill);
     background: var(--fill-2);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
 
-  .track i {
-    display: block;
-    height: 100%;
+  .fill {
+    position: absolute;
+    inset: 0;
     border-radius: inherit;
-    background: var(--signal);
-    transform: scaleX(var(--p, 0));
-    transform-origin: left;
+    background: color-mix(in oklab, var(--signal) 26%, var(--bg));
+    clip-path: inset(0 0 0 0 round var(--r-pill));
   }
 
-  /* a fila: os próximos em linha; a cada app, a linha anda um passo para a esquerda */
-  .queue {
+  /* o que a barra diz; aparece quando o botão já saiu, para os dois textos não se cruzarem */
+  .line {
+    position: relative;
     display: flex;
-    align-items: center;
     gap: 12px;
-    padding: 12px 20px 16px;
-    border-top: 1px solid var(--edge);
+    align-items: center;
+    height: 100%;
+    padding: 0 22px;
+    transition: opacity 360ms var(--ease-out) 180ms;
   }
 
-  .label {
+  .line :global(.bar-logo) {
     flex: none;
-    font-size: var(--fs-xs);
-    color: var(--faint);
+    width: 18px;
+    height: 18px;
   }
 
-  .lane {
+  /* um texto que troca: os dois ocupam o mesmo lugar, o velho saindo e o novo chegando */
+  .ticker {
+    display: inline-grid;
+  }
+
+  .ticker > :global(span) {
+    grid-area: 1 / 1;
+    white-space: nowrap;
+  }
+
+  [data-what] {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
+    font: 500 var(--fs-base) / 1.5 var(--font-display);
+    color: var(--ink);
   }
 
-  .line {
-    --qstep: 34px;
-    display: flex;
-    gap: 10px;
-    transform: translateX(calc(var(--done, 0) * var(--qstep) * -1));
-    transition: transform 480ms var(--ease-in-out);
-  }
-
-  .q {
-    flex: none;
-    width: 24px;
-    height: 24px;
-  }
-
-  .q.gone {
-    visibility: hidden;
-  }
-
-  /* --- a barra de tarefas, de vidro, no pé da tela --- */
-  .taskbar {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 1;
-    height: calc(var(--pin) + 2.6cqw);
-    background: color-mix(in srgb, var(--stage) 68%, transparent);
-    box-shadow: inset 0 1px 0 var(--edge-2);
-    backdrop-filter: blur(16px) saturate(1.2);
-  }
-
-  /* os ícones ficam sempre no meio: os que ainda não chegaram empurram a linha meio passo cada */
-  .icons {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: calc(var(--step) - var(--pin));
-    translate: calc(var(--hidden, 0) * var(--step) / 2) 0;
-    transition: translate 520ms var(--ease-in-out);
-  }
-
-  .pin {
-    position: relative;
+  .end {
     display: grid;
     flex: none;
+    place-items: center end;
+  }
+
+  .count,
+  .finish {
+    grid-area: 1 / 1;
+  }
+
+  .count {
+    display: flex;
+    align-items: baseline;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--muted);
+    white-space: nowrap;
+    visibility: hidden;
+  }
+
+  .n {
+    min-width: 2ch;
+    justify-items: end;
+    color: var(--ink);
+  }
+
+  .finish {
+    display: grid;
     place-items: center;
-    width: var(--pin);
-    height: var(--pin);
-    border-radius: 1.1cqw;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--signal);
+    color: var(--on-signal);
   }
 
-  .pin :global(img),
-  .pin :global(.pin-logo) {
-    width: 64%;
-    height: 64%;
+  .finish :global(.icon) {
+    width: 16px;
+    height: 16px;
+    stroke-width: 2.6;
   }
 
-  .home {
-    background: var(--fill-2);
+  .pack[data-state] .count {
+    visibility: visible;
   }
 
-  /* o tracinho de app aberto, como no Windows 11 */
-  .running {
-    position: absolute;
-    bottom: 0.25cqw;
-    left: 50%;
-    width: 1.2cqw;
-    height: 0.36cqw;
-    border-radius: var(--r-pill);
-    background: var(--signal-hi);
-    translate: -50% 0;
+  .pack[data-state] .finish {
+    opacity: 0;
+    transform: scale(0.6);
   }
 
-  .clock {
-    position: absolute;
-    top: 50%;
-    right: 2.2cqw;
-    font-size: max(var(--fs-2xs), 1.3cqw);
-    color: var(--text);
-    translate: 0 -50%;
-  }
-
-  /* o brilho de quando um ícone pousa */
-  .pin::before {
-    content: "";
+  /* o botão Instalar, por cima da barra até o clique: o rótulo sai primeiro, depois o fundo */
+  .cta {
     position: absolute;
     inset: 0;
+    display: grid;
+    place-items: center;
     border-radius: inherit;
-    background: var(--fill-3);
+    background: var(--signal);
+    color: var(--on-signal);
+    visibility: hidden;
     opacity: 0;
+    transition:
+      opacity 340ms var(--ease-out) 70ms,
+      visibility 0s linear 410ms;
   }
 
-  .pin.land::before {
-    animation: land 640ms var(--ease-out);
+  .cta-label {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font: 500 var(--fs-base) / 1 var(--font-display);
+    opacity: 0;
+    filter: blur(2px);
+    transition:
+      opacity 160ms var(--ease-out),
+      filter 160ms var(--ease-out);
   }
 
-  @keyframes land {
-    from {
-      opacity: 1;
-    }
+  .cta-label :global(.icon) {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2.2;
   }
 
-  /* o ícone que cai da janela até a barra, por cima de tudo */
-  .desktop :global(.flyer) {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 3;
-    pointer-events: none;
+  .pack[data-state="start"] .cta {
+    visibility: visible;
+    opacity: 1;
+    transition: none;
   }
 
-  .desktop :global(.flyer img) {
-    display: block;
+  .pack[data-state="start"] .cta-label {
+    opacity: 1;
+    filter: none;
+    transition: none;
   }
 
-  /* --- o começo da cena, montado fora da tela --- */
-  .desktop:not([data-state]) .window {
-    visibility: hidden;
-  }
-
-  .desktop[data-state] .app:not(.in) :global(img) {
-    visibility: hidden;
-  }
-
-  .desktop[data-state] .note:not(.on) > * {
-    clip-path: inset(100% 0 0 0);
+  .pack[data-state="start"] .line {
+    opacity: 0;
+    transition: none;
   }
 
   @media (max-width: 560px) {
-    .desktop {
-      --step: 8.2cqw;
-      --pin: 7cqw;
+    .pack {
+      --plate: 54px;
+      --icon: 30px;
+      --bar-h: 48px;
+      gap: 28px;
     }
 
-    .window {
-      top: 7%;
-      width: 80%;
+    .grid {
+      gap: 18px 8px;
     }
 
-    .bar {
-      height: 28px;
-      padding-inline: 10px;
-    }
-
-    .now {
-      gap: 10px;
-      padding: 10px 12px 8px;
-    }
-
-    .slot {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-    }
-
-    .cur {
-      width: 28px;
-      height: 28px;
-    }
-
-    .from {
-      display: none;
-    }
-
-    .queue {
+    .tile {
       gap: 8px;
-      padding: 8px 12px 10px;
     }
 
-    .line {
-      --qstep: 24px;
-      gap: 6px;
+    .plate,
+    .ring {
+      border-radius: var(--r-md);
     }
 
-    .q {
+    .ring {
+      inset: -4px;
+      border-radius: calc(var(--r-md) + 4px);
+    }
+
+    .badge {
+      top: -6px;
+      right: -6px;
       width: 18px;
       height: 18px;
     }
 
-    .clock {
-      display: none;
+    .badge :global(.icon) {
+      width: 12px;
+      height: 12px;
+    }
+
+    .name {
+      font-size: var(--fs-2xs);
+    }
+
+    .line {
+      gap: 10px;
+      padding: 0 16px;
+    }
+
+    [data-what] {
+      font-size: var(--fs-md);
+    }
+  }
+
+  /* celular bem estreito: as colunas encostam um pouco e o nome comprido quebra em duas linhas */
+  @media (max-width: 359px) {
+    .grid {
+      column-gap: 4px;
+    }
+
+    .name {
+      overflow: visible;
+      text-align: center;
+      text-wrap: balance;
+      white-space: normal;
     }
   }
 </style>

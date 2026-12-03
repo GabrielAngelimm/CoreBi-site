@@ -1,217 +1,199 @@
 /**
- * Instalar apps: a fila corre um app de cada vez, sem pausa e sem dois ao mesmo tempo.
- * - O próximo da fila sobe para o lugar do app da vez (FLIP, ease-in-out) e a fila anda um passo.
- * - A barra enche. Os primeiros demoram um pouco mais; a fila pega ritmo, como um download real.
- * - O ícone cai num arco até a barra de tarefas: o x anda em ease-in-out e o y sobe um pouco
- *   antes de cair (uma curva que passa abaixo de zero no começo), encolhendo até o tamanho do
- *   lugar. A barra abre espaço para ele no mesmo tempo, e o lugar acende quando ele pousa.
- * - Fim da fila: a janela se minimiza no ícone do CoreBi e a área de trabalho diz quantos chegaram.
+ * Instalar apps: o botão afunda sob o clique; o rótulo some, depois o fundo, e a barra da fila
+ * aparece no lugar. Um app por vez: o nome dele sobe na barra, o aro acende e a placa sobe, a
+ * cor volta ao ícone num giro de relógio, o visto aparece, a placa desce e a barra anda um
+ * décimo. Os primeiros vão com calma, para ler; depois a fila embala. No fim, a barra diz
+ * quantos chegaram e o pacote dá uma ondinha, na diagonal.
  */
 import { required, scene, tween, wait } from "@/scripts/motion";
 
-const desk = required(document, "[data-apps]");
-const win = required(desk, "[data-window]");
-const curs = [...desk.querySelectorAll<HTMLImageElement>("[data-cur]")];
-const qs = [...desk.querySelectorAll<HTMLImageElement>("[data-q]")];
-const pins = [...desk.querySelectorAll<HTMLElement>("[data-pin]")];
-const home = required(desk, ".pin.home");
-const icons = required(desk, "[data-icons]");
-const line = required(desk, "[data-line]");
-const note = required(desk, ".note");
-const notes = [...note.children] as HTMLElement[];
-const name = required(desk, "[data-name]");
-const progress = required(desk, "[data-progress]");
-const count = required(desk, "[data-count]");
+const pack = required(document, "[data-apps]");
+const tiles = [...pack.querySelectorAll<HTMLElement>("[data-tile]")];
+const colors = tiles.map((t) => required(t, "[data-color]"));
+const plates = tiles.map((t) => required(t, ".plate"));
+const fill = required(pack, "[data-fill]");
+const what = required(pack, "[data-what]");
+const n = required(pack, "[data-n]");
+const count = required(pack, ".count");
+const finish = required(pack, "[data-finish]");
+const cta = required(pack, "[data-cta]");
+const names = JSON.parse(pack.dataset["names"] ?? "[]") as string[];
+const total = names.length;
+
+/** Colunas da grade (iguais no celular): a ondinha do fim anda na diagonal por elas. */
+const COLUMNS = 5;
 
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
-const EASE_IN_OUT = "cubic-bezier(0.77, 0, 0.175, 1)";
-/** O x da queda: sai e chega devagar. */
-const FALL_X = "cubic-bezier(0.45, 0, 0.4, 1)";
-/** O y da queda: sobe um pouco antes (valor abaixo de zero) e acelera até a barra. */
-const FALL_Y = "cubic-bezier(0.5, -0.3, 0.7, 0.6)";
-const RISE_MS = 480;
-const FLY_MS = 760;
-/** A barra de cada app: os primeiros mais devagar, depois a fila pega ritmo. */
-const fill = (i: number) => Math.max(380, 760 - i * 70);
-const labels = JSON.parse(desk.dataset["names"] ?? "[]") as string[];
-const total = curs.length;
-const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/**
+ * O ritmo da fila: 1 no primeiro app e 0 no último, caindo rápido no começo. Os dois primeiros
+ * vão devagar, para dar tempo de entender; o resto embala.
+ */
+const calm = (i: number) => Math.pow(1 - i / Math.max(1, total - 1), 2);
+/** O aro acende um pouco antes de a cor começar a voltar. */
+const leadMs = (i: number) => Math.round(100 + 80 * calm(i));
+/** O giro da cor, de 680 ms no primeiro a 280 ms no último. */
+const sweepMs = (i: number) => Math.round(280 + 400 * calm(i));
+/** A pausa depois do visto, antes de o próximo começar. */
+const restMs = (i: number) => Math.round(100 + 160 * calm(i));
 
 let run = 0;
-let flyers: HTMLElement[] = [];
+
+/** A fatia do ícone colorido até `deg` graus, a partir do meio-dia, no sentido do relógio. */
+function pie(deg: number): string {
+  if (deg >= 360) return "none";
+  const at = (a: number) => {
+    const r = (a * Math.PI) / 180;
+    return `${(50 + 80 * Math.sin(r)).toFixed(2)}% ${(50 - 80 * Math.cos(r)).toFixed(2)}%`;
+  };
+  const points = ["50% 50%", at(0)];
+  for (let a = 45; a < deg; a += 45) points.push(at(a));
+  points.push(at(Math.max(0, deg)));
+  return `polygon(${points.join(", ")})`;
+}
+
+/** A barra até `share` (0 a 1) do pacote. */
+const bar = (share: number) => `inset(0 ${((1 - share) * 100).toFixed(2)}% 0 0 round 999px)`;
+
+/**
+ * Troca o texto de um letreiro sem corte: o velho sobe um pouco e some, desfocando de leve, e o
+ * novo vem de baixo do mesmo jeito, um tico depois, para os dois não se lerem juntos.
+ */
+function roll(el: HTMLElement, text: string, ms = 420): void {
+  const old = el.lastElementChild as HTMLElement | null;
+  const next = document.createElement("span");
+  next.textContent = text;
+  el.append(next);
+  next.animate(
+    [
+      { opacity: 0, transform: "translateY(40%)", filter: "blur(2px)" },
+      { opacity: 1, transform: "none", filter: "none" },
+    ],
+    { duration: ms, delay: old ? 80 : 0, easing: EASE_OUT, fill: "backwards" },
+  );
+  if (!old) return;
+  old
+    .animate(
+      [
+        { opacity: 1, transform: "none", filter: "none" },
+        { opacity: 0, transform: "translateY(-40%)", filter: "blur(2px)" },
+      ],
+      { duration: Math.round(ms * 0.5), easing: EASE_OUT, fill: "forwards" },
+    )
+    .finished.then(() => old.remove())
+    .catch(() => old.remove());
+}
+
+/** Deixa um letreiro com um texto só, sem animar. */
+function setText(el: HTMLElement, text: string): void {
+  const span = document.createElement("span");
+  span.textContent = text;
+  el.replaceChildren(span);
+}
 
 function reset(): void {
   run++;
-  desk.dataset["state"] = "start";
-  for (const f of flyers) f.remove();
-  flyers = [];
-  for (const a of [...win.getAnimations(), ...curs.flatMap((c) => c.getAnimations())]) a.cancel();
-  for (const p of pins) p.classList.remove("in", "land");
-  for (const c of curs) c.classList.remove("show");
-  for (const q of qs) q.classList.remove("gone");
-  note.classList.remove("on");
-  line.style.transition = "none";
-  line.style.setProperty("--done", "0");
-  icons.style.transition = "none";
-  icons.style.setProperty("--hidden", String(total));
-  name.textContent = "Preparando a fila";
-  progress.style.setProperty("--p", "0");
-  count.textContent = "0";
-  void desk.offsetWidth;
-  line.style.transition = "";
-  icons.style.transition = "";
-}
-
-/** O próximo da fila sobe para o lugar do app da vez. */
-function rise(i: number): void {
-  const from = qs[i];
-  const to = curs[i];
-  if (!from || !to) return;
-  to.classList.add("show");
-  const a = from.getBoundingClientRect();
-  const b = to.getBoundingClientRect();
-  from.classList.add("gone");
-  line.style.setProperty("--done", String(i + 1));
-  to.animate(
-    [
-      {
-        transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})`,
-      },
-      { transform: "none" },
-    ],
-    { duration: RISE_MS, easing: EASE_IN_OUT },
-  );
-}
-
-/** Um ícone cai da janela até o lugar dele na barra, que abre espaço enquanto ele cai. */
-function fall(i: number, id: number): void {
-  const from = curs[i];
-  const to = pins[i];
-  if (!from || !to) return;
-  const box = desk.getBoundingClientRect();
-  const a = from.getBoundingClientRect();
-  const b = to.getBoundingClientRect();
-  // a barra anda meio passo para a esquerda ao abrir espaço: o lugar vai estar ali quando ele pousar
-  const step =
-    (pins[1]?.getBoundingClientRect().left ?? b.left) -
-    (pins[0]?.getBoundingClientRect().left ?? b.left);
-  icons.style.setProperty("--hidden", String(total - i - 1));
-
-  const size = b.width * 0.64;
-  const x0 = a.left - box.left + a.width / 2;
-  const y0 = a.top - box.top + a.height / 2;
-  const x1 = b.left - step / 2 - box.left + b.width / 2;
-  const y1 = b.top - box.top + b.height / 2;
-
-  const outer = document.createElement("div");
-  const inner = document.createElement("div");
-  const img = from.cloneNode() as HTMLImageElement;
-  outer.className = "flyer";
-  img.removeAttribute("data-cur");
-  img.removeAttribute("class");
-  img.style.cssText = `width:${a.width}px;height:${a.height}px;margin:${-a.height / 2}px 0 0 ${-a.width / 2}px`;
-  inner.append(img);
-  outer.append(inner);
-  desk.append(outer);
-  flyers.push(outer);
-  from.classList.remove("show");
-
-  const opts = { duration: FLY_MS, fill: "forwards" } as const;
-  outer.animate([{ transform: `translateX(${x0}px)` }, { transform: `translateX(${x1}px)` }], {
-    ...opts,
-    easing: FALL_X,
-  });
-  inner.animate([{ transform: `translateY(${y0}px)` }, { transform: `translateY(${y1}px)` }], {
-    ...opts,
-    easing: FALL_Y,
-  });
-  img
-    .animate([{ transform: "scale(1)" }, { transform: `scale(${size / a.width})` }], {
-      ...opts,
-      // encolhe mais no fim da queda, então ainda passa grande por cima da janela
-      easing: "cubic-bezier(0.5, 0, 0.75, 0.4)",
-    })
-    .finished.then(() => {
-      if (id !== run) return;
-      to.classList.add("in", "land");
-      outer.remove();
-      // pousa com um assentar curto, sem mola
-      to.firstElementChild?.animate(
-        [{ transform: "translateY(-10%) scale(1.1)" }, { transform: "none" }],
-        { duration: 420, easing: EASE_OUT },
-      );
-    })
-    .catch(() => outer.remove());
-}
-
-/** Fim da fila: a janela encolhe até o ícone do CoreBi na barra, como ao minimizar. */
-async function minimize(id: number): Promise<void> {
-  const a = win.getBoundingClientRect();
-  const b = home.getBoundingClientRect();
-  const s = (b.width * 0.8) / a.width;
-  const dx = b.left + b.width / 2 - (a.left + (a.width * s) / 2);
-  const dy = b.top + b.height / 2 - (a.top + (a.height * s) / 2);
-  const anim = win.animate(
-    [
-      { transform: "none", opacity: 1 },
-      { transform: `translate(${dx}px, ${dy}px) scale(${s})`, opacity: 1, offset: 0.8 },
-      { transform: `translate(${dx}px, ${dy}px) scale(${s})`, opacity: 0 },
-    ],
-    { duration: 620, easing: EASE_IN_OUT, fill: "forwards" },
-  );
-  await anim.finished.catch(() => undefined);
-  if (id !== run) return;
-  home.firstElementChild?.animate([{ transform: "scale(1.12)" }, { transform: "none" }], {
-    duration: 380,
-    easing: EASE_OUT,
-  });
+  pack.dataset["state"] = "start";
+  for (const t of tiles) t.classList.remove("on", "ok");
+  for (const c of colors) c.style.clipPath = "";
+  for (const el of [...plates, cta, count, finish]) el.getAnimations().forEach((a) => a.cancel());
+  fill.style.clipPath = bar(0);
+  setText(what, `Instalando ${names[0] ?? ""}`.trim());
+  setText(n, "1");
+  count.style.opacity = "";
+  finish.style.opacity = "";
+  finish.style.transform = "";
 }
 
 async function play(): Promise<void> {
   reset();
   const id = run;
-  await wait(500);
+  await wait(900);
+  if (id !== run) return;
+
+  // o clique: o botão afunda rápido e volta devagar
+  await cta.animate(
+    [
+      { transform: "none", easing: "cubic-bezier(0.33, 0, 0.67, 1)" },
+      { transform: "scale(0.97)", offset: 0.35, easing: EASE_OUT },
+      { transform: "none" },
+    ],
+    { duration: 340 },
+  ).finished;
+  if (id !== run) return;
+
+  // o botão vira a barra: o rótulo sai, o fundo some, e a fila aparece com o primeiro nome
+  pack.dataset["state"] = "run";
+  await wait(640);
 
   for (let i = 0; i < total; i++) {
     if (id !== run) return;
-    rise(i);
-    name.textContent = `Instalando ${labels[i] ?? ""}`.trim();
-    await wait(RISE_MS - 140);
+    const tile = tiles[i];
+    const color = colors[i];
+    if (!tile || !color) continue;
+
+    // o app da vez: o nome dele sobe na barra junto com o aro, e a placa sobe um pouco
+    if (i > 0) {
+      roll(what, `Instalando ${names[i] ?? ""}`.trim());
+      roll(n, String(i + 1));
+    }
+    tile.classList.add("on");
+    await wait(leadMs(i));
     if (id !== run) return;
-    await tween(fill(i), (p) => progress.style.setProperty("--p", p.toFixed(3)), ease);
+
+    // a cor volta ao ícone num giro de relógio
+    await tween(
+      sweepMs(i),
+      (p) => {
+        if (id === run) color.style.clipPath = pie(p * 360);
+      },
+      easeInOut,
+    );
     if (id !== run) return;
-    count.textContent = String(i + 1);
-    fall(i, id);
-    progress.style.setProperty("--p", "0");
+
+    // instalado: o visto aparece, o aro apaga, a placa desce e a barra anda um décimo
+    color.style.clipPath = "";
+    tile.classList.remove("on");
+    tile.classList.add("ok");
+    void tween(520, (p) => {
+      if (id === run) fill.style.clipPath = bar((i + p) / total);
+    });
+    await wait(restMs(i));
   }
-  name.textContent = "Tudo instalado";
-  progress.style.setProperty("--p", "1");
-  // a janela sai quando o último ícone ainda está pousando: a área de trabalho não fica parada
-  await wait(FLY_MS * 0.55);
+  if (id !== run) return;
+  await wait(260);
   if (id !== run) return;
 
-  await minimize(id);
-  if (id !== run) return;
-  // o recado aparece de baixo para cima, número primeiro
-  note.classList.add("on");
-  notes.forEach((el, k) =>
-    el.animate(
-      [
-        { clipPath: "inset(100% 0 0 0)", transform: "translateY(35%)" },
-        { clipPath: "inset(0 0 0 0)", transform: "none" },
-      ],
-      {
-        duration: 620,
-        delay: k * 120,
-        easing: EASE_OUT,
-        fill: "backwards",
-      },
-    ),
+  // fim da fila: a conta dá lugar ao visto e a barra diz quantos chegaram
+  roll(what, `${total} apps instalados`, 480);
+  count.style.opacity = "0";
+  count.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-out" });
+  finish.style.opacity = "1";
+  finish.style.transform = "none";
+  finish.animate(
+    [
+      { opacity: 0, transform: "scale(0.6)" },
+      { opacity: 1, transform: "none" },
+    ],
+    { duration: 380, delay: 140, easing: EASE_OUT, fill: "backwards" },
   );
-  await wait(800);
+
+  // a ondinha do pacote pronto, na diagonal: do canto de cima à esquerda ao de baixo à direita
+  const step = 55;
+  let last = 0;
+  plates.forEach((plate, i) => {
+    const delay = 300 + ((i % COLUMNS) + Math.floor(i / COLUMNS)) * step;
+    last = Math.max(last, delay);
+    plate.animate(
+      [{ transform: "none" }, { transform: "translateY(-3px)" }, { transform: "none" }],
+      { duration: 520, delay, easing: "cubic-bezier(0.37, 0, 0.63, 1)" },
+    );
+  });
+  await wait(last + 520);
   if (id !== run) return;
-  delete desk.dataset["state"];
-  for (const a of win.getAnimations()) a.cancel();
+  // a cena acaba no estado do HTML: sem estado, o CSS mostra o fim
+  delete pack.dataset["state"];
 }
 
-scene(desk, { reset, play: () => void play() });
+scene(pack, { reset, play: () => void play() });
