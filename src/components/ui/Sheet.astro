@@ -16,12 +16,15 @@ const { id, title } = Astro.props;
 ---
 
 <dialog id={id} class="sheet" aria-labelledby={`${id}-title`} data-sheet>
-  <div class="grip" aria-hidden="true"></div>
-  <div class="head">
-    <h2 id={`${id}-title`}>{title}</h2>
-    <button type="button" class="close" data-sheet-close aria-label="Fechar">
-      <Icon name="close" />
-    </button>
+  <!-- a alça e o título: no celular, arrastar daqui para baixo fecha a folha -->
+  <div class="handle" data-sheet-handle>
+    <div class="grip" aria-hidden="true"></div>
+    <div class="head">
+      <h2 id={`${id}-title`}>{title}</h2>
+      <button type="button" class="close" data-sheet-close aria-label="Fechar">
+        <Icon name="close" />
+      </button>
+    </div>
   </div>
   <slot />
 </dialog>
@@ -75,6 +78,7 @@ const { id, title } = Astro.props;
     background: transparent;
     transition:
       background-color 300ms var(--ease-out),
+      opacity 300ms var(--ease-out),
       overlay 300ms allow-discrete,
       display 300ms allow-discrete;
   }
@@ -89,6 +93,44 @@ const { id, title } = Astro.props;
     .sheet[open]::backdrop {
       background: transparent;
     }
+  }
+
+  /*
+   * Arrastando: a folha é o dedo, sem transição nenhuma, e o fundo clareia na mesma proporção
+   * (--drag, de 0 a 1, vem do script). Ao soltar, a folha volta mais rápido do que abriu.
+   */
+  /*
+   * a alça é lugar de gesto, não de texto: arrastar com o mouse não vai selecionando o título,
+   * e segurar o dedo não abre o menu de copiar do iPhone
+   */
+  .handle {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .sheet[data-dragging],
+  .sheet[data-dragging]::backdrop {
+    transition: none;
+  }
+
+  .sheet[open]::backdrop {
+    opacity: calc(1 - var(--drag, 0));
+  }
+
+  .sheet[data-snapping] {
+    transition: transform 300ms var(--ease-out);
+  }
+
+  /* o peteleco: a folha desce ainda aberta, e o fundo some junto; no fim ela fecha de verdade */
+  .sheet[open][data-closing] {
+    transform: translateY(100%);
+    transition: transform 300ms var(--ease-out);
+  }
+
+  .sheet[open][data-closing]::backdrop {
+    opacity: 0;
   }
 
   .grip {

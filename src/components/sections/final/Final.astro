@@ -5,6 +5,7 @@
  */
 import Section from "@/components/layout/Section.astro";
 import Button from "@/components/ui/Button.astro";
+import Meta from "@/components/ui/Meta.astro";
 import { site } from "@/config/site";
 import { parts, type Part } from "@/data/parts";
 import { trackGradient } from "@/lib/dial";
@@ -79,11 +80,7 @@ const ring2 = glow(
         Ver o código
       </Button>
     </div>
-    <p class="meta">
-      <span>Grátis e de código aberto</span>
-      <span>{site.systems}</span>
-      <span>{size}</span>
-    </p>
+    <Meta class="meta" items={["Grátis e de código aberto", site.systems, size]} />
   </div>
 </Section>
 
@@ -198,22 +195,8 @@ const ring2 = glow(
     margin-top: 48px;
   }
 
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 4px 10px;
-    margin: 20px 0 0;
-    font: 500 var(--fs-sm) / 1.4 var(--font-display);
-    letter-spacing: 0.01em;
-    color: var(--faint);
-  }
-
-  .meta span + span::before {
-    content: "·";
-    content: "·" / "";
-    margin-right: 10px;
-    color: var(--soft);
+  .content :global(.meta) {
+    margin-top: 20px;
   }
 
   /* telas estreitas: os anéis crescem para passar em volta do texto, nunca por trás dele */

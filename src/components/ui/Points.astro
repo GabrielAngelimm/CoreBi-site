@@ -1,5 +1,6 @@
 ---
 /** Uma lista curta do que o recurso faz, com a marca verde de pronto em cada item. */
+import { tidy } from "@/lib/format";
 import Icon from "./Icon.astro";
 
 interface Props {
@@ -16,7 +17,7 @@ const { items, class: className } = Astro.props;
       <span class="mark" aria-hidden="true">
         <Icon name="check" />
       </span>
-      {item}
+      {tidy(item)}
     </li>
   ))}
 </ul>

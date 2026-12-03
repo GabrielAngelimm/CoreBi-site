@@ -26,9 +26,16 @@ const scale = [50, 60, 70].map((t) => ({ t, y: H - ((t - 46) / (72 - 46)) * H })
           <path class="grid" d={`M0 ${s.y}H${W}`} />
         ))}
         <path class="area" data-area></path>
+        <path class="line gpu" data-gpu-line></path>
         <path class="line" data-line></path>
       </svg>
-      <i class="tip" data-tip style="left:100%;top:50%"></i>
+      <!-- a ponta: uma camada do tamanho do gráfico que anda por transform, sem mexer no layout -->
+      <span class="tip-track gpu" data-gpu-tip style="transform:translate(100%,70%)">
+        <i class="tip"></i>
+      </span>
+      <span class="tip-track" data-tip style="transform:translate(100%,50%)">
+        <i class="tip"></i>
+      </span>
       <div class="y" aria-hidden="true">
         {scale.map((s) => (
           <span style={`top:${(s.y / H) * 100}%`}>{s.t}°</span>
@@ -43,8 +50,10 @@ const scale = [50, 60, 70].map((t) => ({ t, y: H - ((t - 46) / (72 - 46)) * H })
   </div>
   <Stats
     slot="foot"
+    pairs
     items={[
       { label: "Processador", value: "61,4", unit: "°C", hook: "temp", color: "var(--cpu)" },
+      { label: "Placa de vídeo", value: "55,8", unit: "°C", hook: "gpu", color: "var(--gpu)" },
       { label: "Clock", value: "4.650", unit: "MHz", hook: "clock" },
       { label: "Consumo", value: "88", unit: "W", hook: "power" },
     ]}
@@ -118,19 +127,40 @@ const scale = [50, 60, 70].map((t) => ({ t, y: H - ((t - 46) / (72 - 46)) * H })
     vector-effect: non-scaling-stroke;
   }
 
-  /* a ponta é um elemento HTML: fica redonda mesmo com o gráfico esticado */
+  /* a placa de vídeo é a segunda série: só a linha, sem área, para a do processador mandar */
+  .line.gpu {
+    stroke: var(--gpu);
+    stroke-width: 1.75;
+  }
+
+  /*
+   * A ponta é um elemento HTML, para ficar redonda com o gráfico esticado. Quem anda é a
+   * camada em volta dela, do tamanho do gráfico: translate em % é do próprio tamanho, então
+   * translate(x%, y%) leva o canto da camada (onde a ponta está) até o ponto do gráfico.
+   */
+  .tip-track {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
   .tip {
     position: absolute;
+    left: -5px;
+    top: -5px;
     width: 10px;
     height: 10px;
     border-radius: 50%;
     background: var(--cpu);
     box-shadow: 0 0 0 2px var(--panel);
-    translate: -50% -50%;
+  }
+
+  .gpu .tip {
+    background: var(--gpu);
   }
 
   /* antes de aparecer, só a grade: a curva e a ponta nascem quando o painel entra na tela */
-  :global(.armed) .tip,
+  :global(.armed) .tip-track,
   :global(.armed) .line,
   :global(.armed) .area {
     opacity: 0;

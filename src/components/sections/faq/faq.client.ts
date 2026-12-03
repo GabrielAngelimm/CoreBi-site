@@ -1,8 +1,8 @@
 /**
- * Perguntas frequentes: abre e fecha com animação de altura, uma de cada vez. A que fecha e a
- * que abre andam juntas, com a mesma duração e a mesma curva, então a lista troca de resposta
- * num movimento só. Cada animação começa de onde a anterior parou: clicar no meio dela não dá
- * tranco. Sem JavaScript, o <details> nativo continua funcionando.
+ * Perguntas frequentes: cada pergunta abre e fecha sozinha, com animação de altura. Abrir uma
+ * não fecha a outra: fechar a de cima puxaria a pergunta tocada para cima, debaixo do dedo.
+ * Cada animação começa de onde a anterior parou, então clicar no meio dela não dá tranco.
+ * Sem JavaScript, o <details> nativo continua funcionando.
  */
 import { prefersReducedMotion } from "@/scripts/motion";
 
@@ -43,12 +43,6 @@ function setup(list: HTMLElement): void {
       // um <details> fechando ainda está "open"; o que vale é para onde ele vai (data-target)
       const willOpen = item.dataset["target"] !== "open";
       item.dataset["target"] = willOpen ? "open" : "";
-      for (const other of items) {
-        if (other !== item && other.dataset["target"] === "open") {
-          other.dataset["target"] = "";
-          animate(other, false);
-        }
-      }
       animate(item, willOpen);
     });
     item.dataset["target"] = item.open ? "open" : "";

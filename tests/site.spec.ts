@@ -88,15 +88,28 @@ test.describe("página inicial", () => {
     }
   });
 
-  test("as perguntas abrem uma de cada vez", async ({ page }) => {
+  test("cada pergunta abre e fecha sozinha, sem fechar as outras", async ({ page }) => {
     await page.goto("/");
     const items = page.locator("#perguntas details");
     await items.first().scrollIntoViewIfNeeded();
     await expect(items.first()).toHaveAttribute("open", "");
+    // abrir outra não fecha a primeira: nada é puxado para cima debaixo do dedo
     await items.nth(2).locator("summary").click();
     await expect(items.nth(2)).toHaveAttribute("open", "");
-    await expect(items.first()).not.toHaveAttribute("open");
+    await expect(items.first()).toHaveAttribute("open", "");
+    // clicar de novo fecha
+    await items.nth(2).locator("summary").click();
+    await expect(items.nth(2)).not.toHaveAttribute("open");
     await expect(page.locator("#perguntas details[open]")).toHaveCount(1);
+  });
+
+  test("a primeira parada do Tab pula para o conteúdo", async ({ page, isMobile }) => {
+    test.skip(isMobile, "teclado é coisa de computador");
+    await page.goto("/");
+    await page.keyboard.press("Tab");
+    const skip = page.getByRole("link", { name: "Pular para o conteúdo" });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
   });
 
   test("o botão Copiar copia o hash", async ({ page, context, browserName }) => {
@@ -136,6 +149,70 @@ test.describe("página inicial", () => {
     await expect(page.locator(".armed")).toHaveCount(0);
     await expect(page.locator('[data-sensors-tile] [data-stat="temp"]')).not.toHaveText("0");
     await expect(page.locator("#monitoramento .grid > *").first()).toHaveCSS("opacity", "1");
+  });
+
+  test("todo número usa algarismos de largura fixa", async ({ page }) => {
+    await page.goto("/");
+    // o atalho `font:` de um componente zera o font-variant-numeric; `.num` tem de vencer sempre
+    const proportional = await page
+      .locator(".num, .num *")
+      .evaluateAll((els) =>
+        els
+          .filter((el) => !getComputedStyle(el).fontVariantNumeric.includes("tabular-nums"))
+          .map((el) => el.outerHTML.slice(0, 100)),
+      );
+    expect(proportional).toEqual([]);
+  });
+
+  test("numa rede lenta, nada pula enquanto a página carrega", async ({ page }) => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Network.enable");
+    await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+    // 4G lento: 150 ms de latência e 1,6 Mbit/s, com o cache desligado
+    await cdp.send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: 150,
+      downloadThroughput: (1.6 * 1024 * 1024) / 8,
+      uploadThroughput: (750 * 1024) / 8,
+    });
+    await page.addInitScript(() => {
+      const w = window as Window & { shifted?: number };
+      w.shifted = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          const shift = entry as PerformanceEntry & { value: number; hadRecentInput: boolean };
+          if (!shift.hadRecentInput) w.shifted = (w.shifted ?? 0) + shift.value;
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await page.goto("/", { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(1500);
+    const shifted = await page.evaluate(() => (window as Window & { shifted?: number }).shifted);
+    // o limite do Google para "bom" é 0,1; aqui a meta é praticamente zero
+    expect(shifted).toBeLessThan(0.01);
+  });
+
+  test("a folha fecha tocando no fundo, mas não ao soltar fora um toque que começou nela", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const notice = page.getByRole("dialog", { name: "O CoreBi é para o PC" });
+    await page.locator("#abertura [data-download]").click();
+    await expect(notice).toBeVisible();
+    await page.waitForTimeout(600);
+    // começa no texto do aviso (como quem seleciona um trecho) e solta no fundo escurecido
+    const text = await notice.locator("p").first().boundingBox();
+    if (!text) throw new Error("sem texto");
+    await page.mouse.move(text.x + 8, text.y + text.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(text.x + 8, 12, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    await expect(notice).toBeVisible();
+    // um toque de verdade no fundo fecha
+    await page.mouse.click(12, 12);
+    await expect(notice).toBeHidden();
   });
 
   test("no Windows, Baixar para Windows baixa direto, sem aviso", async ({ browser }) => {
@@ -200,6 +277,76 @@ test.describe("celular", () => {
       .poll(async () => Math.abs((await topOf(page, "instalar")) - space))
       .toBeLessThan(2);
     await expect(page.locator("[data-where]")).toHaveText("Instalar");
+  });
+
+  /** Arrasta a alça da folha das seções: `distance` positiva desce, negativa sobe. */
+  const dragHandle = async (page: Page, distance: number, steps: number, pause: number) => {
+    const box = await page.locator("#menu [data-sheet-handle]").boundingBox();
+    if (!box) throw new Error("sem alça");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= steps; i++) {
+      await page.mouse.move(x, y + (distance * i) / steps);
+      await page.waitForTimeout(pause);
+    }
+    await page.mouse.up();
+  };
+
+  /** Quanto a folha está deslocada para baixo agora, mesmo no meio de uma transição. */
+  const sheetOffset = (page: Page) =>
+    page
+      .locator("#menu")
+      .evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42);
+
+  test("arrastar a folha para baixo fecha; um arraste curto e lento volta", async ({ page }) => {
+    await page.goto("/");
+    const sheet = page.getByRole("dialog", { name: "Seções" });
+    await page.getByRole("button", { name: "Abrir as seções" }).click();
+    await expect(sheet).toBeVisible();
+    await dragHandle(page, 60, 12, 40);
+    await page.waitForTimeout(500);
+    await expect(sheet).toBeVisible();
+    await dragHandle(page, 110, 6, 16);
+    await expect(sheet).toBeHidden();
+  });
+
+  test("dá para pegar a folha no meio da descida e trazê-la de volta", async ({ page }) => {
+    await page.goto("/");
+    // a descida fica lenta e constante, para o teste pegar a folha no meio, como um dedo pegaria
+    await page.addStyleTag({
+      content: ".sheet[open][data-closing] { transition: transform 4s linear !important; }",
+    });
+    const sheet = page.getByRole("dialog", { name: "Seções" });
+    await page.getByRole("button", { name: "Abrir as seções" }).click();
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(600);
+    await dragHandle(page, 110, 6, 16);
+    await page.waitForTimeout(800);
+    const falling = await sheetOffset(page);
+    expect(falling).toBeGreaterThan(150);
+    // pega: a folha para onde está, não pula para cima nem continua descendo
+    const box = await page.locator("#menu [data-sheet-handle]").boundingBox();
+    if (!box) throw new Error("sem alça");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    const caught = await sheetOffset(page);
+    expect(Math.abs(caught - falling)).toBeLessThan(24);
+    await page.waitForTimeout(300);
+    expect(Math.abs((await sheetOffset(page)) - caught)).toBeLessThan(1);
+    // e segue o dedo de volta até o topo, devagar; ao soltar, fica aberta
+    for (let i = 1; i <= 12; i++) {
+      await page.mouse.move(x, y - ((caught - 4) * i) / 12);
+      await page.waitForTimeout(30);
+    }
+    expect(Math.abs((await sheetOffset(page)) - 4)).toBeLessThan(2);
+    await page.mouse.up();
+    await page.waitForTimeout(600);
+    await expect(sheet).toBeVisible();
+    expect(Math.abs(await sheetOffset(page))).toBeLessThan(1);
   });
 
   test("Baixar para Windows avisa que o CoreBi é para o PC", async ({ page }) => {

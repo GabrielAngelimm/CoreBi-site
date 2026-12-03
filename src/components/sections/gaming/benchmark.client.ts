@@ -33,9 +33,11 @@ async function bench(): Promise<void> {
   run.disabled = false;
 }
 
-// o placar e o ganho sobem do zero sem empurrar o que está ao lado
+// o placar e o ganho sobem do zero sem empurrar o que está ao lado, e o botão tem sempre a
+// largura do rótulo mais comprido: trocar "Rodar de novo" por "Medindo…" não reflui a legenda
 reserveWidth(score, integer(after));
 reserveWidth(gain, `+${decimal((after / before - 1) * 100)}`);
+reserveWidth(label, "Rodar de novo");
 
 run.addEventListener("click", () => void bench());
 if (!prefersReducedMotion()) onceVisible(tile, () => void bench(), 0.6);

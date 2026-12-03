@@ -7,6 +7,7 @@
 import Button from "@/components/ui/Button.astro";
 import Icon from "@/components/ui/Icon.astro";
 import Logo from "@/components/ui/Logo.astro";
+import Meta from "@/components/ui/Meta.astro";
 import Sheet from "@/components/ui/Sheet.astro";
 import { nav, sections, site } from "@/config/site";
 import { formatSize } from "@/lib/format";
@@ -19,6 +20,11 @@ interface Props {
 const { installer } = Astro.props.release;
 const size = formatSize(installer.sizeBytes);
 ---
+
+<!-- a primeira parada do Tab: pula o menu e vai direto para o conteúdo -->
+<a class="skip" href="#inicio">
+  Pular para o conteúdo
+</a>
 
 <header class="header" data-header>
   <div class="bar">
@@ -79,8 +85,19 @@ const size = formatSize(installer.sizeBytes);
         aria-controls="menu"
         aria-label="Abrir as seções"
       >
-        <span class="where" data-where>
-          Seções
+        <!--
+          todos os nomes empilhados na mesma célula, invisíveis: a célula tem sempre a largura do
+          maior, então trocar de seção troca o texto e o botão nunca muda de tamanho
+        -->
+        <span class="where-box">
+          <span class="where" data-where>
+            Seções
+          </span>
+          {sections.map((s) => (
+            <span class="sizer" aria-hidden="true">
+              {s.label}
+            </span>
+          ))}
         </span>
         <Icon name="menu" />
       </button>
@@ -105,9 +122,7 @@ const size = formatSize(installer.sizeBytes);
       GitHub
     </Button>
   </div>
-  <p class="sheet-meta">
-    Versão {Astro.props.release.version} · {site.systems} · {size}
-  </p>
+  <Meta class="sheet-meta" items={[`Versão ${Astro.props.release.version}`, site.systems, size]} />
 </Sheet>
 
 <script>
@@ -115,6 +130,25 @@ const size = formatSize(installer.sizeBytes);
 </script>
 
 <style>
+  /* invisível até receber o foco do teclado; aí aparece no canto, acima de tudo */
+  .skip {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    left: 12px;
+    z-index: 60;
+    padding: 12px 18px;
+    border-radius: var(--r-pill);
+    background: var(--ink);
+    color: var(--on-ink);
+    font: 500 var(--fs-md) / 1 var(--font-display);
+    text-decoration: none;
+    transform: translateY(calc(-100% - 24px));
+  }
+
+  .skip:focus-visible {
+    transform: none;
+  }
+
   .header {
     position: fixed;
     inset: calc(env(safe-area-inset-top, 0px) + var(--header-top)) 0 auto;
@@ -277,6 +311,20 @@ const size = formatSize(installer.sizeBytes);
     height: 18px;
   }
 
+  .where-box {
+    display: grid;
+  }
+
+  .where-box > * {
+    grid-area: 1 / 1;
+    justify-self: end;
+    white-space: nowrap;
+  }
+
+  .sizer {
+    visibility: hidden;
+  }
+
   .where {
     display: inline-block;
   }
@@ -303,6 +351,16 @@ const size = formatSize(installer.sizeBytes);
   }
 
   /* telas largas: o menu no meio, sem o botão de seções */
+  /* menos transparência: o vidro vira painel sólido, e o texto embaixo não aparece mais */
+  @media (prefers-reduced-transparency: reduce) {
+    .bar,
+    .header:global(.is-stuck) .bar {
+      background: var(--panel);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
   /* telas largas: o menu fica no meio, com o logo e os botões dividindo o resto por igual */
   @media (min-width: 1024px) {
     .nav {
@@ -402,11 +460,8 @@ const size = formatSize(installer.sizeBytes);
     flex: 1 1 auto;
   }
 
-  .sheet-meta {
-    margin: 12px 0 0;
-    font: 500 var(--fs-sm) / 1.4 var(--font-display);
-    color: var(--faint);
-    text-align: center;
+  :global(.sheet-meta) {
+    margin-top: 14px;
   }
 
   @media (max-width: 359px) {

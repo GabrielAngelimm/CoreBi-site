@@ -121,6 +121,7 @@ export function reserveWidth(el: HTMLElement, finalText: string): void {
     el.textContent = shown;
   };
   measure();
+  document.fonts.addEventListener("loadingdone", measure);
   void document.fonts.ready.then(measure);
 }
 
