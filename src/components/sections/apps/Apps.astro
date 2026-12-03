@@ -1,10 +1,11 @@
 ---
 /**
  * Instalar apps: o pacote de dez apps marcados, ainda cinza, e o botão do CoreBi embaixo. Um
- * clique e o botão vira a barra da fila, como no app: um app por vez ganha cor num giro de
- * relógio, recebe o visto e a barra anda um décimo, com o nome do app da vez passando nela e a
- * conta "N de 10" ao lado. No fim, a barra diz quantos chegaram. Sem JavaScript, ou com
- * movimento reduzido, fica o fim: tudo colorido e a barra cheia.
+ * clique e o botão vira a barra da fila, como no app. Os apps chegam numa onda, um logo atrás
+ * do outro: a cor abre do meio do ícone e ele se assenta no tamanho cheio. Na barra, o letreiro
+ * rola com o nome do app da vez, a conta "N de 10" acompanha e o fundo enche. No fim, o letreiro
+ * pousa em quantos chegaram e o visto aparece. Sem JavaScript, ou com movimento reduzido, fica o
+ * fim: tudo colorido e a barra cheia.
  */
 import { Image } from "astro:assets";
 import Section from "@/components/layout/Section.astro";
@@ -31,7 +32,7 @@ const names = queue.map((a) => a.name);
       />
       <p class="lead">
         {tidy(
-          "Escolha entre 73 apps ou pegue um kit\u00a0pronto. O CoreBi baixa cada\u00a0app do site oficial pelo winget e instala tudo\u00a0sozinho, sem nenhum\u00a0Avançar. Dá\u00a0tempo\u00a0de\u00a0pegar\u00a0um\u00a0café.",
+          "Escolha entre 73 apps ou pegue um kit pronto. O CoreBi baixa cada app do site oficial pelo winget e instala tudo sozinho, sem nenhum Avançar. Dá tempo de pegar um café.",
         )}
       </p>
     </Fragment>
@@ -39,7 +40,6 @@ const names = queue.map((a) => a.name);
     <div
       class="pack"
       data-apps
-      data-names={JSON.stringify(names)}
       role="img"
       aria-label={`Exemplo: ${names.join(", ")}, instalados um por vez pelo CoreBi`}
     >
@@ -48,26 +48,23 @@ const names = queue.map((a) => a.name);
         {queue.map((app, i) => (
           <li class="tile" data-tile={i}>
             <span class="plate">
-              <Image
-                src={app.icon}
-                alt=""
-                width={64}
-                height={64}
-                class="icon gray"
-                loading="lazy"
-              />
-              <Image
-                src={app.icon}
-                alt=""
-                width={64}
-                height={64}
-                class="icon color"
-                data-color
-                loading="lazy"
-              />
-              <span class="ring"></span>
-              <span class="badge">
-                <Icon name="check" />
+              <span class="art">
+                <Image
+                  src={app.icon}
+                  alt=""
+                  width={64}
+                  height={64}
+                  class="icon gray"
+                  loading="lazy"
+                />
+                <Image
+                  src={app.icon}
+                  alt=""
+                  width={64}
+                  height={64}
+                  class="icon color"
+                  loading="lazy"
+                />
               </span>
             </span>
             <span class="name">{app.name}</span>
@@ -80,13 +77,19 @@ const names = queue.map((a) => a.name);
         <span class="fill" data-fill></span>
         <span class="line">
           <Logo class="bar-logo" />
-          <span class="ticker" data-what>
-            <span>{total} apps instalados</span>
+          <!-- o letreiro: uma fita com uma frase por app e a do fim; a janela mostra uma só -->
+          <span class="what">
+            <span class="reel" data-reel style={`--at:${total}`}>
+              {queue.map((app) => (
+                <span>Instalando {app.name}</span>
+              ))}
+              <span>{total} apps instalados</span>
+            </span>
           </span>
           <span class="end">
             <span class="count num">
-              <span class="ticker n" data-n>
-                <span>{total}</span>
+              <span class="n" data-n>
+                {total}
               </span>
               &nbsp;de&nbsp;{total}
             </span>
@@ -145,7 +148,6 @@ const names = queue.map((a) => a.name);
   }
 
   .plate {
-    position: relative;
     display: grid;
     place-items: center;
     width: var(--plate);
@@ -155,62 +157,34 @@ const names = queue.map((a) => a.name);
     box-shadow:
       inset 0 0 0 1px var(--edge),
       var(--highlight);
-    transition: transform 420ms var(--ease-out);
   }
 
-  .plate :global(.icon) {
-    grid-area: 1 / 1;
+  /* o ícone em duas camadas: o cinza embaixo e o colorido por cima */
+  .art {
+    display: grid;
     width: var(--icon);
     height: var(--icon);
+    transition: transform 480ms var(--ease-out);
+  }
+
+  .art :global(.icon) {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
   }
 
   /* o app que ainda não chegou: o mesmo ícone, sem cor e apagado */
-  .plate :global(.gray) {
+  .art :global(.gray) {
     opacity: 0.38;
     filter: grayscale(1);
   }
 
-  /* o app da vez: um aro fora da placa, e a placa sobe um pouco */
-  .ring {
-    position: absolute;
-    inset: -5px;
-    border-radius: calc(var(--r-lg) + 5px);
-    box-shadow: 0 0 0 1.5px var(--signal);
-    opacity: 0;
-    transition: opacity 240ms var(--ease-out);
-    pointer-events: none;
-  }
-
-  .tile.on .ring {
-    opacity: 1;
-  }
-
-  .tile.on .plate {
-    transform: translateY(-4px);
-  }
-
-  /* o visto de instalado, recortado no fundo da página para descolar da placa */
-  .badge {
-    position: absolute;
-    top: -7px;
-    right: -7px;
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--signal);
-    box-shadow: 0 0 0 2.5px var(--bg);
-    color: var(--on-signal);
+  /* a cor abre do meio, num círculo que cresce até cobrir o ícone todo */
+  .art :global(.color) {
+    clip-path: circle(72% at 50% 50%);
     transition:
       opacity 200ms var(--ease-out),
-      transform 320ms var(--ease-out);
-  }
-
-  .badge :global(.icon) {
-    width: 14px;
-    height: 14px;
-    stroke-width: 2.6;
+      clip-path 440ms var(--ease-out);
   }
 
   .name {
@@ -223,19 +197,18 @@ const names = queue.map((a) => a.name);
     white-space: nowrap;
   }
 
-  /* começo e meio da fila: os que não chegaram ficam sem cor e sem visto */
-  .pack[data-state] .tile:not(.ok) .color {
-    clip-path: polygon(50% 50%, 50% 50%, 50% 50%);
+  /* começo e meio da fila: os que não chegaram ficam cinza e um pouco menores */
+  .pack[data-state] .tile:not(.ok) .art {
+    transform: scale(0.9);
   }
 
-  .pack[data-state] .tile:not(.ok) .badge {
+  .pack[data-state] .tile:not(.ok) :global(.color) {
     opacity: 0;
-    transform: scale(0.6);
+    clip-path: circle(16% at 50% 50%);
   }
 
-  .pack[data-state="start"] .plate,
-  .pack[data-state="start"] .ring,
-  .pack[data-state="start"] .badge {
+  .pack[data-state="start"] .art,
+  .pack[data-state="start"] :global(.color) {
     transition: none;
   }
 
@@ -264,7 +237,7 @@ const names = queue.map((a) => a.name);
     align-items: center;
     height: 100%;
     padding: 0 22px;
-    transition: opacity 360ms var(--ease-out) 180ms;
+    transition: opacity 280ms var(--ease-out) 90ms;
   }
 
   .line :global(.bar-logo) {
@@ -273,21 +246,32 @@ const names = queue.map((a) => a.name);
     height: 18px;
   }
 
-  /* um texto que troca: os dois ocupam o mesmo lugar, o velho saindo e o novo chegando */
-  .ticker {
-    display: inline-grid;
-  }
-
-  .ticker > :global(span) {
-    grid-area: 1 / 1;
-    white-space: nowrap;
-  }
-
-  [data-what] {
+  /*
+   * A janela do letreiro tem 2 em, e cada frase também: a letra fica no miolo, de 0,69 em
+   * (topo das maiúsculas) a 1,61 em (fundo do p e do y). A máscara esmaece só as bordas, então
+   * a frase que sai some subindo, a que chega aparece vindo de baixo, e a parada fica inteira.
+   */
+  .what {
     flex: 1;
     min-width: 0;
-    font: 500 var(--fs-base) / 1.5 var(--font-display);
+    height: 2em;
+    overflow: clip;
+    font: 500 var(--fs-base) / 2 var(--font-display);
     color: var(--ink);
+    mask-image: linear-gradient(to bottom, transparent, #000 0.6em, #000 1.66em, transparent);
+  }
+
+  /* --at é a frase da vez, contada do zero; sem JavaScript, fica na do fim */
+  .reel {
+    display: block;
+    transform: translateY(calc(var(--at) * -2em));
+  }
+
+  .reel > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .end {
@@ -313,8 +297,8 @@ const names = queue.map((a) => a.name);
 
   .n {
     min-width: 2ch;
-    justify-items: end;
     color: var(--ink);
+    text-align: end;
   }
 
   .finish {
@@ -354,8 +338,8 @@ const names = queue.map((a) => a.name);
     visibility: hidden;
     opacity: 0;
     transition:
-      opacity 340ms var(--ease-out) 70ms,
-      visibility 0s linear 410ms;
+      opacity 220ms var(--ease-out) 40ms,
+      visibility 0s linear 260ms;
   }
 
   .cta-label {
@@ -366,8 +350,8 @@ const names = queue.map((a) => a.name);
     opacity: 0;
     filter: blur(2px);
     transition:
-      opacity 160ms var(--ease-out),
-      filter 160ms var(--ease-out);
+      opacity 120ms var(--ease-out),
+      filter 120ms var(--ease-out);
   }
 
   .cta-label :global(.icon) {
@@ -409,26 +393,8 @@ const names = queue.map((a) => a.name);
       gap: 8px;
     }
 
-    .plate,
-    .ring {
+    .plate {
       border-radius: var(--r-md);
-    }
-
-    .ring {
-      inset: -4px;
-      border-radius: calc(var(--r-md) + 4px);
-    }
-
-    .badge {
-      top: -6px;
-      right: -6px;
-      width: 18px;
-      height: 18px;
-    }
-
-    .badge :global(.icon) {
-      width: 12px;
-      height: 12px;
     }
 
     .name {
@@ -440,7 +406,7 @@ const names = queue.map((a) => a.name);
       padding: 0 16px;
     }
 
-    [data-what] {
+    .what {
       font-size: var(--fs-md);
     }
   }

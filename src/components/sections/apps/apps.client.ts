@@ -1,199 +1,159 @@
 /**
- * Instalar apps: o botão afunda sob o clique; o rótulo some, depois o fundo, e a barra da fila
- * aparece no lugar. Um app por vez: o nome dele sobe na barra, o aro acende e a placa sobe, a
- * cor volta ao ícone num giro de relógio, o visto aparece, a placa desce e a barra anda um
- * décimo. Os primeiros vão com calma, para ler; depois a fila embala. No fim, a barra diz
- * quantos chegaram e o pacote dá uma ondinha, na diagonal.
+ * Instalar apps, em uns três segundos: o botão afunda sob o clique, o rótulo some, depois o
+ * fundo, e a barra da fila aparece no lugar. Os apps chegam numa onda, cada um começando antes
+ * de o anterior terminar: a cor abre do meio do ícone e ele se assenta no tamanho cheio. Os
+ * primeiros vêm com um respiro, para ler o nome; depois a fila embala. Na barra, o letreiro rola
+ * para o app da vez, a conta acompanha e o fundo enche conforme cada um termina. No fim, o
+ * letreiro pousa em quantos chegaram e o visto aparece.
  */
-import { required, scene, tween, wait } from "@/scripts/motion";
+import { required, scene, wait } from "@/scripts/motion";
 
 const pack = required(document, "[data-apps]");
 const tiles = [...pack.querySelectorAll<HTMLElement>("[data-tile]")];
-const colors = tiles.map((t) => required(t, "[data-color]"));
-const plates = tiles.map((t) => required(t, ".plate"));
 const fill = required(pack, "[data-fill]");
-const what = required(pack, "[data-what]");
+const reel = required(pack, "[data-reel]");
 const n = required(pack, "[data-n]");
 const count = required(pack, ".count");
 const finish = required(pack, "[data-finish]");
 const cta = required(pack, "[data-cta]");
-const names = JSON.parse(pack.dataset["names"] ?? "[]") as string[];
-const total = names.length;
-
-/** Colunas da grade (iguais no celular): a ondinha do fim anda na diagonal por elas. */
-const COLUMNS = 5;
+const total = tiles.length;
 
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/** Quanto tempo depois de começar um app já conta como instalado: a cor tomou o ícone. */
+const DONE_MS = 300;
+
+/** O intervalo entre um app e o próximo: 260 ms no começo, para ler, encolhendo até 110 ms. */
+const gap = (i: number) => Math.round(110 + 150 * Math.pow(1 - i / Math.max(1, total - 2), 2));
 
 /**
- * O ritmo da fila: 1 no primeiro app e 0 no último, caindo rápido no começo. Os dois primeiros
- * vão devagar, para dar tempo de entender; o resto embala.
+ * Um valor que persegue um alvo como uma mola sem quique: sai macio, alcança e pousa sem
+ * passar do ponto. Trocar o alvo no meio do caminho não dá tranco, porque a velocidade segue de
+ * onde estava; é o que deixa o letreiro e a barra correrem lisos com a fila embalada.
  */
-const calm = (i: number) => Math.pow(1 - i / Math.max(1, total - 1), 2);
-/** O aro acende um pouco antes de a cor começar a voltar. */
-const leadMs = (i: number) => Math.round(100 + 80 * calm(i));
-/** O giro da cor, de 680 ms no primeiro a 280 ms no último. */
-const sweepMs = (i: number) => Math.round(280 + 400 * calm(i));
-/** A pausa depois do visto, antes de o próximo começar. */
-const restMs = (i: number) => Math.round(100 + 160 * calm(i));
-
-let run = 0;
-
-/** A fatia do ícone colorido até `deg` graus, a partir do meio-dia, no sentido do relógio. */
-function pie(deg: number): string {
-  if (deg >= 360) return "none";
-  const at = (a: number) => {
-    const r = (a * Math.PI) / 180;
-    return `${(50 + 80 * Math.sin(r)).toFixed(2)}% ${(50 - 80 * Math.cos(r)).toFixed(2)}%`;
+function chase(frame: (value: number) => void, omega: number) {
+  let x = 0;
+  let v = 0;
+  let target = 0;
+  let last = 0;
+  let raf = 0;
+  const step = (now: number) => {
+    // o primeiro quadro anda um quadro; depois, o tempo que passou, sem saltos maiores que dois
+    const dt = last ? Math.min(0.032, Math.max(0, now - last) / 1000) : 1 / 60;
+    last = now;
+    v += (omega * omega * (target - x) - 2 * omega * v) * dt;
+    x += v * dt;
+    if (Math.abs(target - x) < 0.0005 && Math.abs(v) < 0.005) {
+      x = target;
+      v = 0;
+    }
+    frame(x);
+    raf = x === target && v === 0 ? 0 : requestAnimationFrame(step);
   };
-  const points = ["50% 50%", at(0)];
-  for (let a = 45; a < deg; a += 45) points.push(at(a));
-  points.push(at(Math.max(0, deg)));
-  return `polygon(${points.join(", ")})`;
+  return {
+    /** Corre até `value`. */
+    to(value: number) {
+      target = value;
+      if (raf) return;
+      last = 0;
+      raf = requestAnimationFrame(step);
+    },
+    /** Põe em `value` na hora, parado. */
+    set(value: number) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      x = target = value;
+      v = 0;
+      frame(value);
+    },
+  };
 }
 
 /** A barra até `share` (0 a 1) do pacote. */
 const bar = (share: number) => `inset(0 ${((1 - share) * 100).toFixed(2)}% 0 0 round 999px)`;
 
 /**
- * Troca o texto de um letreiro sem corte: o velho sobe um pouco e some, desfocando de leve, e o
- * novo vem de baixo do mesmo jeito, um tico depois, para os dois não se lerem juntos.
+ * O letreiro na frase `at`, contada do zero; é fracionário no meio da rolagem. A conta vira
+ * junto com ele, quando a frase nova passa do meio da janela.
  */
-function roll(el: HTMLElement, text: string, ms = 420): void {
-  const old = el.lastElementChild as HTMLElement | null;
-  const next = document.createElement("span");
-  next.textContent = text;
-  el.append(next);
-  next.animate(
-    [
-      { opacity: 0, transform: "translateY(40%)", filter: "blur(2px)" },
-      { opacity: 1, transform: "none", filter: "none" },
-    ],
-    { duration: ms, delay: old ? 80 : 0, easing: EASE_OUT, fill: "backwards" },
-  );
-  if (!old) return;
-  old
-    .animate(
-      [
-        { opacity: 1, transform: "none", filter: "none" },
-        { opacity: 0, transform: "translateY(-40%)", filter: "blur(2px)" },
-      ],
-      { duration: Math.round(ms * 0.5), easing: EASE_OUT, fill: "forwards" },
-    )
-    .finished.then(() => old.remove())
-    .catch(() => old.remove());
-}
+const line = chase((at) => {
+  reel.style.setProperty("--at", at.toFixed(4));
+  const shown = String(Math.min(total, Math.round(at) + 1));
+  if (n.textContent !== shown) n.textContent = shown;
+}, 22);
+const filled = chase((share) => (fill.style.clipPath = bar(share)), 15);
 
-/** Deixa um letreiro com um texto só, sem animar. */
-function setText(el: HTMLElement, text: string): void {
-  const span = document.createElement("span");
-  span.textContent = text;
-  el.replaceChildren(span);
-}
+let run = 0;
 
 function reset(): void {
   run++;
   pack.dataset["state"] = "start";
-  for (const t of tiles) t.classList.remove("on", "ok");
-  for (const c of colors) c.style.clipPath = "";
-  for (const el of [...plates, cta, count, finish]) el.getAnimations().forEach((a) => a.cancel());
-  fill.style.clipPath = bar(0);
-  setText(what, `Instalando ${names[0] ?? ""}`.trim());
-  setText(n, "1");
-  count.style.opacity = "";
-  finish.style.opacity = "";
-  finish.style.transform = "";
+  for (const t of tiles) t.classList.remove("ok");
+  for (const el of [cta, count, finish]) el.getAnimations().forEach((a) => a.cancel());
+  line.set(0);
+  filled.set(0);
 }
 
 async function play(): Promise<void> {
   reset();
   const id = run;
-  await wait(900);
+  await wait(450);
   if (id !== run) return;
 
-  // o clique: o botão afunda rápido e volta devagar
-  await cta.animate(
-    [
-      { transform: "none", easing: "cubic-bezier(0.33, 0, 0.67, 1)" },
-      { transform: "scale(0.97)", offset: 0.35, easing: EASE_OUT },
-      { transform: "none" },
-    ],
-    { duration: 340 },
-  ).finished;
+  // o clique: o botão afunda rápido e volta
+  await cta
+    .animate(
+      [
+        { transform: "none", easing: "cubic-bezier(0.33, 0, 0.67, 1)" },
+        { transform: "scale(0.97)", offset: 0.4, easing: EASE_OUT },
+        { transform: "none" },
+      ],
+      { duration: 160 },
+    )
+    .finished.catch(() => undefined);
   if (id !== run) return;
 
   // o botão vira a barra: o rótulo sai, o fundo some, e a fila aparece com o primeiro nome
   pack.dataset["state"] = "run";
-  await wait(640);
+  await wait(120);
 
+  // a onda: cada app começa antes de o anterior terminar
+  let done = 0;
   for (let i = 0; i < total; i++) {
     if (id !== run) return;
-    const tile = tiles[i];
-    const color = colors[i];
-    if (!tile || !color) continue;
-
-    // o app da vez: o nome dele sobe na barra junto com o aro, e a placa sobe um pouco
-    if (i > 0) {
-      roll(what, `Instalando ${names[i] ?? ""}`.trim());
-      roll(n, String(i + 1));
-    }
-    tile.classList.add("on");
-    await wait(leadMs(i));
-    if (id !== run) return;
-
-    // a cor volta ao ícone num giro de relógio
-    await tween(
-      sweepMs(i),
-      (p) => {
-        if (id === run) color.style.clipPath = pie(p * 360);
-      },
-      easeInOut,
-    );
-    if (id !== run) return;
-
-    // instalado: o visto aparece, o aro apaga, a placa desce e a barra anda um décimo
-    color.style.clipPath = "";
-    tile.classList.remove("on");
-    tile.classList.add("ok");
-    void tween(520, (p) => {
-      if (id === run) fill.style.clipPath = bar((i + p) / total);
+    line.to(i);
+    tiles[i]?.classList.add("ok");
+    void wait(DONE_MS).then(() => {
+      if (id === run) filled.to(++done / total);
     });
-    await wait(restMs(i));
+    if (i < total - 1) await wait(gap(i));
   }
-  if (id !== run) return;
-  await wait(260);
+  await wait(DONE_MS);
   if (id !== run) return;
 
-  // fim da fila: a conta dá lugar ao visto e a barra diz quantos chegaram
-  roll(what, `${total} apps instalados`, 480);
-  count.style.opacity = "0";
-  count.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-out" });
-  finish.style.opacity = "1";
-  finish.style.transform = "none";
+  // fim da fila: o letreiro pousa em quantos chegaram e a conta dá lugar ao visto
+  line.to(total);
+  count.animate([{ opacity: 1 }, { opacity: 0 }], {
+    duration: 160,
+    easing: EASE_OUT,
+    fill: "forwards",
+  });
   finish.animate(
     [
       { opacity: 0, transform: "scale(0.6)" },
       { opacity: 1, transform: "none" },
     ],
-    { duration: 380, delay: 140, easing: EASE_OUT, fill: "backwards" },
+    { duration: 280, delay: 80, easing: EASE_OUT, fill: "both" },
   );
-
-  // a ondinha do pacote pronto, na diagonal: do canto de cima à esquerda ao de baixo à direita
-  const step = 55;
-  let last = 0;
-  plates.forEach((plate, i) => {
-    const delay = 300 + ((i % COLUMNS) + Math.floor(i / COLUMNS)) * step;
-    last = Math.max(last, delay);
-    plate.animate(
-      [{ transform: "none" }, { transform: "translateY(-3px)" }, { transform: "none" }],
-      { duration: 520, delay, easing: "cubic-bezier(0.37, 0, 0.63, 1)" },
-    );
-  });
-  await wait(last + 520);
+  await wait(520);
   if (id !== run) return;
+
   // a cena acaba no estado do HTML: sem estado, o CSS mostra o fim
+  line.set(total);
+  filled.set(1);
+  fill.style.clipPath = "";
   delete pack.dataset["state"];
+  for (const el of [count, finish]) el.getAnimations().forEach((a) => a.cancel());
 }
 
 scene(pack, { reset, play: () => void play() });
