@@ -27,9 +27,15 @@ const size = formatSize(installer.sizeBytes);
       <Logo class="mark" enter />
     </div>
     <h1 id="hero-title">
-      <span>Monitore, teste</span>
-      <span>e cuide do PC.</span>
-      <span class="soft">Num app só.</span>
+      <span class="line" style="--d: 200ms">
+        <span>Monitore, teste</span>
+      </span>
+      <span class="line" style="--d: 290ms">
+        <span>e cuide do PC.</span>
+      </span>
+      <span class="line soft" style="--d: 400ms">
+        <span>Num app só.</span>
+      </span>
     </h1>
     <p class="lead">
       {tidy(
@@ -166,23 +172,68 @@ const size = formatSize(installer.sizeBytes);
   }
 
   /*
-   * Entrada, uma vez por visita. O título é o líder e sai primeiro, junto com o ícone que se
-   * monta; o texto e os botões vêm logo atrás, com intervalos que encurtam (100, 80, 60 ms),
-   * para ler como uma onda e não como uma fila. O cabeçalho não anima: é moldura.
+   * Entrada, uma vez por visita, numa onda só com o símbolo e os anéis (Logo.astro e
+   * Dial.astro, que começam no 0):
+   *   200 ms  o C e o B do símbolo quase se encaixando: a 1ª linha do título começa a subir
+   *   290 ms  2ª linha · 400 ms  "Num app só.", a conclusão, com um respiro a mais
+   *   560 ms  o texto, quando o ponto do "i" acende · 680 e 740 ms  os dois botões
+   *   ~1,35 s tudo assentado; o rastro de cor dos anéis termina logo depois
+   * Cada linha do título sobe de trás da própria base, como se saísse de uma fresta: a linha
+   * é a janela (clip-path parado) e só o texto dentro dela anda. O texto e os botões só sobem
+   * um pouco. Os intervalos crescem no título (90, 110 ms) e encurtam no fim (120, 60 ms), para
+   * ler como uma onda. O cabeçalho não anima: é moldura.
+   * `both`, e não `backwards`: cada um espera a vez já escondido e termina parado no lugar,
+   * sem ser repintado. Se voltasse ao estilo de origem no fim, o Chrome repintaria o texto e
+   * só então o contaria como o maior conteúdo da tela (o LCP subiria mais de 1 s). E o que
+   * fica parado no fim não pode mudar o desenho: nada de `blur()`, que terminaria como
+   * `blur(0)`, um filtro sobre o texto, nem de `scale`, que engrossa o rótulo do botão de vidro.
    */
-  h1 {
-    --rise: 14px;
-    animation: rise 600ms var(--ease-out) both;
+
+  /* a janela de cada linha: folga em cima para acentos e embaixo para a perna do "p" */
+  h1 .line {
+    clip-path: inset(-0.14em -0.5em -0.24em);
+  }
+
+  h1 .line > span {
+    animation: hero-line 900ms var(--ease-out) var(--d) both;
   }
 
   .lead {
-    --rise: 10px;
-    animation: rise 550ms var(--ease-out) 100ms both;
+    animation: hero-rise 700ms var(--ease-out) 560ms both;
   }
 
-  .actions {
-    --rise: 8px;
-    animation: rise 500ms var(--ease-out) 180ms both;
+  .actions :global(.btn) {
+    animation: hero-rise 600ms var(--ease-out) 680ms both;
+  }
+
+  .actions :global(.btn + .btn) {
+    animation-delay: 740ms;
+  }
+
+  /*
+   * os pontinhos do fundo são enfeite: só acendem, junto com os anéis; como não são texto,
+   * podem voltar ao próprio estilo no fim
+   */
+  .hero::before {
+    animation: fade-in 1200ms var(--ease-out) backwards;
+  }
+
+  /*
+   * `translate` à parte do `transform`: o botão continua afundando ao toque
+   * (transform: scale(0.97) em Button.astro) durante a entrada e depois dela
+   */
+  @keyframes hero-line {
+    from {
+      opacity: 0;
+      translate: 0 125%;
+    }
+  }
+
+  @keyframes hero-rise {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
   }
 
   /* janelas baixas (notebook de 768 px): ícone menor, para o bloco respirar sob o cabeçalho */
@@ -263,11 +314,12 @@ const size = formatSize(installer.sizeBytes);
     }
   }
 
-  /* menos movimento: tudo aparece junto, sem subir */
+  /* menos movimento: tudo aparece junto, sem subir e sem esperar a vez */
   @media (prefers-reduced-motion: reduce) {
-    h1,
+    h1 .line > span,
     .lead,
-    .actions {
+    .actions :global(.btn),
+    .actions :global(.btn + .btn) {
       animation: fade-in 400ms ease both;
     }
   }
