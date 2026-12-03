@@ -119,6 +119,21 @@ const rows = [
 </script>
 
 <style>
+  /* o título respira: um pouco mais de entrelinha, o complemento numa linha à parte e o texto
+     mais afastado */
+  #jogos :global(.section-head .h2) {
+    line-height: 1.06;
+  }
+
+  #jogos :global(.section-head .soft) {
+    display: block;
+    margin-top: 0.12em;
+  }
+
+  #jogos :global(.lead) {
+    margin-top: 36px;
+  }
+
   .monitor {
     display: grid;
     justify-items: center;

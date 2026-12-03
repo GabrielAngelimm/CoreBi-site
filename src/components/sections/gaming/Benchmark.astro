@@ -1,12 +1,14 @@
 ---
 /**
- * Benchmark: o antes e o depois de um upgrade como duas raias, uma sobre a outra, na mesma
- * régua de pontos. As duas saem juntas e no mesmo tempo, então a do PC novo corre na frente e
- * vai mais longe. No fim, o pedaço que o PC novo andou além do antigo acende e vira o ganho,
- * com uma linha tracejada marcando onde o antigo parou.
+ * Benchmark: o resultado do benchmark de jogo antes e depois de um upgrade, como duas raias na
+ * mesma régua de pontos. Em cima, o nome do teste e como ler a régua. As duas raias saem juntas
+ * e no mesmo tempo, então a do PC novo corre na frente e vai mais longe. No fim, o pedaço que o
+ * PC novo andou além do antigo acende na cor da placa de vídeo, com uma linha tracejada onde o
+ * antigo parou, e o ganho aparece embaixo, na mesma cor.
  */
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
+import Icon from "@/components/ui/Icon.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import { features } from "@/data/features";
 import { decimal, integer } from "@/lib/format";
@@ -15,7 +17,8 @@ import { decimal, integer } from "@/lib/format";
 const before = 3420;
 const after = 3850;
 const top = 4500;
-const gain = decimal(((after - before) / before) * 100);
+const gainValue = ((after - before) / before) * 100;
+const gain = decimal(gainValue);
 const lanes = [
   { key: "before", label: "Antes", detail: "GTX 1660 Super", score: before },
   { key: "after", label: "Depois", detail: "RTX 4060 Ti", score: after },
@@ -40,34 +43,49 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
       data-bench
       style={{ "--before": before / top, "--after": after / top }}
       role="img"
-      aria-label={`Benchmark: antes ${integer(before)} pontos, depois ${integer(after)} pontos, ${gain} % mais rápido`}
+      aria-label={`Benchmark de jogo: antes ${integer(before)} pontos, depois ${integer(after)} pontos, ${gain} % mais rápido`}
     >
-      <div class="scale" aria-hidden="true">
-        {ticks.map((t) => (
-          <span style={`left:${(t / top) * 100}%`}>{t % 1000 === 0 ? integer(t) : ""}</span>
+      <div class="head" aria-hidden="true">
+        <span class="test">
+          <Icon name="gauge" />
+          Benchmark de jogo
+        </span>
+        <span class="unit">pontos, maior é melhor</span>
+      </div>
+
+      <div class="plot" aria-hidden="true">
+        <div class="scale">
+          {ticks.map((t) => (
+            <span style={`left:${(t / top) * 100}%`}>{t % 1000 === 0 ? integer(t) : ""}</span>
+          ))}
+        </div>
+
+        {lanes.map((l) => (
+          <div class:list={["lane", l.key]}>
+            <div class="label">
+              <b>{l.label}</b>
+              <span>{l.detail}</span>
+            </div>
+            <div class="track">
+              <span class="bar" data-bar={l.key}></span>
+              {l.key === "after" && <span class="extra" data-extra />}
+            </div>
+            <span class="score num" data-score={l.key} data-final={l.score}>
+              {integer(l.score)}
+            </span>
+          </div>
         ))}
       </div>
 
-      {lanes.map((l) => (
-        <div class:list={["lane", l.key]} aria-hidden="true">
-          <div class="label">
-            <b>{l.label}</b>
-            <span>{l.detail}</span>
-          </div>
-          <div class="track">
-            <span class="bar" data-bar={l.key}></span>
-            {l.key === "after" && <span class="extra" data-extra />}
-          </div>
-          <span class="score num" data-score={l.key} data-final={l.score}>
-            {integer(l.score)}
-          </span>
-        </div>
-      ))}
-
-      <div class="gain" aria-hidden="true">
-        <span class="result" data-result>
-          <b class="num">+{gain}</b>
-          <small>% mais rápido</small>
+      <div class="result" data-result aria-hidden="true">
+        <b class="num" data-gain={gainValue.toFixed(1)}>
+          +{gain}&nbsp;%
+        </b>
+        <span class="say">
+          <span>mais rápido depois da troca</span>
+          <small class="num">
+            {integer(before)} → {integer(after)} pontos
+          </small>
         </span>
       </div>
     </div>
@@ -82,16 +100,52 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
   .race {
     --label: 128px;
     --score: 64px;
-    position: relative;
+    --lane-gap: 28px;
+    --track: 40px;
     display: grid;
-    gap: 28px;
-    padding-top: 28px;
   }
 
-  /* a régua dos pontos, alinhada com as raias */
+  /* --- o nome do teste e como ler a régua --- */
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--edge);
+  }
+
+  .test {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 500 var(--fs-lg) / 1.2 var(--font-display);
+    color: var(--ink);
+  }
+
+  .test :global(.icon) {
+    width: 22px;
+    height: 22px;
+    color: var(--gpu);
+  }
+
+  .unit {
+    font-size: var(--fs-sm);
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  /* --- a régua e as duas raias --- */
+  .plot {
+    position: relative;
+    display: grid;
+    gap: var(--lane-gap);
+    padding-top: 40px;
+  }
+
   .scale {
     position: absolute;
-    inset: 0 calc(var(--score) + 16px) 0 calc(var(--label) + 16px);
+    inset: 16px calc(var(--score) + 16px) 0 calc(var(--label) + 16px);
     border-left: 1px solid var(--edge);
     pointer-events: none;
   }
@@ -101,9 +155,15 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
     top: 0;
     bottom: 0;
     width: 0;
+    padding-left: 6px;
     border-left: 1px dashed var(--edge);
     font-size: var(--fs-xs);
+    line-height: 1;
     color: var(--faint);
+  }
+
+  .scale span:first-child {
+    border-left: 0;
   }
 
   .scale span:empty {
@@ -119,7 +179,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
 
   .label {
     display: grid;
-    gap: 2px;
+    gap: 4px;
   }
 
   .label b {
@@ -135,7 +195,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
 
   .track {
     position: relative;
-    height: 40px;
+    height: var(--track);
   }
 
   .bar {
@@ -151,7 +211,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
   }
 
   .after .bar {
-    background: color-mix(in oklab, var(--gpu) 42%, var(--stage));
+    background: color-mix(in oklab, var(--gpu) 36%, var(--stage));
     transform: scaleX(var(--after));
   }
 
@@ -166,70 +226,85 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
     background: var(--gpu);
   }
 
-  /* onde o "antes" parou, cruzando as duas raias */
+  /* onde o "antes" parou, descendo até o fim da raia do "depois" */
   .before .track::after {
     content: "";
     position: absolute;
-    top: 0;
-    bottom: -68px;
+    top: -6px;
+    bottom: calc(-1 * (var(--lane-gap) + var(--track) + 6px));
     left: calc(var(--before) * 100%);
     border-left: 1.5px dashed var(--edge-3);
   }
 
   .score {
     font: 600 var(--fs-xl) / 1 var(--font-num);
-    color: var(--ink);
+    color: var(--text);
     text-align: right;
   }
 
-  /* a chave entre as duas pontas e o ganho embaixo dela */
-  .gain {
-    position: relative;
-    height: 64px;
-    margin-left: calc(var(--label) + 16px);
-    margin-right: calc(var(--score) + 16px);
+  .after .score {
+    color: var(--ink);
   }
 
+  /* --- o ganho, embaixo das raias, alinhado com o começo delas --- */
   .result {
-    position: absolute;
-    top: 4px;
-    right: calc((1 - var(--before)) * 100%);
     display: flex;
-    align-items: baseline;
-    gap: 6px;
-    padding-right: 12px;
-    white-space: nowrap;
+    align-items: center;
+    gap: 16px;
+    margin: 32px 0 0 calc(var(--label) + 16px);
   }
 
   .result b {
     font: 600 var(--num-lg) / 1 var(--font-num);
     letter-spacing: -0.02em;
+    color: var(--gpu);
+    white-space: nowrap;
+  }
+
+  .say {
+    display: grid;
+    gap: 6px;
+  }
+
+  .say span {
+    font: 500 var(--fs-base) / 1.2 var(--font-display);
     color: var(--ink);
   }
 
-  .result small {
-    font-size: var(--fs-base);
-    color: var(--muted);
+  .say small {
+    font-size: var(--fs-sm);
+    line-height: 1.2;
+    color: var(--faint);
   }
 
   .race[data-state="start"] .bar {
     transform: scaleX(0);
   }
 
-  .race[data-state] .extra {
-    clip-path: inset(0 100% 0 0);
-  }
-
-  /* o ganho sai da linha tracejada para a esquerda, embaixo do "antes" */
+  .race[data-state] .extra,
   .race[data-state] .result {
-    clip-path: inset(0 0 0 100%);
+    clip-path: inset(0 100% 0 0);
   }
 
   @media (max-width: 560px) {
     .race {
       --label: 0px;
       --score: 52px;
-      gap: 20px;
+      --lane-gap: 20px;
+      --track: 28px;
+    }
+
+    .test {
+      font-size: var(--fs-base);
+    }
+
+    .test :global(.icon) {
+      width: 18px;
+      height: 18px;
+    }
+
+    .unit {
+      font-size: var(--fs-xs);
     }
 
     .scale {
@@ -253,34 +328,30 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
       font-size: var(--fs-base);
     }
 
-    .track {
-      height: 28px;
-    }
-
+    /* no celular o rótulo fica em cima da barra: a linha tracejada desce o rótulo também */
     .before .track::after {
-      bottom: -84px;
+      bottom: calc(-1 * (var(--lane-gap) + var(--track) + 30px));
     }
 
     .score {
       font-size: var(--fs-lg);
     }
 
-    .gain {
-      margin-left: 0;
-      margin-right: calc(var(--score) + 12px);
-    }
-
     .result {
-      gap: 4px;
-      padding-right: 8px;
+      gap: 12px;
+      margin: 24px 0 0;
     }
 
     .result b {
       font-size: var(--num-md);
     }
 
-    .result small {
-      font-size: var(--fs-sm);
+    .say span {
+      font-size: var(--fs-md);
+    }
+
+    .say small {
+      font-size: var(--fs-xs);
     }
   }
 </style>
