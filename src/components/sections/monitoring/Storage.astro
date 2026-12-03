@@ -4,15 +4,18 @@
  * os contatos dourados e a chave M, o controlador, o cache, as duas memórias flash com as
  * células à mostra e o parafuso na meia-lua da ponta. Ao aparecer, uma gravação passa pelas
  * células, coluna a coluna, enquanto o total gravado sobe; a vida útil desce de 100 % até 94 %
- * na régua embaixo. É isso que gasta um SSD, e é isso que o CoreBi acompanha.
+ * na régua embaixo. É isso que gasta um SSD, e é isso que o CoreBi acompanha. As peças não
+ * levam rótulo: embaixo do desenho fica só a legenda "SSD".
  */
 import Section from "@/components/layout/Section.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 
+// "ainda aguenta?" fica junto: em telas médias o título quebra antes do "ainda", não no meio
+const title = "Quanto o seu SSD ainda\u00a0aguenta?";
 const life = 94;
 const written = "18,4";
 
-// --- o desenho (quadro de 1000 × 210), gerado no build ---
+// --- o desenho (quadro de 1000 × 132, a partir de y 34), gerado no build ---
 const range = (from: number, to: number, step: number) =>
   Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
 
@@ -29,6 +32,8 @@ const cells = chips.flatMap((x0, n) =>
   }),
 );
 const lit = Math.round(cells.length * LIT);
+// as células gravadas, na ordem da gravação
+const writtenCells = cells.filter((c) => c.order < lit).sort((a, b) => a.order - b.order);
 
 // os contatos do encaixe, na borda esquerda, interrompidos pela chave M
 const fingers = range(46, 152, 5.6).filter((y) => y + 3.2 < 125 || y > 139);
@@ -48,21 +53,15 @@ const traces = [
   "M216 46 H414 M216 49.5 H414",
 ].join(" ");
 
-// as chaves embaixo do desenho: onde está cada parte, com o nome
-const parts = [
-  { name: "Controlador", from: 108, to: 212, short: false },
-  { name: "Cache", from: 240, to: 330, short: true },
-  { name: "Memória flash", from: 420, to: 860, short: false },
-];
 const ticks = range(0, 100, 10);
 ---
 
 <Section id="discos" label="discos-title">
   <SectionHead
     id="discos-title"
-    title="Saiba antes que o SSD falhe."
-    soft="Sem perder nenhum arquivo."
-    lead="Todo SSD gasta um pouco a cada gravação. O CoreBi lê a saúde de cada disco, direto dele, e mostra quanta vida ainda resta."
+    title={title}
+    soft="Ele mesmo conta."
+    lead="Cada gravação gasta um pouquinho do disco, e o SSD vai anotando. O CoreBi lê essas anotações e mostra quanta vida ainda resta."
   />
 
   <div
@@ -72,7 +71,7 @@ const ticks = range(0, 100, 10);
     aria-label={`Exemplo: SSD com ${life} % de vida útil`}
   >
     <div class="stick" aria-hidden="true">
-      <svg viewBox="0 0 1000 210">
+      <svg viewBox="0 34 1000 132">
         <!-- a placa: os contatos à esquerda com a chave M, a meia-lua do parafuso à direita -->
         <path
           d="M14 40 H948 A12 12 0 0 1 960 52 V88 A12 12 0 0 0 960 112 V148 A12 12 0 0 1 948 160 H14 A8 8 0 0 1 6 152 V139 H17 A3 3 0 0 0 17 125 H6 V48 A8 8 0 0 1 14 40 Z"
@@ -113,6 +112,10 @@ const ticks = range(0, 100, 10);
             />
           </>
         ))}
+        <!--
+          cada célula: o quadradinho apagado e, nas gravadas, a cor do armazenamento por cima.
+          A cópia clara (hot) só acende no instante em que a célula é gravada
+        -->
         {cells.map((c) => (
           <rect
             x={c.x.toFixed(1)}
@@ -120,7 +123,28 @@ const ticks = range(0, 100, 10);
             width="8.5"
             height="10"
             rx="1.5"
-            class:list={["cell", { on: c.order < lit }]}
+            class="cell"
+          />
+        ))}
+        {writtenCells.map((c) => (
+          <rect
+            x={c.x.toFixed(1)}
+            y={c.y.toFixed(1)}
+            width="8.5"
+            height="10"
+            rx="1.5"
+            class="cell-on"
+            data-order={c.order}
+          />
+        ))}
+        {writtenCells.map((c) => (
+          <rect
+            x={c.x.toFixed(1)}
+            y={c.y.toFixed(1)}
+            width="8.5"
+            height="10"
+            rx="1.5"
+            class="cell-hot"
             data-order={c.order}
           />
         ))}
@@ -129,17 +153,8 @@ const ticks = range(0, 100, 10);
         <circle cx="960" cy="100" r="10" class="screw"></circle>
         <circle cx="960" cy="100" r="6" class="line"></circle>
         <path d="M956.5 96.5 L963.5 103.5 M963.5 96.5 L956.5 103.5" class="screw-cross"></path>
-
-        <!-- as chaves das partes -->
-        {parts.map((p) => (
-          <path d={`M${p.from} 170 V176 H${p.to} V170`} class="brace" />
-        ))}
       </svg>
-      {parts.map((p) => (
-        <span class:list={["part-name", { short: p.short }]} style={`left:${p.from / 10}%`}>
-          {p.name}
-        </span>
-      ))}
+      <span class="caption">SSD</span>
     </div>
 
     <div class="life">
@@ -202,6 +217,11 @@ const ticks = range(0, 100, 10);
 </script>
 
 <style>
+  /* o texto do topo quebra em linhas do mesmo tamanho, sem uma ou duas palavras sobrando no fim */
+  :global(#discos .lead) {
+    text-wrap: balance;
+  }
+
   .drive {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -291,31 +311,41 @@ const ticks = range(0, 100, 10);
     stroke-linecap: round;
   }
 
-  .brace {
-    fill: none;
-    stroke: var(--edge-3);
+  /* a legenda do desenho: o nome da peça, com o ponto na cor dela */
+  .caption {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    font: 500 var(--fs-sm) / 1 var(--font-display);
+    color: var(--muted);
   }
 
-  .part-name {
-    position: absolute;
-    top: calc(184 / 210 * 100%);
-    font-size: var(--fs-xs);
-    color: var(--faint);
-    white-space: nowrap;
+  .caption::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--storage);
   }
 
-  /* cada célula: um quadradinho apagado; as gravadas ficam na cor do armazenamento, e as que
-     acabaram de ser gravadas ficam mais claras por um instante */
+  /* cada célula: um quadradinho apagado; as gravadas ficam na cor do armazenamento, e a que
+     acabou de ser gravada fica mais clara por um instante e esfria até a cor dela */
   .cell {
     fill: var(--draw-faint);
   }
 
-  .cell.on {
+  .cell-on {
     fill: color-mix(in oklab, var(--storage) 72%, var(--draw-fill-2));
   }
 
-  .cell.fresh {
-    fill: color-mix(in oklab, var(--storage) 60%, var(--ink));
+  .cell-hot {
+    fill: color-mix(in oklab, var(--storage) 55%, var(--ink));
+    opacity: 0;
+  }
+
+  .drive[data-state="start"] .cell-on {
+    opacity: 0;
   }
 
   /* --- a régua da vida útil, de 0 a 100 % --- */
@@ -465,8 +495,8 @@ const ticks = range(0, 100, 10);
       margin-left: -8px;
     }
 
-    .part-name.short {
-      display: none;
+    .caption {
+      margin-left: 8px;
     }
   }
 </style>
