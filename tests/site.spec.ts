@@ -5,7 +5,10 @@ const sections = [
   "abertura",
   "sobre",
   "monitoramento",
+  "discos",
+  "rede",
   "jogos",
+  "benchmark",
   "teste",
   "drivers",
   "apps",
@@ -35,17 +38,14 @@ const horizontalOverflow = (page: Page) =>
 const topOf = (page: Page, id: string) =>
   page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top);
 
-/** Quanto o cabeçalho fixo ocupa: é onde as seções param quando o menu leva até elas. */
-const headerSpace = (page: Page) =>
-  page.evaluate(() => {
-    const value = getComputedStyle(document.documentElement).getPropertyValue("--header-space");
-    const probe = document.createElement("div");
-    probe.style.height = value;
-    document.body.append(probe);
-    const px = probe.getBoundingClientRect().height;
-    probe.remove();
-    return px;
-  });
+/**
+ * Onde a seção para quando o menu leva até ela: logo abaixo do cabeçalho no celular, e no topo
+ * da janela no computador, onde cada seção ocupa a tela e a rolagem assenta nela.
+ */
+const stopOf = (page: Page, id: string) =>
+  page
+    .locator(`#${id}`)
+    .evaluate((el) => Number.parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
 
 test.describe("página inicial", () => {
   test("carrega sem erros e com o título certo", async ({ page }) => {
@@ -137,18 +137,19 @@ test.describe("página inicial", () => {
   test("um link da antiga versão do celular cai na seção de mesmo nome", async ({ page }) => {
     await page.goto("/#m-drivers");
     await expect(page).toHaveURL(/#drivers$/);
-    const space = await headerSpace(page);
-    await expect.poll(async () => Math.abs((await topOf(page, "drivers")) - space)).toBeLessThan(2);
+    const stop = await stopOf(page, "drivers");
+    await expect.poll(async () => Math.abs((await topOf(page, "drivers")) - stop)).toBeLessThan(2);
   });
 
   test("com movimento reduzido, nada espera animação", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await page.locator("#baixar").scrollIntoViewIfNeeded();
-    // nenhuma demonstração fica zerada esperando entrar na tela
-    await expect(page.locator(".armed")).toHaveCount(0);
-    await expect(page.locator('[data-sensors-tile] [data-stat="temp"]')).not.toHaveText("0");
-    await expect(page.locator("#monitoramento .grid > *").first()).toHaveCSS("opacity", "1");
+    // nenhuma cena fica no começo esperando entrar na tela: todas mostram o estado final
+    await expect(page.locator('[data-state="start"], [data-state="pile"]')).toHaveCount(0);
+    await expect(page.locator('#monitoramento [data-read="cpu"] [data-value]')).not.toHaveText("0");
+    await expect(page.locator("#discos [data-life]")).toHaveText("94");
+    await expect(page.locator("#drivers [data-was]")).toBeVisible();
   });
 
   test("todo número usa algarismos de largura fixa", async ({ page }) => {
@@ -250,10 +251,22 @@ test.describe("computador", () => {
       .getByRole("navigation", { name: "Seções", exact: true })
       .getByRole("link", { name: "Instalar" })
       .click();
-    const space = await headerSpace(page);
-    await expect
-      .poll(async () => Math.abs((await topOf(page, "instalar")) - space))
-      .toBeLessThan(2);
+    await expect.poll(async () => Math.abs(await topOf(page, "instalar"))).toBeLessThan(2);
+  });
+
+  test("cada seção ocupa uma tela e a rolagem assenta nela", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator("html")).toHaveCSS("scroll-snap-type", "y mandatory");
+    // nenhuma seção passa da altura da janela: parar nela mostra a seção inteira
+    const tall = await page
+      .locator("main > section")
+      .evaluateAll((els) =>
+        els
+          .filter((el) => el.getBoundingClientRect().height > window.innerHeight + 1)
+          .map((el) => el.id),
+      );
+    expect(tall).toEqual([]);
   });
 });
 
@@ -272,10 +285,8 @@ test.describe("celular", () => {
     );
     await sheet.getByRole("link", { name: /^Instalar/ }).click();
     await expect(sheet).toBeHidden();
-    const space = await headerSpace(page);
-    await expect
-      .poll(async () => Math.abs((await topOf(page, "instalar")) - space))
-      .toBeLessThan(2);
+    const stop = await stopOf(page, "instalar");
+    await expect.poll(async () => Math.abs((await topOf(page, "instalar")) - stop)).toBeLessThan(2);
     await expect(page.locator("[data-where]")).toHaveText("Instalar");
   });
 

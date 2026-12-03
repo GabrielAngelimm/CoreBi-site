@@ -8,10 +8,13 @@ import Apps from "@/components/sections/apps/Apps.astro";
 import Drivers from "@/components/sections/drivers/Drivers.astro";
 import Faq from "@/components/sections/faq/Faq.astro";
 import Final from "@/components/sections/final/Final.astro";
-import Gaming from "@/components/sections/gaming/Gaming.astro";
+import Benchmark from "@/components/sections/gaming/Benchmark.astro";
+import Overlay from "@/components/sections/gaming/Overlay.astro";
 import Hero from "@/components/sections/hero/Hero.astro";
 import InstallSteps from "@/components/sections/install-steps/InstallSteps.astro";
-import Monitoring from "@/components/sections/monitoring/Monitoring.astro";
+import Network from "@/components/sections/monitoring/Network.astro";
+import Sensors from "@/components/sections/monitoring/Sensors.astro";
+import Storage from "@/components/sections/monitoring/Storage.astro";
 import StressTest from "@/components/sections/stress-test/StressTest.astro";
 import { getLatestRelease } from "@/lib/release";
 
@@ -26,8 +29,11 @@ const { installer } = release;
   <main id="inicio">
     <Hero release={release} />
     <About />
-    <Monitoring />
-    <Gaming />
+    <Sensors />
+    <Storage />
+    <Network />
+    <Overlay />
+    <Benchmark />
     <StressTest />
     <Drivers />
     <Apps />

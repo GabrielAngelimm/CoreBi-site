@@ -1,0 +1,322 @@
+---
+/**
+ * Saúde do SSD: um SSD M.2 desenhado em tamanho grande, com as células das memórias à mostra.
+ * Ao aparecer, as células acendem enquanto o total gravado sobe, e a vida útil desce de 100 %
+ * até 94 % na régua embaixo: é isso que gasta um SSD, e é isso que o CoreBi acompanha.
+ */
+import Section from "@/components/layout/Section.astro";
+import SectionHead from "@/components/ui/SectionHead.astro";
+
+const life = 94;
+const written = "18,4";
+
+// cada memória do SSD (NAND) tem 14 × 5 células; quantas acendem conta o tanto já gravado
+const COLS = 14;
+const ROWS = 5;
+const nand = [430, 650].map((x0) =>
+  Array.from({ length: COLS * ROWS }, (_, i) => ({
+    x: x0 + 14 + (i % COLS) * 13,
+    y: 64 + Math.floor(i / COLS) * 15,
+    col: i % COLS,
+  })),
+);
+// os contatos dourados do encaixe, na borda esquerda, com o chanfro (a chave M) no meio
+const fingers = Array.from({ length: 15 }, (_, i) => 50 + i * 6.7).filter((_, i) => i !== 10);
+const ticks = Array.from({ length: 11 }, (_, i) => i * 10);
+---
+
+<Section id="discos" label="discos-title">
+  <SectionHead
+    id="discos-title"
+    title="Saiba antes que o SSD falhe."
+    soft="Sem perder nenhum arquivo."
+    lead="Todo SSD gasta um pouco a cada gravação. O CoreBi lê a saúde de cada disco, direto dele, e mostra quanta vida ainda resta."
+  />
+
+  <div
+    class="drive"
+    data-storage
+    role="group"
+    aria-label={`Exemplo: SSD com ${life} % de vida útil`}
+  >
+    <svg viewBox="0 0 1000 200" aria-hidden="true" class="stick">
+      <!-- a placa do SSD: encaixe dourado à esquerda, meia-lua do parafuso à direita -->
+      <path
+        d="M40 40 H948 A12 12 0 0 1 960 52 V92 A10 10 0 0 0 960 112 V148 A12 12 0 0 1 948 160 H40 Z"
+        class="pcb"
+      ></path>
+      <path d="M4 44 H40 V156 H4 Z M4 118 h14 v8 h-14 z" class="edge" fill-rule="evenodd"></path>
+      {fingers.map((y) => (
+        <rect x="8" y={y} width="28" height="3.6" rx="1" class="finger" />
+      ))}
+      <!-- controlador e cache -->
+      <rect x="120" y="58" width="104" height="84" rx="8" class="ctrl"></rect>
+      <rect x="146" y="84" width="52" height="32" rx="4" class="mark"></rect>
+      <rect x="262" y="66" width="104" height="68" rx="6" class="ctrl"></rect>
+      <!-- as duas memórias, com as células -->
+      {nand.map((cells, n) => (
+        <g>
+          <rect x={[430, 650][n]} y="50" width="200" height="100" rx="8" class="chip" />
+          {cells.map((c) => (
+            <rect
+              x={c.x}
+              y={c.y}
+              width="9"
+              height="10"
+              rx="1.5"
+              class="cell"
+              data-col={c.col + n * COLS}
+            />
+          ))}
+        </g>
+      ))}
+      <path d="M870 70v60M890 70v60M910 70v60" class="caps"></path>
+    </svg>
+
+    <div class="life">
+      <div class="life-head">
+        <span>Vida útil</span>
+        <b class="num">
+          <span data-life>{life}</span>
+          <small>%</small>
+        </b>
+      </div>
+      <div class="ruler" style={`--life:${life / 100}`}>
+        <span class="fill" data-life-fill></span>
+        <span class="needle" data-life-needle></span>
+      </div>
+      <div class="ticks" aria-hidden="true">
+        {ticks.map((t) => (
+          <span style={`left:${t}%`}>{t % 50 === 0 ? `${100 - t}` : ""}</span>
+        ))}
+      </div>
+    </div>
+
+    <dl class="reads">
+      <div>
+        <dt>Total gravado</dt>
+        <dd>
+          <span class="num" data-written>
+            {written}
+          </span>
+          <small>TB</small>
+        </dd>
+      </div>
+      <div>
+        <dt>Temperatura</dt>
+        <dd>
+          <span class="num">41</span>
+          <small>°C</small>
+        </dd>
+      </div>
+      <div>
+        <dt>Tempo ligado</dt>
+        <dd>
+          <span class="num">3.212</span>
+          <small>h</small>
+        </dd>
+      </div>
+      <div>
+        <dt>Situação</dt>
+        <dd class="ok">Boa</dd>
+      </div>
+    </dl>
+  </div>
+</Section>
+
+<script>
+  import "./storage.client";
+</script>
+
+<style>
+  .drive {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(28px, 4svh, 48px) clamp(40px, 6vw, 96px);
+    margin-top: clamp(40px, 7svh, 72px);
+  }
+
+  .stick {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: auto;
+  }
+
+  .pcb {
+    fill: var(--draw-fill);
+    stroke: var(--draw-line);
+    stroke-width: 1.5;
+  }
+
+  .edge {
+    fill: var(--draw-fill);
+    stroke: var(--draw-line);
+  }
+
+  .finger {
+    fill: var(--gold);
+    opacity: 0.7;
+  }
+
+  .ctrl,
+  .chip {
+    fill: var(--draw-fill-2);
+    stroke: var(--draw-line);
+  }
+
+  .mark {
+    fill: none;
+    stroke: var(--draw-faint);
+  }
+
+  .caps {
+    stroke: var(--draw-line);
+    stroke-width: 8;
+    stroke-linecap: round;
+  }
+
+  /* cada célula: um quadradinho apagado; as gravadas ficam na cor do armazenamento */
+  .cell {
+    fill: var(--draw-faint);
+  }
+
+  .cell.on {
+    fill: color-mix(in oklab, var(--storage) 70%, var(--draw-fill-2));
+  }
+
+  /* --- a régua da vida útil --- */
+  .life-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: var(--fs-md);
+    color: var(--muted);
+  }
+
+  .life-head b {
+    font: 600 var(--num-lg) / 1 var(--font-num);
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .life-head small {
+    margin-left: 4px;
+    font: 400 var(--fs-lg) / 1 var(--font-text);
+    color: var(--faint);
+  }
+
+  .ruler {
+    position: relative;
+    height: 10px;
+    margin-top: 18px;
+    overflow: hidden;
+    border-radius: var(--r-pill);
+    background: var(--fill-2);
+  }
+
+  .fill {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--storage);
+    transform: scaleX(var(--life));
+    transform-origin: left;
+  }
+
+  .needle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 2px;
+    background: var(--ink);
+    transform: translateX(calc(var(--life) * 100cqw));
+  }
+
+  .ruler {
+    container-type: inline-size;
+  }
+
+  .ticks {
+    position: relative;
+    height: 20px;
+    margin-top: 8px;
+    font-size: var(--fs-xs);
+    color: var(--faint);
+  }
+
+  .ticks span {
+    position: absolute;
+    top: 0;
+    translate: -50% 0;
+  }
+
+  .ticks span:first-child {
+    translate: 0 0;
+  }
+
+  .ticks span:last-child {
+    translate: -100% 0;
+  }
+
+  /* --- leituras ao lado da régua --- */
+  .reads {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-self: end;
+    margin: 0;
+  }
+
+  .reads div {
+    padding-left: 20px;
+    border-left: 1px solid var(--edge);
+  }
+
+  .reads dt {
+    font-size: var(--fs-sm);
+    color: var(--muted);
+  }
+
+  .reads dd {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin: 8px 0 0;
+    font: 600 var(--num-sm) / 1 var(--font-num);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .reads small {
+    font: 400 var(--fs-sm) / 1 var(--font-text);
+    color: var(--faint);
+  }
+
+  .reads .ok {
+    color: var(--success);
+  }
+
+  @media (max-width: 900px) {
+    .drive {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .reads {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px 0;
+    }
+
+    .reads div:nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+
+  @media (max-width: 560px) {
+    /* no celular o SSD fica deitado e encosta nas margens, para as células terem tamanho */
+    .stick {
+      width: calc(100% + 16px);
+      margin-left: -8px;
+    }
+  }
+</style>

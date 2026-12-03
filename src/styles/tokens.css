@@ -64,6 +64,22 @@
   --net: #e3d45b;
   --cpu-soft: rgb(31 138 72 / 14%);
 
+  /*
+   * calor no desenho do processador (Teste de carga), do frio ao limite. Só aparece no
+   * processador desenhado, nunca como cor de peça
+   */
+  --heat-0: #173f3b;
+  --heat-0-vivid: #1f9c8f; /* o frio pintado sobre a foto do silício */
+  --heat-1: #c98a2e;
+  --heat-2: #e0573f;
+
+  /* desenhos técnicos (placa-mãe, SSD, placa de vídeo): o traço e o miolo das peças */
+  --draw-line: rgb(255 255 255 / 16%);
+  --draw-faint: rgb(255 255 255 / 7%);
+  --draw-fill: #161b1e;
+  --draw-fill-2: #1c2226;
+  --gold: #b8955a;
+
   /* mostradores (anéis, trilhos e marcas), do mais discreto ao mais visível */
   --dial-ring: #1c2124;
   --dial-line: #262c2f;

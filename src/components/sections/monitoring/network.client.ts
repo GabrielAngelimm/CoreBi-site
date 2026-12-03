@@ -1,62 +1,79 @@
 /**
- * Rede: quando o painel aparece, as barras sobem do chão uma depois da outra, variam por alguns
- * segundos e param; as velocidades contam até o valor. Repete ao voltar para a seção.
- * A altura muda por transform em cada barra, direto no elemento: nada de layout por quadro.
+ * Rede: primeiro a conexão parada, com os pacotes correndo e latências baixas. Depois o
+ * download enche a conexão: os pacotes do trecho até a internet ficam lentos (playbackRate,
+ * sem pulo), uma fila se forma no roteador e a latência sobe até 142 ms. Aí o veredito abre.
+ * Uns segundos depois os pacotes param, para nada ficar girando à toa.
  */
-import {
-  burst,
-  onEachEntry,
-  prefersReducedMotion,
-  random,
-  required,
-  reserveWidth,
-  tween,
-} from "@/scripts/motion";
+import { required, reserveWidth, scene, tween, wait } from "@/scripts/motion";
 
-const root = required(document, "[data-network]");
-const tile = root.closest<HTMLElement>("[data-network-tile]") ?? root;
-const bars = [...root.children] as HTMLElement[];
-const stats = [...tile.querySelectorAll<HTMLElement>("[data-stat]")].map((el) => ({
-  el,
-  target: Number(el.textContent),
-}));
-const LIVE_TICKS = 4;
-const RISE_GAP_MS = 18; // uma barra depois da outra, da esquerda para a direita
+const route = required(document, "[data-network]");
+const local = required(route, "[data-link='local'] .wire");
+const net = required(route, "[data-link='net'] .wire");
+const msNet = required(route, "[data-ms-net]");
+const tagNet = required(route, "[data-tag-net]");
+const load = required(route, "[data-load]");
+const mbps = required(route, "[data-mbps]");
+const verdict = required(route, "[data-verdict]");
 
-function vary(): void {
-  for (const bar of bars) {
-    const level = bar.classList.contains("up") ? random(0.2, 0.65) : random(0.3, 1);
-    bar.style.transform = `scaleY(${level.toFixed(3)})`;
-  }
+const IDLE_MS = 18;
+const FULL_MS = 142;
+const MBPS = 486;
+
+reserveWidth(msNet, "142");
+
+const packets = (wire: HTMLElement) =>
+  [...wire.querySelectorAll("i")].flatMap((i) => i.getAnimations());
+
+function rate(wire: HTMLElement, value: number): void {
+  for (const a of packets(wire)) a.updatePlaybackRate(value);
 }
 
-function floor(): void {
-  for (const bar of bars) bar.style.transform = "scaleY(0.02)";
+function running(on: boolean): void {
+  route.style.setProperty("--run", on ? "running" : "paused");
 }
 
-const live = burst();
-// com JavaScript o painel espera zerado até aparecer, para a contagem não piscar do valor final
-if (!prefersReducedMotion()) {
-  floor();
-  for (const { el, target } of stats) {
-    reserveWidth(el, String(target));
-    el.textContent = "0";
-  }
+let run = 0;
+
+function reset(): void {
+  run++;
+  route.dataset["state"] = "start";
+  route.classList.remove("full");
+  running(false);
+  rate(local, 1);
+  rate(net, 1);
+  msNet.textContent = String(IDLE_MS);
+  tagNet.textContent = "conexão parada";
+  load.style.setProperty("--p", "0");
+  mbps.textContent = "0\u00a0Mbps";
 }
-onEachEntry(
-  tile,
-  () => {
-    floor();
-    void root.getBoundingClientRect();
-    bars.forEach((bar, i) => (bar.style.transitionDelay = `${i * RISE_GAP_MS}ms`));
-    vary();
-    window.setTimeout(() => {
-      for (const bar of bars) bar.style.transitionDelay = "";
-      live(vary, 1100, LIVE_TICKS);
-    }, 1100);
-    for (const { el, target } of stats) {
-      void tween(1400, (k) => (el.textContent = String(Math.round(target * k))));
-    }
-  },
-  0.5,
-);
+
+async function play(): Promise<void> {
+  reset();
+  const id = run;
+  running(true);
+  await wait(2000);
+  if (id !== run) return;
+
+  // o download começa: a barra enche, a fila cresce e a latência sobe junto
+  route.classList.add("full");
+  tagNet.textContent = "conexão cheia";
+  rate(net, 0.35);
+  await tween(2600, (p) => {
+    if (id !== run) return;
+    load.style.setProperty("--p", p.toFixed(3));
+    mbps.textContent = `${Math.round(MBPS * p)}\u00a0Mbps`;
+    msNet.textContent = String(Math.round(IDLE_MS + (FULL_MS - IDLE_MS) * p));
+  });
+  if (id !== run) return;
+
+  delete route.dataset["state"];
+  verdict.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }], {
+    duration: 420,
+    easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+  });
+
+  await wait(5000);
+  if (id === run) running(false);
+}
+
+scene(route, { reset, play: () => void play() });

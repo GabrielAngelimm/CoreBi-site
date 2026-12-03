@@ -1226,4 +1226,11 @@ const trace = Array.from({ length: 61 }, (_, i) => {
       padding: 16px;
     }
   }
+
+  /* notebooks: o título chega mais perto dos passos, para tudo caber numa tela */
+  @media (min-width: 1024px) and (max-height: 800px) {
+    .layout {
+      margin-top: 32px;
+    }
+  }
 </style>

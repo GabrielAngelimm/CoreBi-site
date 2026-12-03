@@ -1,0 +1,286 @@
+---
+/**
+ * Benchmark: o antes e o depois de um upgrade como duas raias, uma sobre a outra, na mesma
+ * régua de pontos. As duas saem juntas e no mesmo tempo, então a do PC novo corre na frente e
+ * vai mais longe. No fim, o pedaço que o PC novo andou além do antigo acende e vira o ganho,
+ * com uma linha tracejada marcando onde o antigo parou.
+ */
+import Section from "@/components/layout/Section.astro";
+import Split from "@/components/layout/Split.astro";
+import SectionHead from "@/components/ui/SectionHead.astro";
+import { features } from "@/data/features";
+import { decimal, integer } from "@/lib/format";
+
+// resultado de exemplo: depois de trocar a placa de vídeo, 12,6 % mais rápido
+const before = 3420;
+const after = 3850;
+const top = 4500;
+const gain = decimal(((after - before) / before) * 100);
+const lanes = [
+  { key: "before", label: "Antes", detail: "GTX 1660 Super", score: before },
+  { key: "after", label: "Depois", detail: "RTX 4060 Ti", score: after },
+];
+const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
+---
+
+<Section id="benchmark" label="bench-title" tone="stage">
+  <Split>
+    <Fragment slot="text">
+      <SectionHead
+        id="bench-title"
+        layout="stack"
+        title="Trocou de peça?"
+        soft="Veja quanto o PC ganhou."
+      />
+      <p class="lead">{features.benchmark.text}</p>
+    </Fragment>
+
+    <div
+      class="race"
+      data-bench
+      style={{ "--before": before / top, "--after": after / top }}
+      role="img"
+      aria-label={`Benchmark: antes ${integer(before)} pontos, depois ${integer(after)} pontos, ${gain} % mais rápido`}
+    >
+      <div class="scale" aria-hidden="true">
+        {ticks.map((t) => (
+          <span style={`left:${(t / top) * 100}%`}>{t % 1000 === 0 ? integer(t) : ""}</span>
+        ))}
+      </div>
+
+      {lanes.map((l) => (
+        <div class:list={["lane", l.key]} aria-hidden="true">
+          <div class="label">
+            <b>{l.label}</b>
+            <span>{l.detail}</span>
+          </div>
+          <div class="track">
+            <span class="bar" data-bar={l.key}></span>
+            {l.key === "after" && <span class="extra" data-extra />}
+          </div>
+          <span class="score num" data-score={l.key} data-final={l.score}>
+            {integer(l.score)}
+          </span>
+        </div>
+      ))}
+
+      <div class="gain" aria-hidden="true">
+        <span class="result" data-result>
+          <b class="num">+{gain}</b>
+          <small>% mais rápido</small>
+        </span>
+      </div>
+    </div>
+  </Split>
+</Section>
+
+<script>
+  import "./benchmark.client";
+</script>
+
+<style>
+  .race {
+    --label: 128px;
+    --score: 64px;
+    position: relative;
+    display: grid;
+    gap: 28px;
+    padding-top: 28px;
+  }
+
+  /* a régua dos pontos, alinhada com as raias */
+  .scale {
+    position: absolute;
+    inset: 0 calc(var(--score) + 16px) 0 calc(var(--label) + 16px);
+    border-left: 1px solid var(--edge);
+    pointer-events: none;
+  }
+
+  .scale span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 1px dashed var(--edge);
+    font-size: var(--fs-xs);
+    color: var(--faint);
+  }
+
+  .scale span:empty {
+    border-left-style: dotted;
+  }
+
+  .lane {
+    display: grid;
+    grid-template-columns: var(--label) minmax(0, 1fr) var(--score);
+    align-items: center;
+    gap: 16px;
+  }
+
+  .label {
+    display: grid;
+    gap: 2px;
+  }
+
+  .label b {
+    font: 500 var(--fs-lg) / 1.2 var(--font-display);
+    color: var(--ink);
+  }
+
+  .label span {
+    font-size: var(--fs-xs);
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  .track {
+    position: relative;
+    height: 40px;
+  }
+
+  .bar {
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+    transform-origin: left;
+  }
+
+  .before .bar {
+    background: var(--fill-3);
+    transform: scaleX(var(--before));
+  }
+
+  .after .bar {
+    background: color-mix(in oklab, var(--gpu) 42%, var(--stage));
+    transform: scaleX(var(--after));
+  }
+
+  /* o ganho: o trecho do "depois" além de onde o "antes" parou, na cor cheia */
+  .extra {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--before) * 100%);
+    width: calc((var(--after) - var(--before)) * 100%);
+    border-radius: 0 6px 6px 0;
+    background: var(--gpu);
+  }
+
+  /* onde o "antes" parou, cruzando as duas raias */
+  .before .track::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: -68px;
+    left: calc(var(--before) * 100%);
+    border-left: 1.5px dashed var(--edge-3);
+  }
+
+  .score {
+    font: 600 var(--fs-xl) / 1 var(--font-num);
+    color: var(--ink);
+    text-align: right;
+  }
+
+  /* a chave entre as duas pontas e o ganho embaixo dela */
+  .gain {
+    position: relative;
+    height: 64px;
+    margin-left: calc(var(--label) + 16px);
+    margin-right: calc(var(--score) + 16px);
+  }
+
+  .result {
+    position: absolute;
+    top: 4px;
+    right: calc((1 - var(--before)) * 100%);
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding-right: 12px;
+    white-space: nowrap;
+  }
+
+  .result b {
+    font: 600 var(--num-lg) / 1 var(--font-num);
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .result small {
+    font-size: var(--fs-base);
+    color: var(--muted);
+  }
+
+  .race[data-state="start"] .bar {
+    transform: scaleX(0);
+  }
+
+  .race[data-state] .extra {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  /* o ganho sai da linha tracejada para a esquerda, embaixo do "antes" */
+  .race[data-state] .result {
+    clip-path: inset(0 0 0 100%);
+  }
+
+  @media (max-width: 560px) {
+    .race {
+      --label: 0px;
+      --score: 52px;
+      gap: 20px;
+    }
+
+    .scale {
+      inset-inline: 0 calc(var(--score) + 12px);
+    }
+
+    .lane {
+      grid-template-columns: minmax(0, 1fr) var(--score);
+      gap: 12px;
+      row-gap: 8px;
+    }
+
+    .label {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .label b {
+      font-size: var(--fs-base);
+    }
+
+    .track {
+      height: 28px;
+    }
+
+    .before .track::after {
+      bottom: -84px;
+    }
+
+    .score {
+      font-size: var(--fs-lg);
+    }
+
+    .gain {
+      margin-left: 0;
+      margin-right: calc(var(--score) + 12px);
+    }
+
+    .result {
+      gap: 4px;
+      padding-right: 8px;
+    }
+
+    .result b {
+      font-size: var(--num-md);
+    }
+
+    .result small {
+      font-size: var(--fs-sm);
+    }
+  }
+</style>

@@ -1,11 +1,11 @@
 ---
 /**
- * A abertura: o ícone do app no centro do mostrador, o título e os dois botões. O título é o
- * que manda (ele entra primeiro e é o maior); o ícone é a assinatura, o mostrador é cenário.
+ * A abertura: o símbolo do CoreBi, grande, o título e os dois botões, dentro do mostrador.
+ * O símbolo é a marca, então é o primeiro objeto da tela e se monta ao abrir; o título vem
+ * logo atrás. Nada de linha de versão: a abertura só diz o que o app é e onde baixar.
  */
-import AppIcon from "@/components/ui/AppIcon.astro";
 import Button from "@/components/ui/Button.astro";
-import Meta from "@/components/ui/Meta.astro";
+import Logo from "@/components/ui/Logo.astro";
 import { site } from "@/config/site";
 import { formatSize } from "@/lib/format";
 import type { Release } from "@/lib/release";
@@ -24,7 +24,7 @@ const size = formatSize(installer.sizeBytes);
   <div class="wrap content">
     <div class="badge">
       <Dial />
-      <AppIcon class="icon" enter />
+      <Logo class="mark" enter />
     </div>
     <h1 id="hero-title">
       <span>Monitore, teste</span>
@@ -50,7 +50,6 @@ const size = formatSize(installer.sizeBytes);
         <span class="long">Ver no </span>GitHub
       </Button>
     </div>
-    <Meta class="meta" items={[`Versão ${release.version}`, site.systems, size]} />
   </div>
 </section>
 
@@ -68,8 +67,9 @@ const size = formatSize(installer.sizeBytes);
     min-height: 100vh;
     min-height: 100svh;
     /* o bloco fica um pouco acima do meio, mais perto do cabeçalho */
-    padding: var(--header-space) 0 96px;
+    padding: var(--header-space) 0 72px;
     overflow: hidden;
+    scroll-snap-align: start;
   }
 
   /*
@@ -120,11 +120,14 @@ const size = formatSize(installer.sizeBytes);
   .badge {
     display: grid;
     place-items: center;
-    margin-bottom: 32px;
+    margin-bottom: clamp(20px, 3.5svh, 36px);
   }
 
-  .badge :global(.icon) {
-    --s: 88px;
+  /* o símbolo sem azulejo, do tamanho de um título de duas linhas: é ele que fica na memória */
+  .badge :global(.mark) {
+    width: clamp(120px, 19svh, 184px);
+    height: auto;
+    aspect-ratio: 1;
   }
 
   h1 {
@@ -161,10 +164,6 @@ const size = formatSize(installer.sizeBytes);
     margin-top: 40px;
   }
 
-  .content :global(.meta) {
-    margin-top: 20px;
-  }
-
   /*
    * Entrada, uma vez por visita. O título é o líder e sai primeiro, junto com o ícone que se
    * monta; o texto e os botões vêm logo atrás, com intervalos que encurtam (100, 80, 60 ms),
@@ -173,10 +172,6 @@ const size = formatSize(installer.sizeBytes);
   h1 {
     --rise: 14px;
     animation: rise 600ms var(--ease-out) both;
-  }
-
-  .badge :global(.icon) {
-    animation: fade-in 400ms var(--ease-out) both;
   }
 
   .lead {
@@ -189,18 +184,10 @@ const size = formatSize(installer.sizeBytes);
     animation: rise 500ms var(--ease-out) 180ms both;
   }
 
-  .content :global(.meta) {
-    animation: fade-in 500ms var(--ease-out) 240ms both;
-  }
-
   /* janelas baixas (notebook de 768 px): ícone menor, para o bloco respirar sob o cabeçalho */
   @media (min-width: 640px) and (max-height: 820px) {
     .badge {
       margin-bottom: 24px;
-    }
-
-    .badge :global(.icon) {
-      --s: 72px;
     }
 
     .actions {
@@ -231,8 +218,8 @@ const size = formatSize(installer.sizeBytes);
       margin-bottom: 8px;
     }
 
-    .badge :global(.icon) {
-      --s: 104px;
+    .badge :global(.mark) {
+      width: 132px;
     }
 
     h1 {
@@ -279,8 +266,7 @@ const size = formatSize(installer.sizeBytes);
   @media (prefers-reduced-motion: reduce) {
     h1,
     .lead,
-    .actions,
-    .content :global(.meta) {
+    .actions {
       animation: fade-in 400ms ease both;
     }
   }

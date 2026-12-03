@@ -1,122 +1,150 @@
 /**
- * Sensores: quando o painel aparece, a curva do último minuto se desenha da esquerda para a
- * direita, ponto a ponto, com as leituras acompanhando a ponta. Depois anda um ponto por
- * segundo durante alguns segundos, como no app, e descansa. Volta a tocar quando a pessoa sai
- * e volta. Com movimento reduzido fica o gráfico pronto, parado.
+ * Sensores: a linha de leitura atravessa a placa (ease-in-out, ela anda na tela) e cada
+ * leitura se abre quando a linha passa pela peça dela, do fio para fora. Depois os números
+ * oscilam por uns seis segundos, como as leituras do app, e o calor de cada peça segue o
+ * número. Então tudo descansa.
  */
+import { burst, random, required, scene, wait } from "@/scripts/motion";
 import { decimal, integer } from "@/lib/format";
-import {
-  burst,
-  onEachEntry,
-  prefersReducedMotion,
-  random,
-  required,
-  reserveWidth,
-  tween,
-} from "@/scripts/motion";
 
-const root = required(document, "[data-sensors]");
-const tile = root.closest<HTMLElement>("[data-sensors-tile]") ?? root;
-const line = required<SVGPathElement>(root, "[data-line]");
-const area = required<SVGPathElement>(root, "[data-area]");
-const tip = required(root, "[data-tip]");
-const gpuLine = required<SVGPathElement>(root, "[data-gpu-line]");
-const gpuTip = required(root, "[data-gpu-tip]");
-const temp = required(tile, '[data-stat="temp"]');
-const gpuTemp = required(tile, '[data-stat="gpu"]');
-const clock = required(tile, '[data-stat="clock"]');
-const power = required(tile, '[data-stat="power"]');
+const board = required(document, "[data-sensors]");
+const scan = required(board, "[data-scan]");
+const reads = [...board.querySelectorAll<HTMLElement>("[data-read]")];
 
-const W = 600;
-const H = 200;
-const POINTS = 60;
-const LOW = 54;
-const HIGH = 68;
-const LIVE_TICKS = 6; // segundos andando antes de parar
-const DRAW_MS = 1600; // tempo para a curva atravessar o gráfico
-const x = (i: number) => (i * W) / (POINTS - 1);
-const y = (v: number) => H - ((v - 46) / (72 - 46)) * H;
-const clamp = (v: number) => Math.max(LOW, Math.min(HIGH, v));
-// a placa de vídeo anda mais fria e mais calma que o processador
-const clampGpu = (v: number) => Math.max(50, Math.min(60, v));
-/** O consumo acompanha a temperatura: mais quente, mais watts. */
-const watts = (t: number) => Math.round(64 + (t - LOW) * 2.4);
+const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
+const EASE_IN_OUT = "cubic-bezier(0.77, 0, 0.175, 1)";
+const SCAN_MS = 1300;
 
-const history: number[] = [];
-const gpuHistory: number[] = [];
+/** Cada leitura: em volta de que valor ela oscila e como escrever o número e a linha de baixo. */
+const live = {
+  cpu: {
+    base: 61,
+    spread: 4,
+    heat: (v: number) => (v - 40) / 40,
+    show: (v: number) => decimal(v),
+    sub: () => `${integer(random(4560, 4710))}\u00a0MHz`,
+  },
+  gpu: {
+    base: 54,
+    spread: 3,
+    heat: (v: number) => (v - 38) / 40,
+    show: (v: number) => decimal(v),
+    sub: () => `${Math.round(random(76, 88))}\u00a0W`,
+  },
+  memory: {
+    base: 62,
+    spread: 2,
+    heat: (v: number) => v / 140,
+    show: (v: number) => String(Math.round(v)),
+    sub: (v: number) => `${decimal((v / 100) * 32)} de 32\u00a0GB`,
+  },
+  storage: {
+    base: 41,
+    spread: 1.5,
+    heat: (v: number) => (v - 30) / 40,
+    show: (v: number) => String(Math.round(v)),
+    sub: () => `${decimal(random(0.8, 1.6))}\u00a0GB/s`,
+  },
+} as const;
 
-function seed(): void {
-  history.length = 0;
-  gpuHistory.length = 0;
-  for (let i = 0, t = 61; i < POINTS; i++) history.push((t = clamp(t + random(-1.1, 1.1))));
-  for (let i = 0, t = 55; i < POINTS; i++) gpuHistory.push((t = clampGpu(t + random(-0.6, 0.6))));
+type Hook = keyof typeof live;
+const isHook = (h: string | undefined): h is Hook => !!h && h in live;
+
+let run = 0;
+let running: Animation[] = [];
+const pulse = burst();
+
+function heatOf(hook: Hook, value: number): void {
+  const level = Math.min(0.4, Math.max(0.08, live[hook].heat(value) * 0.6));
+  board
+    .querySelector<SVGGElement>(`[data-heat="${hook}"]`)
+    ?.style.setProperty("--heat", level.toFixed(2));
 }
 
-/** O caminho da linha de uma série. */
-const pathOf = (values: readonly number[]) =>
-  values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
-
-/** Leva a ponta (a camada do tamanho do gráfico) até o ponto `index` da série. */
-function moveTip(el: HTMLElement, index: number, value: number): void {
-  const left = ((x(index) / W) * 100).toFixed(2);
-  const top = ((y(value) / H) * 100).toFixed(2);
-  el.style.transform = `translate(${left}%, ${top}%)`;
-}
-
-/** Desenha os primeiros `count` pontos; as pontas e as leituras ficam no último deles. */
-function draw(count = POINTS): void {
-  const n = Math.max(1, count);
-  const shown = history.slice(0, n);
-  const gpuShown = gpuHistory.slice(0, n);
-  const d = pathOf(shown);
-  const end = x(shown.length - 1);
-  line.setAttribute("d", d);
-  gpuLine.setAttribute("d", pathOf(gpuShown));
-  area.setAttribute("d", `${d}L${end.toFixed(1)} ${H}L0 ${H}Z`);
-  const now = shown.at(-1) ?? 61;
-  const gpuNow = gpuShown.at(-1) ?? 55;
-  moveTip(tip, shown.length - 1, now);
-  moveTip(gpuTip, gpuShown.length - 1, gpuNow);
-  temp.textContent = decimal(now);
-  gpuTemp.textContent = decimal(gpuNow);
+function reset(): void {
+  run++;
+  for (const a of running) a.cancel();
+  running = [];
+  pulse(() => {}, 1000, 0);
+  board.dataset["state"] = "start";
 }
 
 function tick(): void {
-  history.shift();
-  history.push(clamp((history[POINTS - 2] ?? 61) + random(-1.2, 1.2)));
-  gpuHistory.shift();
-  gpuHistory.push(clampGpu((gpuHistory[POINTS - 2] ?? 55) + random(-0.7, 0.7)));
-  draw();
-  clock.textContent = integer(4600 + Math.round(random(0, 8)) * 10);
-  power.textContent = String(watts(history[POINTS - 1] ?? 61));
+  for (const read of reads) {
+    const hook = read.dataset["read"];
+    if (!isHook(hook)) continue;
+    const spec = live[hook];
+    const value = spec.base + random(-spec.spread, spec.spread) * 0.5;
+    required(read, "[data-value]").textContent = spec.show(value);
+    required(read, "[data-sub]").textContent = spec.sub(value);
+    heatOf(hook, value);
+  }
 }
 
-seed();
-draw();
-power.textContent = String(watts(history[POINTS - 1] ?? 61));
+async function play(): Promise<void> {
+  reset();
+  const id = run;
+  await wait(200);
+  if (id !== run) return;
 
-// com JavaScript o gráfico espera vazio até aparecer, para a curva nascer na frente da pessoa
-const live = burst();
-if (!prefersReducedMotion()) {
-  reserveWidth(clock, integer(4650));
-  reserveWidth(power, "88");
-  draw(1);
-  clock.textContent = "0";
-  power.textContent = "0";
-  tile.classList.add("armed");
+  // a linha entra na borda esquerda da placa (22 % do quadro) e sai na direita (78 %)
+  const width = board.offsetWidth;
+  running.push(
+    scan.animate(
+      [
+        { transform: `translateX(${width * 0.22}px)`, opacity: 0, offset: 0 },
+        { opacity: 1, offset: 0.08 },
+        { opacity: 1, offset: 0.92 },
+        { transform: `translateX(${width * 0.78}px)`, opacity: 0, offset: 1 },
+      ],
+      { duration: SCAN_MS, easing: EASE_IN_OUT, fill: "both" },
+    ),
+  );
+
+  // o tempo em que a linha passa por x (em % do quadro), na curva ease-in-out aproximada
+  const when = (x: number) => {
+    const t = (x / 100 - 0.22) / 0.56;
+    return SCAN_MS * (0.25 + 0.5 * Math.min(1, Math.max(0, t)));
+  };
+
+  for (const read of reads) {
+    const hook = read.dataset["read"];
+    if (!isHook(hook)) continue;
+    const at = when(Number(read.dataset["x"]));
+    const left = read.classList.contains("left");
+    const from = left ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)";
+    const lead = board.querySelector(`[data-lead="${hook}"]`);
+    const heat = board.querySelector(`[data-heat="${hook}"]`);
+    const opts = { easing: EASE_OUT, fill: "both" } as const;
+    if (lead)
+      running.push(
+        lead.animate([{ clipPath: from }, { clipPath: "inset(0 0 0 0)" }], {
+          ...opts,
+          duration: 360,
+          delay: at,
+        }),
+      );
+    running.push(
+      read.animate([{ clipPath: from }, { clipPath: "inset(0 0 0 0)" }], {
+        ...opts,
+        duration: 420,
+        delay: at + 200,
+      }),
+    );
+    heat?.querySelectorAll(".heat").forEach((rect) => {
+      running.push(
+        rect.animate([{ opacity: 0 }, { opacity: 0.24 }], { ...opts, duration: 500, delay: at }),
+      );
+    });
+  }
+
+  await wait(SCAN_MS + 700);
+  if (id !== run) return;
+  delete board.dataset["state"];
+  for (const a of running) a.cancel();
+  running = [];
+  // vivo por uns seis segundos, uma leitura por segundo como no app, e depois para
+  pulse(tick, 1000, 6);
 }
-onEachEntry(
-  tile,
-  () => {
-    seed();
-    tile.classList.remove("armed");
-    const clockTarget = 4650;
-    const powerTarget = watts(history[POINTS - 1] ?? 61);
-    void tween(DRAW_MS, (k) => {
-      draw(Math.round(1 + k * (POINTS - 1)));
-      clock.textContent = integer(Math.round((clockTarget * k) / 10) * 10);
-      power.textContent = String(Math.round(powerTarget * k));
-    }).then(() => live(tick, 1000, LIVE_TICKS));
-  },
-  0.5,
-);
+
+scene(board, { reset, play: () => void play() });

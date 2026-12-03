@@ -3,20 +3,6 @@
 export const prefersReducedMotion = (): boolean =>
   matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Chama `callback` uma vez, quando `el` aparece na tela. */
-export function onceVisible(el: Element, callback: () => void, threshold = 0.4): void {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (entries.some((e) => e.isIntersecting)) {
-        observer.disconnect();
-        callback();
-      }
-    },
-    { threshold },
-  );
-  observer.observe(el);
-}
-
 /**
  * Repete `tick` a cada `ms` só enquanto `el` está na tela e a aba está aberta.
  * Assim nenhuma animação gasta CPU fora da vista.
@@ -153,4 +139,37 @@ export function whenVisible(el: Element): Promise<void> {
     document.addEventListener("visibilitychange", onTab);
     observer.observe(el);
   });
+}
+
+/**
+ * Uma cena que toca quando aparece: `reset` põe o começo (sem animar) e `play` conta a
+ * história. O começo é posto antes de a pessoa ver: no carregamento, se a cena ainda está fora
+ * da tela, e sempre que ela sai por completo. Assim nunca se vê o fim pular para o começo.
+ * Sem JavaScript, ou com movimento reduzido, fica o estado final que veio no HTML.
+ */
+export function scene(
+  el: Element,
+  { reset, play, threshold = 0.45 }: { reset: () => void; play: () => void; threshold?: number },
+): void {
+  if (prefersReducedMotion()) return;
+  let away = true;
+  let first = true;
+  new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (first) {
+          first = false;
+          if (!entry.isIntersecting) reset();
+        }
+        if (!entry.isIntersecting) {
+          if (!away) reset();
+          away = true;
+        } else if (away && entry.intersectionRatio >= threshold) {
+          away = false;
+          play();
+        }
+      }
+    },
+    { threshold: [0, threshold] },
+  ).observe(el);
 }

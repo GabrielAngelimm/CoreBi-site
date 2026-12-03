@@ -37,17 +37,18 @@ src/
 │   ├── layout/       cabeçalho (com a folha de seções), rodapé, Section e Split (texto + demonstração)
 │   ├── sections/     uma pasta por seção da página, na ordem em que aparecem
 │   │   ├── hero/       abertura: o mostrador com os três anéis girando em volta do ícone do app
-│   │   ├── monitoring/ sensores, armazenamento e rede, um painel por bloco
-│   │   ├── gaming/     OverlayBi e Benchmark, sobre o palco (a seção um degrau mais escura)
-│   │   └── ...         about, stress-test, drivers, apps, install-steps, faq, final
+│   │   ├── about/      as janelas soltas que voam para dentro do CoreBi
+│   │   ├── monitoring/ Sensores (a placa-mãe vista de cima), Saúde do SSD (o pente M.2) e Rede (a rota até a internet), uma seção cada
+│   │   ├── gaming/     Overlay de FPS (o monitor com o jogo) e Benchmark (a corrida antes × depois), sobre o palco
+│   │   └── ...         stress-test (o processador esquentando), drivers (a placa de vídeo e o contador da versão), apps (a área de trabalho), install-steps, faq, final
 │   ├── download/     o aviso de quem não está no Windows ("O CoreBi é para o PC")
-│   └── ui/           peças reutilizadas (botão, painel, leituras, folha, ícone, logo, janela...)
+│   └── ui/           peças reutilizadas (botão, folha, ícone, logo, janela...)
 ├── data/             textos e números das seções, tipados
 ├── config/site.ts    nome, links, seções e rodapé: tudo que aparece em mais de um lugar
-├── lib/              funções puras usadas no build (release, geometria, rastros dos anéis, formatos)
-├── scripts/          utilidades do navegador (copiar, laços de animação)
+├── lib/              funções puras usadas no build (release, rastros dos anéis, formatos)
+├── scripts/          utilidades do navegador (copiar, cenas e laços de animação)
 ├── styles/           tokens de design, base global e keyframes
-└── assets/           imagens otimizadas pelo Astro (ícones dos apps)
+└── assets/           imagens otimizadas pelo Astro: ícones dos apps e, em gerado/, as fotos geradas para o site
 public/               favicon, ícone da tela inicial e og.png (a prévia dos links)
 scripts/og-image.mjs  gera o og.png a partir da própria abertura, parada, em 1200 × 630
 tests/site.spec.ts    os testes do Playwright
@@ -58,17 +59,19 @@ Regras que o projeto segue:
 - **Conteúdo fora da marcação.** Textos, listas e números ficam em `src/data/` e `src/config/`. Para mudar uma pergunta do FAQ, mexa só em `data/faq.ts`.
 - **Cores e medidas só por token.** `styles/tokens.css` define cores (uma por peça, como no app), fontes, tamanhos, raios, sombras e movimento. Componentes não usam valores soltos; a única exceção são o preto e o branco das máscaras, que valem como transparência e não como cor.
 - **Um site só, para qualquer tela.** A mesma página serve o computador, o tablet e o celular, com o layout se ajustando pela largura. Nenhuma grade estoura a tela: colunas únicas usam `minmax(0, 1fr)`, e o Playwright confere de 320 a 1920 px.
-- **A rolagem é do navegador.** Sem paradas por seção e sem escala forçada: cada seção tem a altura do próprio conteúdo e o mesmo respiro em cima e embaixo (`--section-y`). Pelo menu, a seção para logo abaixo do cabeçalho fixo (`scroll-margin-top`).
+- **Uma seção por tela, e a rolagem assenta nela.** Em telas de computador (a partir de 1024 × 720), a página tem `scroll-snap-type: y mandatory` e cada seção ocupa a altura da tela, com o conteúdo no meio (`layout/Section.astro`); o rodapé assenta pelo pé. Nada pode passar da altura da tela, senão a parada esconde um pedaço: as demonstrações se dimensionam pela altura (`width: min(100%, 60svh * 16 / 10)` com `aspect-ratio`, nunca `max-height`, que desalinha os rótulos em %), e telas baixas ganham respiros menores. Um teste confere que nenhuma seção passa da tela. No celular e em telas baixas, a rolagem é livre e cada seção tem a altura do conteúdo (`--section-y`), parando logo abaixo do cabeçalho fixo (`scroll-margin-top`).
 - **A paleta é o tema escuro do app.** As cores saem do tema "Grafite" do CoreBi (`Shell/ThemeManager.cs` no repositório do app): a página é a bancada, os painéis ficam um degrau acima e o palco (Jogos e o fim) desce um degrau. Os fios são brancos translúcidos (`--edge`), não cinzas sólidos, então valem sobre qualquer fundo. O verde-água do "i" do logo fica nos dados das demonstrações, no estado de pronto e no foco. A ação principal (baixar) é clara, a coisa mais visível da tela; as secundárias são um fio com fundo translúcido. Nada acende: sem brilho, neon ou degradê de enfeite.
 - **Tipo numa escala curta.** Tamanhos só pelos tokens `--fs-*` (11 a 24 px), `--num-*` (números) e `--display-*` (títulos). Peso 400 no texto, 500 em títulos, rótulos e botões, 600 nos números. Títulos grandes com espaçamento negativo; sem itálico e sem caixa alta. Número e unidade nunca se separam numa quebra de linha (espaço inseparável).
 - **Todo número leva `.num`.** A classe garante algarismos de largura fixa, para um valor que muda não empurrar o que está ao lado, e vence o atalho `font:` dos componentes (veja as armadilhas).
 - **Sem palavra solta no fim da linha.** Títulos, textos de painel e listas passam por `tidy()` (`lib/format.ts`), que prende as palavras de uma ou duas letras ("e", "de", "o") à seguinte com um espaço inseparável. Assim "e" ou "um" não ficam sozinhos no fim de uma linha.
 - **Sem enfeite.** Nada de selos acima dos títulos, brilhos, efeito de entrada ao rolar ou mola nos botões. Cor e movimento aparecem onde mostram um dado do app.
+- **Sem cards.** Cada seção explica uma coisa do app desenhando o objeto de que ela fala, não uma grade de cartões: a placa-mãe com as leituras saindo das peças, o SSD com as células e a régua de vida, a rota do PC até a internet, o monitor com o OverlayBi, as barras de antes e depois, o processador que esquenta núcleo a núcleo, a placa de vídeo com as ventoinhas e o contador da versão, a área de trabalho que enche a barra de tarefas. Os desenhos são SVG no próprio componente, com as cores de peça dos tokens.
 - **Espaço em múltiplos de 4.**
-- **Geometria no build.** Arcos, marcas do mostrador, posições em órbita (`lib/geometry.ts`) e os rastros de cor dos anéis (`lib/dial.ts`) são calculados no build. O navegador recebe o desenho pronto.
+- **Geometria no build.** Os rastros de cor dos anéis da abertura (`lib/dial.ts`) são calculados no build. O navegador recebe o desenho pronto.
+- **Fotos geradas, nunca obrigatórias.** A cena de jogo do monitor, o papel de parede da área de trabalho e o silício do processador ficam em `src/assets/gerado/` e foram feitas com a skill do Nano Banana (modelo `gemini-carbon`) no PC do Gabriel; os originais ficam em `.site-imagens/`, fora do Git. Cada componente procura a imagem com `import.meta.glob` e tem um desenho em CSS ou SVG de reserva, então apagar a foto não quebra o build.
 - **Movimento com propósito, e só o necessário.** Toda animação responde "por que isto anima?": explicar o app (as demonstrações), dar retorno a um toque ou evitar uma troca brusca. As curvas são fortes (`--ease-out`, `--ease-in-out`, `--ease-drawer`), nunca `ease-in`. Botões afundam um pouco sob o dedo (`scale(0.97)` em 160 ms); a interface responde em menos de 300 ms, e só as folhas passam disso (500 ms para abrir, 300 ms para fechar). Só `transform`, `opacity` e `clip-path` animam; a exceção é a altura da resposta do FAQ. Hover só onde há mouse (`@media (hover: hover) and (pointer: fine)`), porque no toque o hover gruda.
-- **A abertura entra como uma onda, uma vez.** O título lidera e entra primeiro, junto com o ícone que se monta; texto, botões e a linha da versão vêm com intervalos que encurtam (100, 80 e 60 ms). Os anéis, as peças e a cor entram depois, como cenário. O cabeçalho não anima. Os anéis só giram com a abertura na tela.
-- **Demonstrações tocam quando aparecem, e por pouco tempo.** Cada uma toca ao entrar na tela, fica viva alguns segundos e para; só toca de novo quando a pessoa sai e volta (`onEachEntry` e `burst` em `scripts/motion.ts`). Números que contam do zero reservam a largura do valor final (`reserveWidth`), para a unidade ao lado não andar.
+- **A abertura entra como uma onda, uma vez.** O título lidera e entra primeiro, junto com o ícone que se monta; texto e botões vêm com intervalos que encurtam (100 e 80 ms). O ícone é grande, porque é a marca; o sistema e o tamanho do instalador ficam no fim da página e na folha de seções do celular, não embaixo dos botões. Os anéis, as peças e a cor entram depois, como cenário. O cabeçalho não anima. Os anéis só giram com a abertura na tela.
+- **Demonstrações tocam quando aparecem, e por pouco tempo.** Cada seção é uma cena (`scene` em `scripts/motion.ts`): o HTML já traz o estado final, `reset()` monta o começo enquanto a seção está fora da tela e `play()` toca quando ela entra; ao sair, a cena volta ao começo para tocar de novo na volta. Cada `play()` guarda o número da rodada e para se uma nova começou, então sair no meio nunca deixa dois finais brigando. Depois do final, a cena fica viva alguns segundos (`burst`) e para. Números que contam do zero reservam a largura do valor final (`reserveWidth`), para a unidade ao lado não andar.
 - **Menos movimento é mais calmo, não vazio.** Com `prefers-reduced-motion`, nada se desloca: as entradas viram troca de opacidade, os anéis ficam parados e cada demonstração aparece no estado final.
 - **Estado inicial legível.** O ponto de partida de uma animação não pode esconder texto com transparência: o Lighthouse mede o contraste no meio dela. Um passo pendente é um aro vazio, não uma linha apagada.
 - **Cada seção na sua pasta.** O componente (`Apps.astro`) e o script que roda no navegador (`apps.client.ts`) ficam juntos. O sufixo `.client.ts` separa o que vai para o navegador dos dados em `src/data/`, que só existem no build.

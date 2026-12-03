@@ -1,13 +1,20 @@
 ---
+/**
+ * Drivers: a placa de vídeo desenhada de lado, a versão do driver num contador de rolo e os
+ * quatro passos numa linha do tempo embaixo. Ao aparecer, o backup conta os drivers salvos, o
+ * download conta os megabytes, as ventoinhas giram enquanto o trabalho acontece, e no fim os
+ * rolos giram até a versão nova. Sem JavaScript, fica tudo pronto e a versão nova à mostra.
+ */
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
-import Bubble from "@/components/ui/Bubble.astro";
-import Icon from "@/components/ui/Icon.astro";
-import Points from "@/components/ui/Points.astro";
-import RunButton from "@/components/ui/RunButton.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import { driverExample as d } from "@/data/drivers";
-import { toolPoints } from "@/data/tools";
+
+const blades = Array.from({ length: 11 }, (_, i) => (i * 360) / 11);
+const fans = [222, 418];
+// o contador mostra a versão nova; cada rolo sabe de onde parte (versão instalada)
+const digits = [...d.latest].map((ch, i) => ({ ch, from: d.installed[i] ?? ch }));
+const ports = [64, 96, 128, 160];
 ---
 
 <Section id="drivers" label="drivers-title">
@@ -20,58 +27,94 @@ import { toolPoints } from "@/data/tools";
         soft="sem medo de quebrar."
       />
       <p class="lead">
-        Faça backup de todos os drivers do PC e restaure tudo depois de formatar, sem caçar driver
-        na internet.
+        Antes de atualizar, o CoreBi faz backup de todos os drivers do PC. O de vídeo vem direto do
+        site da NVIDIA, com a assinatura conferida, e o resto pelo Windows Update. Formatou?
+        Restaure tudo de uma vez.
       </p>
-      <Points items={toolPoints.drivers} />
     </Fragment>
 
     <div
-      class="demo done"
+      class="rig"
       data-drivers
       role="group"
-      aria-label="Exemplo de atualização do driver da placa de vídeo"
+      aria-label={`Exemplo: driver da ${d.device} atualizado de ${d.installed} para ${d.latest}`}
     >
-      <div class="device">
-        <Bubble part="gpu" class="device-icon" />
-        <div>
+      <div class="head">
+        <div class="device">
           <b>{d.device}</b>
           <span>Placa de vídeo · {d.vendor}</span>
         </div>
-      </div>
-      <div class="versions">
-        <div class="old">
-          <span>Instalado</span>
-          <b class="num">{d.installed}</b>
+        <div class="version">
+          <span class="was num" data-was>
+            {d.installed}
+          </span>
+          <span class="odometer num" aria-hidden="true" data-odometer>
+            {digits.map((g) =>
+              /\d/.test(g.ch) ? (
+                <span class="roll" data-to={g.ch} data-from={g.from}>
+                  <span class="strip" style={`--n:${g.ch}`}>
+                    {Array.from({ length: 20 }, (_, n) => (
+                      <span>{n % 10}</span>
+                    ))}
+                  </span>
+                </span>
+              ) : (
+                <span class="sep">{g.ch}</span>
+              ),
+            )}
+          </span>
         </div>
-        <Icon name="arrowRight" class="arrow" />
-        <div class="new">
-          <span>Mais recente</span>
-          <b class="num">{d.latest}</b>
-        </div>
       </div>
-      <div class="steps">
+
+      <svg class="card" viewBox="0 0 640 220" aria-hidden="true">
+        <!-- o suporte de metal com as saídas de vídeo -->
+        <rect x="10" y="14" width="26" height="196" rx="4" class="bracket"></rect>
+        {ports.map((y) => (
+          <rect x="16" y={y} width="14" height="22" rx="2" class="port" />
+        ))}
+        <!-- a placa e a carcaça por cima dela -->
+        <rect x="36" y="150" width="584" height="22" rx="4" class="pcb"></rect>
+        <g class="fingers">
+          {Array.from({ length: 34 }, (_, i) => (
+            <rect x={130 + i * 9} y="172" width="5" height="18" rx="1" />
+          ))}
+        </g>
+        <rect x="36" y="24" width="590" height="132" rx="20" class="shroud"></rect>
+        <path d="M60 42H604M60 138H604" class="lines"></path>
+        {fans.map((cx) => (
+          <g>
+            <circle cx={cx} cy="90" r="58" class="ring" />
+            <g class="fan" data-fan style={`transform-origin:${cx}px 90px`}>
+              {blades.map((a) => (
+                <path
+                  d="M-4 -13 C 8 -22 18 -36 14 -54 C 6 -50 -2 -36 -8 -14 Z"
+                  transform={`translate(${cx} 90) rotate(${a.toFixed(2)})`}
+                  class="blade"
+                />
+              ))}
+            </g>
+            <circle cx={cx} cy="90" r="13" class="hub" />
+          </g>
+        ))}
+        <rect x="532" y="54" width="70" height="72" rx="10" class="plate"></rect>
+        <path d="M548 74h38M548 90h38M548 106h24" class="lines"></path>
+      </svg>
+
+      <div class="timeline">
         <span class="rail" aria-hidden="true">
-          <span class="fill" data-rail-fill></span>
+          <span class="fill" data-rail></span>
         </span>
-        <ol>
+        <ol class="steps" data-steps>
           {d.steps.map((s) => (
             <li class="done" data-ms={s.ms} data-count={"count" in s ? s.count : undefined}>
-              <span class="mark">
-                <Icon name="check" />
+              <span class="dot" aria-hidden="true"></span>
+              <b>{s.title}</b>
+              <span class="detail num" data-detail>
+                {s.detail}
               </span>
-              <div>
-                <b>{s.title}</b>
-                <em data-detail>{s.detail}</em>
-              </div>
             </li>
           ))}
         </ol>
-      </div>
-      <div class="foot">
-        <RunButton icon={null} data-run>
-          Atualizar de novo
-        </RunButton>
       </div>
     </div>
   </Split>
@@ -82,108 +125,169 @@ import { toolPoints } from "@/data/tools";
 </script>
 
 <style>
-  .demo {
-    padding: 28px;
-    border-radius: var(--r-lg);
-    background: var(--panel);
-    box-shadow:
-      inset 0 0 0 1px var(--edge),
-      var(--highlight),
-      var(--shadow-md);
+  .rig {
+    display: grid;
+    gap: clamp(24px, 4svh, 40px);
+    width: min(100%, 680px);
+    margin-inline: auto;
+  }
+
+  .head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 24px;
   }
 
   .device {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .device :global(.device-icon) {
-    --s: 48px;
+    display: grid;
+    gap: 4px;
   }
 
   .device b {
-    display: block;
-    font: 500 var(--fs-lg) / 1.2 var(--font-display);
+    font: 500 var(--fs-xl) / 1.2 var(--font-display);
     color: var(--ink);
   }
 
   .device span {
-    font: 500 var(--fs-md) / 1.3 var(--font-display);
+    font-size: var(--fs-sm);
     color: var(--faint);
   }
 
-  .versions {
-    display: flex;
-    align-items: flex-end;
-    gap: 24px;
-    margin: 28px 0;
-    padding: 24px 0;
-    border-block: 1px solid var(--edge);
+  .version {
+    display: grid;
+    justify-items: end;
+    gap: 4px;
   }
 
-  .versions span {
-    display: block;
-    margin-bottom: 10px;
-    font: 500 var(--fs-sm) / 1 var(--font-display);
-    letter-spacing: 0.01em;
-    color: var(--faint);
-  }
-
-  .versions b {
+  /* a versão instalada, riscada quando a nova chega */
+  .was {
     position: relative;
+    font: 500 var(--fs-base) / 1 var(--font-num);
+    color: var(--faint);
+  }
+
+  .was::after {
+    content: "";
+    position: absolute;
+    inset: 50% -2px auto;
+    height: 1.5px;
+    background: currentColor;
+    transform-origin: left;
+  }
+
+  /* enquanto atualiza, o contador mostra a versão instalada e a antiga ainda não está riscada */
+  .rig[data-state] .was {
+    visibility: hidden;
+  }
+
+  /* o contador de rolo: cada algarismo é uma fita de 0 a 9, duas vezes, que só gira para a frente */
+  .odometer {
+    display: flex;
+    height: 1em;
+    overflow: hidden;
     font: 600 var(--num-xl) / 1 var(--font-num);
     letter-spacing: -0.02em;
-    transition: color var(--dur-move) ease;
+    color: var(--signal-hi);
   }
 
-  .versions :global(.arrow) {
-    width: 48px;
-    height: 24px;
-    margin-bottom: 14px;
-    stroke-width: 1.6;
-    color: var(--dial-major);
+  .roll {
+    display: block;
+    width: 0.56em;
+    height: 1em;
+    overflow: hidden;
   }
 
-  /* ao terminar: a versão antiga é riscada e a nova acende no verde do app */
-  .old b {
+  .strip {
+    display: flex;
+    flex-direction: column;
+    transform: translateY(calc(var(--n, 0) * -1em));
+  }
+
+  .strip span {
+    height: 1em;
+    text-align: center;
+  }
+
+  .sep {
+    width: 0.24em;
+    text-align: center;
+  }
+
+  .rig[data-state] .odometer {
     color: var(--ink);
   }
 
-  .old b::after {
-    content: "";
-    position: absolute;
-    inset: 52% -2px auto;
-    height: 3px;
-    border-radius: 2px;
-    background: currentColor;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 400ms var(--ease-in-out);
+  /* --- a placa de vídeo --- */
+  .card {
+    width: 100%;
+    height: auto;
   }
 
-  .new b {
-    color: var(--soft);
+  .bracket {
+    fill: var(--draw-fill-2);
+    stroke: var(--draw-line);
   }
 
-  .done .old b {
-    color: var(--soft);
+  .port {
+    fill: var(--stage);
+    stroke: var(--draw-line);
   }
 
-  .done .old b::after {
-    transform: none;
+  .pcb {
+    fill: var(--draw-fill);
+    stroke: var(--draw-line);
   }
 
-  .done .new b {
-    color: var(--signal);
+  .fingers rect {
+    fill: var(--gold);
+    opacity: 0.65;
   }
 
-  /* uma linha liga os passos e enche de verde conforme eles terminam */
-  .steps {
+  .shroud {
+    fill: var(--draw-fill-2);
+    stroke: var(--draw-line);
+    stroke-width: 1.5;
+  }
+
+  .lines {
+    fill: none;
+    stroke: var(--draw-faint);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .ring {
+    fill: var(--stage);
+    stroke: var(--draw-line);
+  }
+
+  .blade {
+    fill: var(--draw-fill-2);
+    stroke: color-mix(in oklab, var(--gpu) 45%, var(--draw-line));
+    stroke-width: 1.2;
+  }
+
+  .hub {
+    fill: var(--draw-fill-2);
+    stroke: color-mix(in oklab, var(--gpu) 60%, var(--draw-line));
+    stroke-width: 1.5;
+  }
+
+  .plate {
+    fill: none;
+    stroke: var(--draw-faint);
+  }
+
+  /* --- os quatro passos numa linha, com a linha enchendo de um ao outro --- */
+  .timeline {
     position: relative;
   }
 
-  ol {
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -191,161 +295,98 @@ import { toolPoints } from "@/data/tools";
 
   .rail {
     position: absolute;
-    top: 30px;
-    bottom: 30px;
-    left: 19px;
-    width: 2px;
-    border-radius: 2px;
-    background: var(--panel-3);
-    overflow: hidden;
+    top: 7px;
+    left: 8px;
+    right: calc(25% - 8px);
+    height: 2px;
+    background: var(--edge-2);
   }
 
   .fill {
     position: absolute;
     inset: 0;
-    background: var(--signal-hi);
-    transform-origin: top;
-    transition-property: transform;
-    transition-timing-function: linear;
+    background: var(--signal);
+    transform-origin: left;
+    transition: transform linear;
   }
 
   li {
     position: relative;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 10px 0;
-  }
-
-  .mark {
-    position: relative;
     display: grid;
-    place-items: center;
-    flex: none;
-    z-index: 1;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: var(--panel-2);
-    box-shadow: inset 0 0 0 1px var(--edge-2);
-    color: var(--on-signal);
-    transition: background-color var(--dur-ui) ease;
+    gap: 4px;
+    padding-top: 28px;
   }
 
-  .mark :global(.icon) {
-    width: 18px;
-    height: 18px;
-    stroke-width: 2.2;
-    opacity: 0;
-    transform: scale(0.9);
-    transition:
-      opacity var(--dur-ui) var(--ease-out),
-      transform var(--dur-ui) var(--ease-out);
-  }
-
-  li.done .mark {
-    background: var(--signal);
-    box-shadow: none;
-  }
-
-  li.done .mark :global(.icon) {
-    opacity: 1;
-    transform: none;
-  }
-
-  /* o arco que gira fica em cima da borda do círculo: carregando */
-  li.busy .mark::after {
-    content: "";
+  .dot {
     position: absolute;
-    inset: 0;
-    border: 2px solid transparent;
-    border-top-color: var(--signal-hi);
+    top: 0;
+    left: 0;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
-    animation: spin 600ms linear infinite;
+    background: var(--bg);
+    box-shadow: inset 0 0 0 2px var(--edge-3);
+    transition: box-shadow var(--dur-ui) ease;
+  }
+
+  li.busy .dot {
+    box-shadow: inset 0 0 0 2px var(--signal);
+  }
+
+  li.done .dot {
+    background: var(--signal);
+    box-shadow: inset 0 0 0 2px var(--signal);
   }
 
   li b {
-    display: block;
-    font: 500 var(--fs-base) / 1.3 var(--font-display);
-    color: var(--muted);
-    transition: color var(--dur-ui) ease;
-  }
-
-  li.done b,
-  li.busy b {
+    font: 500 var(--fs-sm) / 1.3 var(--font-display);
     color: var(--ink);
   }
 
-  li em {
-    font: 500 var(--fs-sm) / 1.3 var(--font-display);
-    font-style: normal;
-    font-variant-numeric: tabular-nums;
+  .detail {
+    font-size: var(--fs-xs);
     color: var(--faint);
   }
 
-  .foot {
-    display: flex;
-    margin-top: 24px;
-  }
-
-  /* pronto: o botão vira o selo de atualizado, no verde, até poder rodar de novo */
-  .done .foot :global(.run:disabled) {
-    background: var(--signal-soft);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 30%, transparent);
-    color: var(--signal-hi);
-  }
-
   @media (max-width: 560px) {
-    .demo {
-      padding: 20px;
+    .head {
+      flex-direction: column;
+      align-items: start;
     }
 
-    .versions {
-      gap: 14px;
-      margin: 20px 0;
-      padding: 20px 0;
+    .version {
+      justify-items: start;
     }
 
-    .versions b {
+    .odometer {
       font-size: var(--num-lg);
     }
 
-    .versions :global(.arrow) {
-      width: 32px;
-      margin-bottom: 10px;
-    }
-  }
-
-  /* telas bem estreitas (320 px): as duas versões ainda cabem lado a lado */
-  @media (max-width: 359px) {
-    .versions {
-      gap: 10px;
+    .steps {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      padding-left: 30px;
     }
 
-    .versions b {
-      font-size: var(--num-md);
+    .rail {
+      top: 8px;
+      bottom: 30px;
+      left: 7px;
+      right: auto;
+      width: 2px;
+      height: auto;
     }
 
-    .versions :global(.arrow) {
-      width: 24px;
-      margin-bottom: 6px;
-    }
-  }
-
-  /* menos movimento: o risco na versão antiga e o check só aparecem, sem correr nem crescer */
-  @media (prefers-reduced-motion: reduce) {
-    .old b::after {
-      opacity: 0;
-      transform: none;
-      transition: opacity var(--dur-ui) ease;
+    .fill {
+      transform-origin: top;
     }
 
-    .done .old b::after {
-      opacity: 1;
+    li {
+      padding-top: 0;
     }
 
-    .mark :global(.icon) {
-      transform: none;
+    .dot {
+      left: -30px;
     }
   }
 </style>

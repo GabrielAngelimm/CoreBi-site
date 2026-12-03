@@ -1,33 +1,41 @@
 ---
 /**
- * Sobre: o CoreBi no lugar dos seis programas de sempre. As ferramentas ficam num anel em volta
- * do ícone do app, como o mostrador da abertura, com a cor de cada uma nascendo nela. Parado:
- * é um diagrama para ler, não uma animação para assistir. Embaixo, os números do app.
+ * Sobre: o CoreBi no lugar dos seis programas de sempre. A demonstração conta isso ao pé da
+ * letra: seis janelas soltas, cada uma de um programa, voam para dentro da janela do CoreBi e
+ * viram os seis itens do menu dele. Sem JavaScript (e com movimento reduzido), fica a janela do
+ * CoreBi pronta. Embaixo, os números do app numa linha só.
  */
 import Section from "@/components/layout/Section.astro";
-import AppIcon from "@/components/ui/AppIcon.astro";
-import Bubble from "@/components/ui/Bubble.astro";
+import Logo from "@/components/ui/Logo.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import { facts, replacedTools } from "@/data/about";
 import { parts } from "@/data/parts";
-import { trackGradient } from "@/lib/dial";
-import { linePath, polar } from "@/lib/geometry";
 
-// As ferramentas ficam num anel de raio 200, num quadro de 520 × 520.
-const BOX = 520;
-const nodes = replacedTools.map((tool, i) => {
-  const angle = -90 + i * (360 / replacedTools.length);
-  const p = polar(angle, 200);
-  return {
-    ...tool,
-    angle,
-    color: parts[tool.part].color,
-    x: 50 + (p.x / BOX) * 100,
-    y: 50 + (p.y / BOX) * 100,
-    spoke: linePath(angle, 152, 64),
-  };
-});
-const track = trackGradient(nodes, 48, 26);
+// onde cada janela solta fica na pilha: centro em % do quadro e uma inclinação de mesa bagunçada
+const pile = [
+  { x: 27, y: 22, r: -6 },
+  { x: 72, y: 18, r: 5 },
+  { x: 20, y: 56, r: 4 },
+  { x: 78, y: 52, r: -4 },
+  { x: 38, y: 84, r: -3 },
+  { x: 66, y: 86, r: 6 },
+];
+
+const tools = replacedTools.map((tool, i) => ({
+  ...tool,
+  color: parts[tool.part].color,
+  at: pile[i] ?? { x: 50, y: 50, r: 0 },
+}));
+
+// o que cada um dos seis mostraria na visão geral do CoreBi, uma linha por programa
+const overview = [
+  { label: "Processador", value: "61 °C" },
+  { label: "No jogo", value: "143 FPS" },
+  { label: "Vida do SSD", value: "94 %" },
+  { label: "Upgrade", value: "+12,6 %" },
+  { label: "Internet", value: "18 ms" },
+  { label: "Drivers", value: "em dia" },
+];
 ---
 
 <Section id="sobre" label="sobre-title">
@@ -39,36 +47,101 @@ const track = trackGradient(nodes, 48, 26);
         title="Um app no lugar de seis."
         soft="Chega de pilha de programas."
       />
-      <p>
+      <p class="lead">
         Sensores, FPS, saúde do disco, benchmark, rede e drivers costumam pedir seis programas, cada
-        um com a sua janela. No CoreBi, fica tudo no mesmo lugar.
-      </p>
-      <p>
-        E tudo roda no seu PC, sem servidor, sem conta e sem anúncio. O&nbsp;código é aberto, para
-        quem quiser conferir.
+        um com a sua janela. No CoreBi, fica tudo no mesmo lugar, rodando no seu PC, sem conta e sem
+        anúncio.
       </p>
     </div>
 
     <div
-      class="hub"
+      class="desk"
+      data-about
       role="img"
-      aria-label={`${replacedTools.map((t) => t.label).join(", ")} reunidos no CoreBi`}
+      aria-label={`${replacedTools.map((t) => t.label).join(", ")}: seis programas reunidos no CoreBi`}
     >
-      <svg class="lines" viewBox="-260 -260 520 520" aria-hidden="true">
-        <circle r="200" class="ring"></circle>
-        <circle r="122" class="ring inner"></circle>
-        {nodes.map((n) => (
-          <path d={n.spoke} class="spoke" />
-        ))}
-      </svg>
-      <span class="track" style={`--track:${track}`} aria-hidden="true"></span>
-      {nodes.map((n) => (
-        <div class="node" style={{ "--x": `${n.x}%`, "--y": `${n.y}%` }}>
-          <Bubble part={n.part} icon={n.icon} class="node-bubble" />
-          <span>{n.label}</span>
+      <div class="app" data-app>
+        <div class="bar">
+          <Logo class="bar-logo" />
+          <b>CoreBi</b>
+        </div>
+        <div class="body">
+          <ul class="menu">
+            {tools.map((t) => (
+              <li style={`--c:${t.color}`} data-row>
+                <i />
+                <span>{t.label}</span>
+              </li>
+            ))}
+          </ul>
+          <div class="pane">
+            <p class="pane-title">Visão geral</p>
+            <dl>
+              {overview.map((o) => (
+                <div data-line>
+                  <dt>{o.label}</dt>
+                  <dd class="num">{o.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </div>
+
+      {tools.map((t, i) => (
+        <div
+          class="win"
+          style={{
+            "--x": `${t.at.x}%`,
+            "--y": `${t.at.y}%`,
+            "--r": `${t.at.r}deg`,
+            "--c": t.color,
+          }}
+          data-win
+          aria-hidden="true"
+        >
+          <div class="win-bar">
+            <span>{t.label}</span>
+            <i />
+            <i />
+            <i />
+          </div>
+          <svg class="glyph" viewBox="0 0 160 64" aria-hidden="true">
+            {i === 0 && <path d="M4 50 L30 44 L52 47 L74 30 L98 34 L120 18 L156 22" />}
+            {i === 1 && (
+              <text x="6" y="46" class="fps">
+                143 FPS
+              </text>
+            )}
+            {i === 2 && (
+              <>
+                <rect x="6" y="26" width="148" height="12" rx="6" class="track" />
+                <rect x="6" y="26" width="139" height="12" rx="6" class="fill" />
+              </>
+            )}
+            {i === 3 && (
+              <>
+                <path d="M50 56 A30 30 0 1 1 110 56" class="track" />
+                <path d="M50 56 A30 30 0 0 1 104 34" class="stroke" />
+              </>
+            )}
+            {i === 4 && (
+              <g class="bars">
+                <rect x="20" y="40" width="12" height="16" rx="2" />
+                <rect x="44" y="30" width="12" height="26" rx="2" />
+                <rect x="68" y="20" width="12" height="36" rx="2" />
+                <rect x="92" y="10" width="12" height="46" rx="2" />
+              </g>
+            )}
+            {i === 5 && (
+              <>
+                <rect x="58" y="12" width="44" height="44" rx="6" class="track" />
+                <path d="M80 44 V24 M71 32 L80 23 L89 32" class="stroke" />
+              </>
+            )}
+          </svg>
         </div>
       ))}
-      <AppIcon class="hub-icon" />
     </div>
   </div>
 
@@ -82,122 +155,235 @@ const track = trackGradient(nodes, 48, 26);
   </dl>
 </Section>
 
+<script>
+  import "./about.client";
+</script>
+
 <style>
   .layout {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    gap: 64px;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(48px, 6vw, 96px);
     align-items: center;
   }
 
-  .text p {
-    max-width: 46ch;
-    margin: 24px 0 0;
-    font-size: var(--fs-lg);
-    line-height: 1.6;
-    color: var(--muted);
+  .text .lead {
+    margin-top: 24px;
   }
 
-  .text :global(.section-head) + p {
-    margin-top: 32px;
-  }
-
-  .hub {
+  /* o quadro da cena: a mesa onde as janelas estão espalhadas */
+  .desk {
     position: relative;
-    justify-self: center;
-    width: min(520px, 100%);
-    aspect-ratio: 1;
+    width: min(100%, 620px, 54svh * 620 / 440);
+    aspect-ratio: 620 / 440;
+    margin-inline: auto;
   }
 
-  .lines {
+  /* --- a janela do CoreBi --- */
+  .app {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-
-  .ring {
-    fill: none;
-    stroke: var(--dial-line);
-  }
-
-  .ring.inner {
-    stroke: var(--dial-ring);
-  }
-
-  .spoke {
-    stroke: var(--dial-tick);
-    stroke-width: 1.4;
-    stroke-dasharray: 1.5 7;
-    stroke-linecap: round;
-  }
-
-  /* a cor de cada ferramenta nasce nela e some no anel, como na abertura */
-  .track {
-    position: absolute;
-    inset: calc((260 - 200) / 520 * 100%);
-    border-radius: 50%;
-    background: var(--track);
-    mask: radial-gradient(
-      farthest-side,
-      transparent calc(100% - 2.5px),
-      #000 calc(100% - 2px),
-      #000 calc(100% - 0.5px),
-      transparent
-    );
-  }
-
-  .node {
-    position: absolute;
-    left: var(--x);
-    top: var(--y);
-    z-index: 1;
-    translate: -50% -50%;
+    inset: 6% 7%;
     display: flex;
     flex-direction: column;
-    align-items: center;
-  }
-
-  .node :global(.node-bubble) {
-    --s: 60px;
-    color: var(--c);
-    /* o respiro na cor da página faz o anel parar antes de encostar na bolha */
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    background: var(--panel);
     box-shadow:
-      inset 0 0 0 1px color-mix(in oklab, var(--c) 42%, var(--edge-2)),
-      0 0 0 6px var(--bg),
+      inset 0 0 0 1px var(--edge-2),
+      var(--highlight),
       var(--shadow-md);
   }
 
-  /* o nome fica embaixo da bolha, fora do anel, sem empurrar o centro dela */
-  .node span {
-    position: absolute;
-    top: calc(100% + 10px);
-    padding: 2px 6px;
-    border-radius: var(--r-xs);
-    background: var(--bg);
-    font: 500 var(--fs-md) / 1.2 var(--font-display);
-    color: var(--muted);
+  .bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding-inline: 16px;
+    border-bottom: 1px solid var(--edge);
+    font: 500 var(--fs-sm) / 1 var(--font-display);
+    color: var(--ink);
+  }
+
+  .bar :global(.bar-logo) {
+    width: 18px;
+    height: 18px;
+  }
+
+  .body {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+    min-height: 0;
+  }
+
+  .menu {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    margin: 0;
+    padding: 12px 10px;
+    list-style: none;
+    border-right: 1px solid var(--edge);
+  }
+
+  .menu li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 34px;
+    padding-inline: 10px;
+    border-radius: var(--r-sm);
+    font-size: var(--fs-sm);
+    color: var(--text);
     white-space: nowrap;
   }
 
-  .hub :global(.hub-icon) {
-    --s: 104px;
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    translate: -50% -50%;
+  .menu li:first-child {
+    background: var(--fill-2);
+    color: var(--ink);
   }
 
+  .menu i {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c);
+  }
+
+  .pane {
+    padding: 16px 20px;
+  }
+
+  .pane dl {
+    margin: 0;
+  }
+
+  .pane-title {
+    margin: 0 0 8px;
+    font: 500 var(--fs-md) / 1.4 var(--font-display);
+    color: var(--ink);
+  }
+
+  .pane div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block: 7px;
+    border-bottom: 1px solid var(--edge);
+  }
+
+  .pane div dt {
+    font-size: var(--fs-sm);
+    color: var(--muted);
+  }
+
+  .pane dd {
+    margin: 0;
+    font: 600 var(--fs-base) / 1 var(--font-num);
+    color: var(--ink);
+  }
+
+  /* --- as janelas soltas: no estado final já entraram no CoreBi e não aparecem --- */
+  .win {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    width: 40%;
+    visibility: hidden;
+    translate: -50% -50%;
+    rotate: var(--r);
+    overflow: hidden;
+    border-radius: var(--r-md);
+    background: var(--panel-2);
+    box-shadow:
+      inset 0 0 0 1px var(--edge-2),
+      var(--highlight),
+      var(--shadow-md);
+    transform-origin: 0 0;
+  }
+
+  .desk[data-state="pile"] .win {
+    visibility: visible;
+  }
+
+  .desk[data-state="pile"] .app {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  /* no começo os itens do menu e as linhas ainda não chegaram: cada um se abre quando chega */
+  .desk[data-state="pile"] [data-row] span,
+  .desk[data-state="pile"] [data-line] {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .win-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding-inline: 12px;
+    border-bottom: 1px solid var(--edge);
+    font-size: var(--fs-xs);
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .win-bar span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .win-bar i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--fill-3);
+  }
+
+  .glyph {
+    width: 100%;
+    height: auto;
+    padding: 10px 12px 12px;
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .glyph .track {
+    stroke: var(--edge-2);
+    fill: none;
+  }
+
+  .glyph .fill,
+  .glyph .bars rect {
+    fill: var(--c);
+    stroke: none;
+  }
+
+  .glyph .fps {
+    fill: var(--c);
+    stroke: none;
+    font: 600 34px / 1 var(--font-num);
+  }
+
+  /* --- os números do app, numa linha com fios entre eles --- */
   .facts {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin: 96px 0 0;
+    margin: clamp(40px, 7svh, 88px) 0 0;
     border-top: 1px solid var(--edge);
   }
 
   .facts div {
-    padding: 28px 24px 0 0;
+    padding: 24px 24px 0 0;
   }
 
   .facts div + div {
@@ -206,15 +392,15 @@ const track = trackGradient(nodes, 48, 26);
   }
 
   .facts dt {
-    font: 600 clamp(var(--num-lg), 4.6vw, var(--num-xl)) / 1 var(--font-num);
+    font: 600 clamp(var(--num-md), 3.6vw, var(--num-lg)) / 1 var(--font-num);
     letter-spacing: -0.02em;
     color: var(--ink);
   }
 
   .facts dd {
-    max-width: 24ch;
-    margin: 12px 0 0;
-    font-size: var(--fs-base);
+    max-width: 26ch;
+    margin: 10px 0 0;
+    font-size: var(--fs-md);
     line-height: 1.5;
     color: var(--muted);
   }
@@ -222,12 +408,16 @@ const track = trackGradient(nodes, 48, 26);
   @media (max-width: 980px) {
     .layout {
       grid-template-columns: minmax(0, 1fr);
-      gap: 56px;
+      gap: 40px;
+    }
+
+    .desk {
+      width: min(100%, 620px);
     }
 
     .facts {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      margin-top: 72px;
+      margin-top: 56px;
     }
 
     .facts div:nth-child(3) {
@@ -241,31 +431,56 @@ const track = trackGradient(nodes, 48, 26);
   }
 
   @media (max-width: 560px) {
-    .node :global(.node-bubble) {
-      --s: 46px;
-      box-shadow:
-        inset 0 0 0 1px color-mix(in oklab, var(--c) 42%, var(--edge-2)),
-        0 0 0 4px var(--bg),
-        var(--shadow-md);
+    .app {
+      inset: 2% 0;
     }
 
-    .node span {
-      top: calc(100% + 6px);
+    .menu {
+      padding: 8px 6px;
+    }
+
+    .menu li {
+      gap: 8px;
+      height: 28px;
+      padding-inline: 8px;
       font-size: var(--fs-xs);
     }
 
-    .hub :global(.hub-icon) {
-      --s: 76px;
+    .pane {
+      padding: 10px 12px;
+    }
+
+    .pane-title {
+      font-size: var(--fs-sm);
+      margin-bottom: 2px;
+    }
+
+    .pane div {
+      padding-block: 5px;
+    }
+
+    .pane div dt {
+      font-size: var(--fs-xs);
+    }
+
+    .pane dd {
+      font-size: var(--fs-sm);
+    }
+
+    .win-bar {
+      height: 22px;
+      padding-inline: 8px;
+      font-size: var(--fs-2xs);
+    }
+
+    .glyph {
+      padding: 6px 8px 8px;
     }
 
     .facts div,
     .facts div + div {
-      padding: 24px 12px 0 0;
+      padding: 20px 12px 0 0;
       border-left: 0;
-    }
-
-    .facts dd {
-      font-size: var(--fs-md);
     }
   }
 </style>

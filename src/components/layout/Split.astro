@@ -5,12 +5,14 @@
  */
 interface Props {
   reverse?: boolean;
+  /** A demonstração mais larga (4 + 8): para telas desenhadas, como o monitor do jogo. */
+  wide?: boolean;
 }
 
-const { reverse = false } = Astro.props;
+const { reverse = false, wide = false } = Astro.props;
 ---
 
-<div class:list={["split", { reverse }]}>
+<div class:list={["split", { reverse, wide }]}>
   <div class="text">
     <slot name="text" />
   </div>
@@ -35,13 +37,23 @@ const { reverse = false } = Astro.props;
     order: 2;
   }
 
+  .wide {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  }
+
+  .wide.reverse {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  }
+
   .text :global(.lead) {
     margin-top: 24px;
   }
 
   @media (max-width: 960px) {
     .split,
-    .reverse {
+    .reverse,
+    .wide,
+    .wide.reverse {
       grid-template-columns: minmax(0, 1fr);
       gap: 48px;
     }

@@ -1,0 +1,462 @@
+---
+/**
+ * Sensores: a placa-mãe vista de cima, em traço técnico, e uma leitura saindo de cada peça. Ao
+ * aparecer, uma linha de leitura passa pela placa da esquerda para a direita; cada peça acende
+ * na própria cor quando a linha passa por ela, e a leitura dela se abre na ponta do fio. Depois
+ * os números ficam vivos alguns segundos, como no app, e o calor de cada peça acompanha.
+ */
+import Section from "@/components/layout/Section.astro";
+import Split from "@/components/layout/Split.astro";
+import SectionHead from "@/components/ui/SectionHead.astro";
+
+/*
+ * Quadro de 760 × 500. A placa ocupa o meio (x 170 a 590); as leituras ficam nas margens, com o
+ * fio saindo da peça. `x` é onde a linha de leitura encontra a peça (em % do quadro), para a
+ * leitura abrir na hora certa.
+ */
+const reads = [
+  {
+    hook: "cpu",
+    part: "var(--cpu)",
+    label: "Processador",
+    value: "61,2",
+    unit: "°C",
+    sub: "4.630 MHz",
+    side: "left",
+    top: 22,
+    x: 38,
+  },
+  {
+    hook: "gpu",
+    part: "var(--gpu)",
+    label: "Placa de vídeo",
+    value: "53,8",
+    unit: "°C",
+    sub: "81 W",
+    side: "left",
+    top: 70,
+    x: 25,
+  },
+  {
+    hook: "memory",
+    part: "var(--memory)",
+    label: "Memória",
+    value: "62",
+    unit: "%",
+    sub: "19,6 de 32 GB",
+    side: "right",
+    top: 22,
+    x: 66,
+  },
+  {
+    hook: "storage",
+    part: "var(--storage)",
+    label: "SSD",
+    value: "41",
+    unit: "°C",
+    sub: "1,2 GB/s",
+    side: "right",
+    top: 56,
+    x: 61,
+  },
+] as const;
+
+const ramSlots = [462, 478, 494, 510];
+const holes = [
+  [186, 46],
+  [574, 46],
+  [186, 454],
+  [574, 454],
+  [400, 46],
+  [400, 454],
+] as const;
+---
+
+<Section id="monitoramento" label="sensores-title">
+  <Split>
+    <Fragment slot="text">
+      <SectionHead
+        id="sensores-title"
+        layout="stack"
+        title="Veja cada peça ao vivo."
+        soft="Antes que vire problema."
+      />
+      <p class="lead">
+        Temperatura, clock, consumo e uso do processador, da placa de vídeo, da memória e dos
+        discos, lidos direto do hardware, segundo a segundo.
+      </p>
+    </Fragment>
+
+    <div
+      class="board"
+      data-sensors
+      role="group"
+      aria-label="Exemplo das leituras do CoreBi em cada peça da placa-mãe"
+    >
+      <svg viewBox="0 0 760 500" aria-hidden="true">
+        <!-- leitura: os fios de cada peça até a margem -->
+        <g class="leads">
+          <path d="M292 150 H232 L216 134 H150" class="lead cpu" data-lead="cpu"></path>
+          <path d="M196 352 H150" class="lead gpu" data-lead="gpu"></path>
+          <path d="M520 150 H560 L576 134 H610" class="lead memory" data-lead="memory"></path>
+          <path d="M470 272 H540 L566 298 H610" class="lead storage" data-lead="storage"></path>
+        </g>
+
+        <!-- a placa -->
+        <rect x="170" y="30" width="420" height="440" rx="14" class="pcb"></rect>
+        {holes.map(([cx, cy]) => (
+          <circle cx={cx} cy={cy} r="5" class="hole" />
+        ))}
+        <g class="traces">
+          <path d="M240 240 H286 L300 254 H330"></path>
+          <path d="M240 250 H280 L296 266"></path>
+          <path d="M430 100 H452"></path>
+          <path d="M430 116 H452"></path>
+          <path d="M430 132 H452"></path>
+          <path d="M520 300 V392 L506 406"></path>
+          <path d="M530 300 V400"></path>
+          <path d="M210 400 H440 L456 416 H470"></path>
+          <path d="M210 412 H430 L446 428 H470"></path>
+        </g>
+
+        <!-- traseira, VRMs, conector de força, chipset e SATA -->
+        <rect x="178" y="48" width="44" height="150" rx="4" class="part"></rect>
+        <path
+          d="M188 64h24M188 84h24M188 104h24M188 124h24M188 144h24M188 164h24"
+          class="fins"
+        ></path>
+        <rect x="246" y="48" width="190" height="30" rx="5" class="part"></rect>
+        <path
+          d="M262 56v14M282 56v14M302 56v14M322 56v14M342 56v14M362 56v14M382 56v14M402 56v14M422 56v14"
+          class="fins"
+        ></path>
+        <rect x="240" y="90" width="30" height="132" rx="5" class="part"></rect>
+        <rect x="546" y="150" width="20" height="104" rx="3" class="part"></rect>
+        <path d="M551 158v88M561 158v88" class="fins"></path>
+        <rect x="470" y="404" width="64" height="48" rx="6" class="part"></rect>
+        <rect x="552" y="398" width="22" height="12" rx="2" class="part"></rect>
+        <rect x="552" y="416" width="22" height="12" rx="2" class="part"></rect>
+        <rect x="552" y="434" width="22" height="12" rx="2" class="part"></rect>
+
+        <!-- processador: o soquete e a tampa por cima, que esquenta -->
+        <g class="chip" data-heat="cpu" style="--c:var(--cpu)">
+          <rect x="292" y="94" width="132" height="132" rx="10" class="socket"></rect>
+          <rect x="308" y="110" width="100" height="100" rx="8" class="lid"></rect>
+          <rect x="308" y="110" width="100" height="100" rx="8" class="heat"></rect>
+          <rect x="342" y="144" width="32" height="32" rx="4" class="core"></rect>
+        </g>
+
+        <!-- memória: quatro pentes -->
+        <g class="chip" data-heat="memory" style="--c:var(--memory)">
+          {ramSlots.map((x) => (
+            <>
+              <rect x={x} y="68" width="10" height="216" rx="3" class="lid" />
+              <rect x={x} y="68" width="10" height="216" rx="3" class="heat" />
+            </>
+          ))}
+        </g>
+
+        <!-- SSD M.2 deitado na placa -->
+        <g class="chip" data-heat="storage" style="--c:var(--storage)">
+          <rect x="300" y="262" width="170" height="20" rx="3" class="lid"></rect>
+          <rect x="300" y="262" width="170" height="20" rx="3" class="heat"></rect>
+          <path d="M318 267h30v10h-30zM360 267h30v10h-30zM404 267h18v10h-18z" class="pads"></path>
+        </g>
+
+        <!-- placa de vídeo no slot de cima, com as duas ventoinhas -->
+        <g class="chip" data-heat="gpu" style="--c:var(--gpu)">
+          <rect x="196" y="306" width="366" height="86" rx="10" class="lid"></rect>
+          <rect x="196" y="306" width="366" height="86" rx="10" class="heat"></rect>
+          <circle cx="300" cy="349" r="33" class="fan"></circle>
+          <circle cx="300" cy="349" r="9" class="hub"></circle>
+          <circle cx="446" cy="349" r="33" class="fan"></circle>
+          <circle cx="446" cy="349" r="9" class="hub"></circle>
+        </g>
+      </svg>
+
+      <!-- a linha de leitura que atravessa a placa ao entrar -->
+      <span class="scan" data-scan aria-hidden="true"></span>
+
+      {reads.map((r) => (
+        <div
+          class:list={["read", r.side]}
+          style={{ "--c": r.part, "--top": `${r.top}%` }}
+          data-read={r.hook}
+          data-x={r.x}
+        >
+          <span class="name">{r.label}</span>
+          <span class="value">
+            <b class="num" data-value>
+              {r.value}
+            </b>
+            <small>{r.unit}</small>
+          </span>
+          <span class="sub num" data-sub>
+            {r.sub}
+          </span>
+        </div>
+      ))}
+    </div>
+  </Split>
+</Section>
+
+<script>
+  import "./sensors.client";
+</script>
+
+<style>
+  .board {
+    position: relative;
+    /* a largura que cabe em 64 % da altura da tela, para a placa e as leituras caberem juntas */
+    width: min(100%, 64svh * 760 / 500);
+    aspect-ratio: 760 / 500;
+    margin-inline: auto;
+  }
+
+  svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .pcb {
+    fill: var(--draw-fill);
+    stroke: var(--draw-line);
+    stroke-width: 1.5;
+  }
+
+  .hole {
+    fill: var(--bg);
+    stroke: var(--draw-line);
+  }
+
+  .traces path {
+    fill: none;
+    stroke: var(--draw-faint);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .part {
+    fill: var(--draw-fill-2);
+    stroke: var(--draw-line);
+  }
+
+  .fins,
+  .pads {
+    fill: none;
+    stroke: var(--draw-faint);
+    stroke-width: 2;
+  }
+
+  .pads {
+    fill: var(--draw-faint);
+    stroke: none;
+  }
+
+  .socket {
+    fill: none;
+    stroke: var(--draw-line);
+    stroke-dasharray: 3 5;
+  }
+
+  .lid {
+    fill: var(--draw-fill-2);
+    stroke: color-mix(in oklab, var(--c) 60%, var(--draw-line));
+    stroke-width: 1.5;
+  }
+
+  /* o calor da peça: a cor dela por cima, mais forte quanto mais quente (o script muda) */
+  .heat {
+    fill: var(--c);
+    opacity: var(--heat, 0.24);
+    transition: opacity 600ms ease;
+  }
+
+  .core {
+    fill: none;
+    stroke: color-mix(in oklab, var(--c) 70%, var(--ink));
+    stroke-width: 1.5;
+    opacity: 0.6;
+  }
+
+  .fan {
+    fill: var(--draw-fill);
+    stroke: var(--draw-line);
+    stroke-width: 1.5;
+  }
+
+  .hub {
+    fill: var(--draw-fill-2);
+    stroke: var(--draw-line);
+  }
+
+  .lead {
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  .lead.cpu {
+    stroke: color-mix(in oklab, var(--cpu) 70%, transparent);
+  }
+
+  .lead.gpu {
+    stroke: color-mix(in oklab, var(--gpu) 70%, transparent);
+  }
+
+  .lead.memory {
+    stroke: color-mix(in oklab, var(--memory) 70%, transparent);
+  }
+
+  .lead.storage {
+    stroke: color-mix(in oklab, var(--storage) 70%, transparent);
+  }
+
+  /* --- as leituras nas margens --- */
+  .read {
+    position: absolute;
+    top: var(--top);
+    display: grid;
+    gap: 2px;
+    width: 19%;
+    translate: 0 -50%;
+  }
+
+  .read.left {
+    left: 0;
+  }
+
+  .read.right {
+    right: 0;
+    text-align: right;
+  }
+
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-sm);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .right .name {
+    justify-content: flex-end;
+  }
+
+  .name::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c);
+  }
+
+  .value {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .right .value {
+    justify-content: flex-end;
+  }
+
+  .value b {
+    font: 600 clamp(var(--fs-2xl), 2.3vw, var(--num-md)) / 1.05 var(--font-num);
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .value small {
+    font-size: var(--fs-sm);
+    color: var(--faint);
+  }
+
+  .sub {
+    font-size: var(--fs-xs);
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  /* --- a linha de leitura --- */
+  .scan {
+    position: absolute;
+    top: 4%;
+    bottom: 4%;
+    left: 0;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--signal);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* começo da cena: as peças ainda frias e as leituras fechadas, esperando a linha passar */
+  .board[data-state="start"] .heat {
+    opacity: 0;
+    transition: none;
+  }
+
+  .board[data-state="start"] .read,
+  .board[data-state="start"] .leads path {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .board[data-state="start"] .read.left,
+  .board[data-state="start"] .leads .cpu,
+  .board[data-state="start"] .leads .gpu {
+    clip-path: inset(0 0 0 100%);
+  }
+
+  /* no celular as leituras saem das margens e viram uma grade embaixo da placa */
+  @media (max-width: 720px) {
+    .board {
+      width: 100%;
+      aspect-ratio: auto;
+    }
+
+    /* só a placa, sem as margens das leituras: o desenho fica do tamanho da tela */
+    svg {
+      width: 181%;
+      height: auto;
+      margin: -7.1% 0 -7.1% -40.5%;
+    }
+
+    .leads {
+      display: none;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px 16px;
+      overflow: clip;
+    }
+
+    svg,
+    .scan {
+      grid-column: 1 / -1;
+    }
+
+    .scan {
+      display: none;
+    }
+
+    .read,
+    .read.left,
+    .read.right {
+      position: static;
+      width: auto;
+      translate: none;
+      text-align: left;
+    }
+
+    .right .name,
+    .right .value {
+      justify-content: flex-start;
+    }
+  }
+</style>

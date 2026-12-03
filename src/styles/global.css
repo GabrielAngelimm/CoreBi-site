@@ -81,6 +81,21 @@ section[id] {
   scroll-margin-top: var(--header-space);
 }
 
+/*
+ * Telas de computador: uma seção por tela, e a rolagem assenta em cada uma (scroll snap). Cada
+ * seção ocupa a altura da janela e centra o conteúdo, então parar nela já é parar no lugar
+ * certo. Em telas baixas ou estreitas a rolagem fica livre e cada seção tem a própria altura.
+ */
+@media (min-width: 1024px) and (min-height: 720px) {
+  html {
+    scroll-snap-type: y mandatory;
+  }
+
+  section[id] {
+    scroll-margin-top: 0;
+  }
+}
+
 .wrap {
   width: 100%;
   max-width: calc(var(--wrap) + 2 * var(--gutter));
