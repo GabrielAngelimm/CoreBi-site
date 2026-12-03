@@ -7,7 +7,7 @@
 import Button from "@/components/ui/Button.astro";
 import Logo from "@/components/ui/Logo.astro";
 import { site } from "@/config/site";
-import { formatSize } from "@/lib/format";
+import { formatSize, tidy } from "@/lib/format";
 import type { Release } from "@/lib/release";
 import Dial from "./Dial.astro";
 
@@ -32,8 +32,9 @@ const size = formatSize(installer.sizeBytes);
       <span class="soft">Num app só.</span>
     </h1>
     <p class="lead">
-      Sensores ao vivo, teste de carga, FPS no jogo, drivers e apps instalados num clique. Grátis,
-      de código aberto e sem conta.
+      {tidy(
+        "Sensores ao vivo, teste de carga, FPS no jogo, drivers e apps instalados num clique. Grátis, de código aberto e sem conta.",
+      )}
     </p>
     <div class="actions">
       <Button

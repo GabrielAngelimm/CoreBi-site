@@ -5,10 +5,10 @@
  */
 export const drivers = {
   title: "Driver novo,",
-  soft: "sem medo de quebrar.",
+  soft: "sem\u00a0medo de quebrar.",
   // "Windows Update" não se separa numa quebra de linha. Sem "Formatou?" nem "de uma vez": é
   // o título da seção logo abaixo (Instalar apps), e as duas frases ficam na mesma tela.
-  lead: "O de vídeo vem fresquinho, direto do site da NVIDIA. O resto chega pelo Windows\u00a0Update. PC formatado? O backup devolve todos de uma tacada só.",
+  lead: "O de vídeo vem fresquinho, direto do site\u00a0da NVIDIA. O resto chega pelo Windows\u00a0Update. PC formatado? O backup devolve os drivers de uma tacada só.",
   gpu: {
     device: "GeForce RTX 4060 Ti",
     source: "nvidia.com",

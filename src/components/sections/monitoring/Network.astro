@@ -145,6 +145,11 @@ const phases = Object.entries(networkPhases).map(([key, text]) => ({
     text-wrap: balance;
   }
 
+  /* a segunda frase do título começa na própria linha: no celular não sobra "Na sua" pendurado */
+  :global(#rede .soft) {
+    display: block;
+  }
+
   .test {
     --node: 72px;
     --cell: 132px;

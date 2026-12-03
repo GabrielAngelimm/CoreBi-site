@@ -9,7 +9,7 @@ import Meta from "@/components/ui/Meta.astro";
 import { site } from "@/config/site";
 import { parts, type Part } from "@/data/parts";
 import { trackGradient } from "@/lib/dial";
-import { formatSize } from "@/lib/format";
+import { formatSize, tidy } from "@/lib/format";
 import type { Release } from "@/lib/release";
 
 interface Props {
@@ -64,7 +64,7 @@ const ring2 = glow(
 
   <div class="content">
     <h2 id="final-title" class="title">
-      Abra uma vez <span class="soft">e veja o seu PC por inteiro.</span>
+      {tidy("Abra uma vez")} <span class="soft">{tidy("e veja o seu PC por inteiro.")}</span>
     </h2>
     <div class="actions">
       <Button

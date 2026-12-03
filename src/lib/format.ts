@@ -50,11 +50,26 @@ export function emphasis(text: string): string {
 }
 
 /**
+ * As palavras de três letras ou mais que também não ficam sozinhas no fim de uma linha:
+ * artigos, preposições, contrações e possessivos que só fazem sentido com a palavra seguinte.
+ */
+const GLUE_WORDS = [
+  ...["uma", "umas", "uns", "seu", "sua", "seus", "suas"],
+  ...["com", "sem", "por", "para", "pra", "até", "que"],
+  ...["pelo", "pela", "pelos", "pelas", "num", "numa", "dos", "das", "nos", "nas", "aos"],
+];
+const GLUE = new RegExp(`(?<=^|[\\s\\u00a0])(${GLUE_WORDS.join("|")}) +`, "giu");
+
+/**
  * Junta cada palavra de uma ou duas letras à seguinte com um espaço inseparável, para nenhuma
  * linha terminar num "de", "o", "e", "no" ou "um" solto, como pede a boa tipografia em
- * português: "Veja cada peça ao vivo" quebra antes de "ao", nunca depois.
+ * português: "Veja cada peça ao vivo" quebra antes de "ao", nunca depois. Vale também para as
+ * palavras de `GLUE_WORDS` ("sem cadastro", "pelo winget"). Siglas como "PC" ficam de fora:
+ * são palavras inteiras e podem fechar a linha ("Leve o PC | até o limite").
  */
 export function tidy(text: string): string {
   // o lookbehind não consome o espaço anterior, então "e o upload" prende o "e" e também o "o"
-  return text.replace(/(?<=^|[\s\u00a0])([\p{L}\p{N}]{1,2}) +/gu, "$1\u00a0");
+  return text
+    .replace(/(?<=^|[\s\u00a0])(?!\p{Lu}{2} )([\p{L}\p{N}]{1,2}) +/gu, "$1\u00a0")
+    .replace(GLUE, "$1\u00a0");
 }

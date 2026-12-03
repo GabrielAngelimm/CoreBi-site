@@ -31,7 +31,7 @@ const names = queue.map((a) => a.name);
       />
       <p class="lead">
         {tidy(
-          "Escolha entre 73 apps, ou pegue um kit pronto, e clique em Instalar. O CoreBi baixa cada um do site oficial, pelo winget, e instala um por vez, sem nenhum Avançar. Dá tempo de pegar um café.",
+          "Escolha entre 73 apps ou pegue um kit\u00a0pronto. O CoreBi baixa cada\u00a0app do site oficial pelo winget e instala tudo\u00a0sozinho, sem nenhum\u00a0Avançar. Dá\u00a0tempo\u00a0de\u00a0pegar\u00a0um\u00a0café.",
         )}
       </p>
     </Fragment>
@@ -114,10 +114,6 @@ const names = queue.map((a) => a.name);
   /* a pergunta numa linha e a resposta embaixo, sem palavra solta no fim da primeira */
   :global(.apps-head .soft) {
     display: block;
-  }
-
-  .lead {
-    text-wrap: pretty;
   }
 
   .pack {
