@@ -1,14 +1,23 @@
 ---
 /**
- * Rede: um ping só, do PC até a internet e de volta, como o teste do CoreBi mede. Com a conexão
- * parada ele vai e volta rápido. Quando um download enche a conexão, os pacotes dele fazem fila
- * no roteador e o ping, na volta, espera a vez atrás deles: a latência sobe e o roteador acende
- * como o culpado (bufferbloat). Poucos elementos: três pontos, um fio, uma fila e um número.
+ * Rede: uma simulação do teste do CoreBi, nas fases do app. Primeiro os pings saem do PC até o
+ * roteador e até a internet e voltam, e o tempo de cada um aparece embaixo do ponto. Depois o
+ * download corre da internet para o PC e o upload faz o caminho de volta, cada um com o seu
+ * número. No fim, o veredito numa linha. A etiqueta "Simulação" deixa claro que é um exemplo.
  */
 import Section from "@/components/layout/Section.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
+import Icon from "@/components/ui/Icon.astro";
+import { networkPhases, networkTest } from "@/data/network";
+import { tidy } from "@/lib/format";
 
-const queue = Array.from({ length: 4 }, (_, i) => i);
+const t = networkTest;
+/** Uma frase só quebra entre as orações: "Conexão estável." e "Hoje a culpa…" nunca se partem. */
+const whole = (sentence: string) => sentence.replaceAll(" ", "\u00a0");
+const phases = Object.entries(networkPhases).map(([key, text]) => ({
+  key,
+  text: tidy(text).split(". ").map(whole).join(". "),
+}));
 ---
 
 <Section id="rede" label="rede-title">
@@ -17,37 +26,36 @@ const queue = Array.from({ length: 4 }, (_, i) => i);
     layout="center"
     title="Ache o culpado do lag."
     soft="Na sua casa ou fora dela."
-    lead="O CoreBi mede o ping até o roteador e até a internet, com a conexão parada e cheia."
+    lead="O CoreBi mede o ping até o roteador e até a internet, depois testa download e upload. Tudo em meio minuto."
   />
 
   <div
-    class="route"
+    class="test"
     data-network
     role="img"
-    aria-label="Exemplo do teste de rede: com a conexão cheia, os pacotes fazem fila no roteador e o ping sobe de 18 para 142 ms"
+    aria-label={`Simulação do teste de rede: ${t.router.ms} ms até o roteador, ${t.internet.ms} ms até a internet, download de ${t.download} Mbps e upload de ${t.upload} Mbps. Conexão estável.`}
   >
-    <div class="reading" aria-hidden="true">
-      <span class="ms">
-        <b class="num" data-ms>
-          142
-        </b>
-        <small>ms</small>
+    <!-- a etiqueta de simulação e, embaixo, a fase do teste com o seu sinal -->
+    <p class="status" aria-hidden="true">
+      <span class="tag">Simulação</span>
+      <span class="phases">
+        {phases.map((p) => (
+          <span class="phase" data-phase={p.key}>
+            {p.key === "done" ? <Icon name="check" class="ok" /> : <i class="live" />}
+            {p.text}
+          </span>
+        ))}
       </span>
-      <span class="cap">
-        <span class="idle">com a conexão parada</span>
-        <span class="busy">com a conexão cheia</span>
-      </span>
-    </div>
+    </p>
 
+    <!-- o caminho: o PC, o roteador e a internet, ligados por um fio -->
     <div class="path" aria-hidden="true">
       <span class="track" data-track>
-        <span class="pipe" data-pipe></span>
-        <span class="queue">
-          {queue.map((i) => (
-            <i style={`--i:${i}`} data-q />
-          ))}
+        <span class="flow" data-flow>
+          <span class="stream" data-stream="left"></span>
         </span>
-        <i class="ping" data-ping></i>
+        <i class="ping" data-ping="router"></i>
+        <i class="ping" data-ping="net"></i>
       </span>
 
       <span class="node">
@@ -60,15 +68,20 @@ const queue = Array.from({ length: 4 }, (_, i) => i);
         <b>Seu PC</b>
       </span>
 
-      <span class="node router">
+      <span class="node">
         <span class="dot">
           <svg viewBox="0 0 24 24">
             <rect x="4" y="12" width="16" height="6" rx="1.5"></rect>
             <path d="M7.5 12 6 6M16.5 12 18 6"></path>
           </svg>
-          <span class="blame"></span>
         </span>
         <b>Roteador</b>
+        <span class="ms">
+          <span class="num" data-ms="router">
+            {t.router.ms}
+          </span>
+          <small>ms</small>
+        </span>
       </span>
 
       <span class="node">
@@ -79,7 +92,45 @@ const queue = Array.from({ length: 4 }, (_, i) => i);
           </svg>
         </span>
         <b>Internet</b>
+        <span class="ms">
+          <span class="num" data-ms="net">
+            {t.internet.ms}
+          </span>
+          <small>ms</small>
+        </span>
       </span>
+    </div>
+
+    <!-- a velocidade, nos dois sentidos -->
+    <div class="speeds" aria-hidden="true">
+      <div class="speed down">
+        <span class="label">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"></path>
+          </svg>
+          Download
+        </span>
+        <span class="value">
+          <b class="num" data-speed="down">
+            {t.download}
+          </b>
+          <small>Mbps</small>
+        </span>
+      </div>
+      <div class="speed up">
+        <span class="label">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"></path>
+          </svg>
+          Upload
+        </span>
+        <span class="value">
+          <b class="num" data-speed="up">
+            {t.upload}
+          </b>
+          <small>Mbps</small>
+        </span>
+      </div>
     </div>
   </div>
 </Section>
@@ -89,63 +140,91 @@ const queue = Array.from({ length: 4 }, (_, i) => i);
 </script>
 
 <style>
-  .route {
+  /* o texto de apoio em duas linhas iguais, sem palavra sobrando na segunda */
+  :global(#rede .lead) {
+    text-wrap: balance;
+  }
+
+  .test {
     --node: 72px;
     --cell: 132px;
-    max-width: 880px;
-    margin: clamp(40px, 9svh, 104px) auto 0;
-  }
-
-  /* --- o número: o ping de ponta a ponta --- */
-  .reading {
+    --period: 28px;
+    --tail: 24px;
     display: grid;
     justify-items: center;
-    gap: 8px;
+    max-width: 880px;
+    margin: clamp(32px, 6svh, 72px) auto 0;
   }
 
-  .ms {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-  }
-
-  .ms b {
-    font: 600 var(--num-xl) / 1 var(--font-num);
-    letter-spacing: -0.02em;
-    color: var(--heat-1);
-    text-align: right;
-    transition: color 600ms ease;
-  }
-
-  .ms small {
-    font-size: var(--fs-lg);
-    color: var(--faint);
-  }
-
-  /* as duas legendas ocupam a mesma célula: trocar uma pela outra não mexe em nada */
-  .cap {
+  /* --- o estado: a etiqueta em cima e a fase embaixo, as duas no centro --- */
+  .status {
     display: grid;
+    justify-items: center;
+    gap: 10px;
+    margin: 0;
     font-size: var(--fs-sm);
-    color: var(--muted);
-  }
-
-  .cap span {
-    grid-area: 1 / 1;
+    line-height: 1.2;
     text-align: center;
+    color: var(--text);
   }
 
-  .cap .idle,
-  .route[data-state="idle"] .cap .busy {
+  .tag {
+    padding: 3px 10px;
+    border-radius: var(--r-pill);
+    font-size: var(--fs-xs);
+    color: var(--muted);
+    box-shadow: inset 0 0 0 1px var(--edge-2);
+  }
+
+  /* as frases das fases ocupam a mesma célula: trocar de fase não mexe em nada ao redor */
+  .phases {
+    display: grid;
+  }
+
+  /* cada frase vem com o seu sinal e fica no centro, seja curta ou longa */
+  .phase {
+    display: flex;
+    grid-area: 1 / 1;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
     visibility: hidden;
   }
 
-  .route[data-state="idle"] .cap .idle {
-    visibility: visible;
+  /* medindo: um ponto que pulsa; no fim: o visto. Os dois ocupam a mesma largura */
+  .live {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin-inline: 5px;
+    border-radius: 50%;
+    background: var(--net);
   }
 
-  .route[data-state="idle"] .ms b,
-  .route[data-state="load"] .ms b {
-    color: var(--ink);
+  .test:is([data-state="latency"], [data-state="download"], [data-state="upload"]) .live {
+    animation: live 1.2s ease-in-out infinite;
+  }
+
+  .phase :global(.ok) {
+    width: 16px;
+    height: 16px;
+    color: var(--signal-hi);
+    stroke-width: 2;
+  }
+
+  @keyframes live {
+    50% {
+      opacity: 0.35;
+      transform: scale(0.7);
+    }
+  }
+
+  .test:not([data-state]) .phase[data-phase="done"],
+  .test[data-state="ready"] .phase[data-phase="ready"],
+  .test[data-state="latency"] .phase[data-phase="latency"],
+  .test[data-state="download"] .phase[data-phase="download"],
+  .test[data-state="upload"] .phase[data-phase="upload"] {
+    visibility: visible;
   }
 
   /* --- o caminho: três pontos ligados por um fio --- */
@@ -153,19 +232,19 @@ const queue = Array.from({ length: 4 }, (_, i) => i);
     position: relative;
     display: flex;
     justify-content: space-between;
-    margin-top: clamp(32px, 6svh, 64px);
+    width: 100%;
+    margin-top: clamp(24px, 4svh, 40px);
   }
 
   .node {
     position: relative;
     display: grid;
+    align-content: start;
     justify-items: center;
-    gap: 14px;
     width: var(--cell);
   }
 
   .dot {
-    position: relative;
     display: grid;
     place-items: center;
     width: var(--node);
@@ -185,26 +264,28 @@ const queue = Array.from({ length: 4 }, (_, i) => i);
     stroke-linejoin: round;
   }
 
-  /* o culpado: um aro âmbar em volta do roteador quando a fila se forma */
-  .blame {
-    position: absolute;
-    inset: -1px;
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 1.5px var(--heat-1);
-    transition: opacity 500ms ease;
-  }
-
-  .route[data-state] .blame {
-    opacity: 0;
-  }
-
-  .route[data-state="full"] .blame {
-    opacity: 1;
-  }
-
   .node b {
+    margin-top: 14px;
     font: 500 var(--fs-sm) / 1.2 var(--font-display);
     color: var(--text);
+  }
+
+  .ms {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    margin-top: 6px;
+    color: var(--ink);
+  }
+
+  .ms .num {
+    font: 600 var(--fs-xl) / 1 var(--font-num);
+    text-align: right;
+  }
+
+  .ms small {
+    font-size: var(--fs-xs);
+    color: var(--faint);
   }
 
   /* o fio vai do centro do primeiro ponto ao centro do último; os pontos o cobrem */
@@ -215,112 +296,142 @@ const queue = Array.from({ length: 4 }, (_, i) => i);
     left: calc(var(--cell) / 2);
     height: 2px;
     background: var(--edge-2);
-    container-type: inline-size;
   }
 
-  /* a metade da internet enche com o download: uma faixa da cor da rede, entrando pela direita */
-  .pipe {
+  /* os dados correndo pelo fio: uma fileira de pacotes que anda para um lado ou para o outro */
+  .flow {
     position: absolute;
-    top: -1px;
-    right: 0;
-    left: 50%;
-    height: 4px;
-    border-radius: var(--r-pill);
-    background: color-mix(in oklab, var(--net) 55%, var(--bg));
-  }
-
-  .route[data-state] .pipe {
-    clip-path: inset(0 0 0 100%);
-  }
-
-  .route[data-state="load"] .pipe,
-  .route[data-state="full"] .pipe {
-    clip-path: inset(0 0 0 0);
-    transition: clip-path 900ms var(--ease-out);
-  }
-
-  /* a fila: os pacotes do download esperando para passar pelo roteador */
-  .queue {
-    position: absolute;
-    top: -4px;
-    left: calc(50cqw + var(--node) / 2 + 6px);
-    display: flex;
-    gap: 4px;
-  }
-
-  .queue i {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--net);
-  }
-
-  .route[data-state] .queue i {
+    inset: -1px 0;
+    overflow: hidden;
     opacity: 0;
-    transform: translateX(16px) scale(0.6);
   }
 
-  .route[data-state="load"] .queue i,
-  .route[data-state="full"] .queue i {
-    opacity: 1;
-    transform: none;
-    transition:
-      opacity 240ms ease,
-      transform 420ms var(--ease-out);
-    transition-delay: calc(300ms + (3 - var(--i)) * 110ms);
+  /* cada pacote é um risco que acende na ponta da frente: parado, ele já diz para onde vai */
+  .stream {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--period) * -1);
+    right: calc(var(--period) * -1);
+    background: repeating-linear-gradient(
+        90deg,
+        transparent 0 8px,
+        transparent 8px,
+        var(--net) 22px,
+        transparent 22px var(--period)
+      )
+      0 50% / 100% 2px no-repeat;
   }
 
-  /* o ping: no estado final, parado no fim da fila, esperando a vez */
+  .stream[data-stream="left"] {
+    background-image: repeating-linear-gradient(
+      270deg,
+      transparent 0 8px,
+      transparent 8px,
+      var(--net) 22px,
+      transparent 22px var(--period)
+    );
+  }
+
+  /* o ping: um ponto com rastro que vai até o destino e volta; a virada fica atrás do ponto */
   .ping {
     position: absolute;
-    top: -5px;
-    left: -6px;
-    width: 12px;
-    height: 12px;
+    top: -2.5px;
+    left: -3.5px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     background: var(--ink);
-    box-shadow: 0 0 0 4px var(--bg);
-    transform: translateX(calc(50cqw + var(--node) / 2 + 6px + 4 * 14px + 8px));
+  }
+
+  .ping::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 50%;
+    width: var(--tail);
+    height: 2px;
+    margin-top: -1px;
+    background: linear-gradient(90deg, transparent, var(--ink));
+  }
+
+  /* --- a velocidade --- */
+  .speeds {
+    display: flex;
+    gap: clamp(48px, 8vw, 120px);
+    margin-top: clamp(28px, 5svh, 56px);
+  }
+
+  .speed {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+  }
+
+  .label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-sm);
+    color: var(--muted);
+  }
+
+  .label svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--net);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .value {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .value b {
+    font: 600 var(--num-lg) / 1 var(--font-num);
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    text-align: right;
+  }
+
+  .value small {
+    font-size: var(--fs-base);
+    color: var(--faint);
+  }
+
+  /* o que ainda não foi medido fica apagado: o traço do ping e a velocidade ainda em zero */
+  .ms .num[data-empty],
+  .test[data-state="ready"] .value .num,
+  .test[data-state="latency"] .value .num,
+  .test[data-state="download"] .up .num {
+    color: var(--faint);
   }
 
   @media (max-width: 560px) {
-    .route {
+    .test {
       --node: 56px;
       --cell: 88px;
+      --tail: 16px;
     }
 
-    .ms b {
-      font-size: var(--num-lg);
+    .value b {
+      font-size: var(--num-md);
     }
 
-    .queue {
-      gap: 3px;
-      left: calc(50cqw + var(--node) / 2 + 4px);
-    }
-
-    .queue i {
-      width: 8px;
-      height: 8px;
-    }
-
-    .ping {
-      transform: translateX(calc(50cqw + var(--node) / 2 + 4px + 4 * 11px + 8px));
+    .value small {
+      font-size: var(--fs-sm);
     }
   }
 
-  /* na tela mais estreita a fila tem três pacotes, para o ping não sumir atrás da internet */
   @media (max-width: 400px) {
-    .route {
+    .test {
       --node: 48px;
       --cell: 76px;
-    }
-
-    .queue i:nth-child(4) {
-      display: none;
-    }
-
-    .ping {
-      transform: translateX(calc(50cqw + var(--node) / 2 + 4px + 3 * 11px + 8px));
     }
   }
 </style>
