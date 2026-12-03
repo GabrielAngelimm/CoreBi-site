@@ -10,10 +10,11 @@ import Icon from "@/components/ui/Icon.astro";
 import Logo from "@/components/ui/Logo.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import WindowFrame from "@/components/ui/WindowFrame.astro";
-import { firstOpen, installerExtras, installSteps, STEP_MS } from "@/data/install";
+import { cpuMinute, cpuScale, firstOpen, installerExtras, installSteps } from "@/data/install";
 import { parts } from "@/data/parts";
-import { shortHash } from "@/lib/format";
+import { decimal, shortHash } from "@/lib/format";
 import type { Release } from "@/lib/release";
+import { curve, TRACE_H, TRACE_W, yOf } from "./trace";
 
 interface Props {
   release: Release;
@@ -33,13 +34,12 @@ const appMenu = [
   { icon: "net", label: "Rede" },
 ] as const;
 const METER = 10;
-const TRACE_W = 300;
-const TRACE_H = 56;
-const trace = Array.from({ length: 61 }, (_, i) => {
-  const t = 41 + 11 * (1 - Math.exp(-i / 14)) + Math.sin(i * 1.7) * 0.6 + Math.sin(i * 0.43) * 0.5;
-  const y = TRACE_H - ((t - 36) / (56 - 36)) * TRACE_H;
-  return `${i ? "L" : "M"}${((i / 60) * TRACE_W).toFixed(1)} ${y.toFixed(1)}`;
-}).join("");
+
+// o gráfico do processador: 60 s em 300 unidades de largura, a curva suavizada no build (a mesma
+// conta do navegador, em trace.ts) para já vir desenhada sem JavaScript
+const now = cpuMinute.at(-1) ?? 0;
+const plot = curve(cpuMinute, cpuScale);
+const nowY = yOf(now, cpuScale) / TRACE_H;
 ---
 
 <Section id="instalar" label="install-title">
@@ -50,7 +50,7 @@ const trace = Array.from({ length: 61 }, (_, i) => {
     lead="Do download ao app aberto, sem cadastro e sem nada escondido no caminho."
   />
 
-  <div class="layout" data-install style={`--step-ms:${STEP_MS}ms`}>
+  <div class="layout" data-install>
     <div class="tabs" role="tablist" aria-label="Passos da instalação">
       {installSteps.map((step, i) => (
         <button
@@ -62,6 +62,7 @@ const trace = Array.from({ length: 61 }, (_, i) => {
           tabindex={i === 0 ? 0 : -1}
           class="tab"
           data-tab={i}
+          data-ms={"ms" in step ? step.ms : undefined}
         >
           <span class="marker num" aria-hidden="true">
             {i === installSteps.length - 1 ? <Icon name="check" /> : i + 1}
@@ -273,14 +274,43 @@ const trace = Array.from({ length: 61 }, (_, i) => {
                   </div>
                 ))}
               </div>
-              <div class="trace">
-                <span class="read-label">
-                  Processador nos últimos 60&nbsp;s<span class="num">41 a 52&nbsp;°C</span>
-                </span>
-                <svg viewBox={`0 0 ${TRACE_W} ${TRACE_H}`} preserveAspectRatio="none">
-                  <path class="trace-area" d={`${trace}L${TRACE_W} ${TRACE_H}L0 ${TRACE_H}Z`} />
-                  <path class="trace-line" d={trace} />
-                </svg>
+              <div
+                class="trace"
+                data-trace
+                data-samples={JSON.stringify(cpuMinute)}
+                data-scale={JSON.stringify(cpuScale)}
+                style={`--now-y:${nowY.toFixed(4)}`}
+              >
+                <div class="trace-head">
+                  <span class="read-label">
+                    <Icon name="cpu" />
+                    Processador nos últimos 60&nbsp;s
+                  </span>
+                  <span class="trace-now num">
+                    <b data-now>{decimal(now)}</b>
+                    <small>°C</small>
+                  </span>
+                </div>
+                <div class="plot" data-plot>
+                  {cpuScale.lines.map((t) => (
+                    <span class="grid" style={`--y:${(yOf(t, cpuScale) / TRACE_H).toFixed(4)}`}>
+                      <span class="num">{t}°</span>
+                    </span>
+                  ))}
+                  <svg viewBox={`0 0 ${TRACE_W} ${TRACE_H}`} preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="cpu-fade" x1="0" y1="0" x2="0" y2="1">
+                        <stop class="fade-top" offset="0" />
+                        <stop class="fade-end" offset="1" />
+                      </linearGradient>
+                    </defs>
+                    <g data-scroll>
+                      <path class="trace-area" d={plot.area} fill="url(#cpu-fade)" data-area />
+                      <path class="trace-line" d={plot.line} data-line />
+                    </g>
+                  </svg>
+                  <span class="tip" data-tip></span>
+                </div>
               </div>
             </div>
           </div>
@@ -345,6 +375,10 @@ const trace = Array.from({ length: 61 }, (_, i) => {
     background: var(--panel-3);
   }
 
+  /*
+   * o trecho do passo da vez enche no tempo dele (install-steps.client.ts, linear: é tempo
+   * passando) e para enquanto o mouse ou o foco estão nos passos, para dar tempo de ler
+   */
   .seg {
     background: var(--signal-hi);
     transform: scaleY(0);
@@ -354,18 +388,6 @@ const trace = Array.from({ length: 61 }, (_, i) => {
 
   .tab:global(.done) .seg {
     transform: none;
-  }
-
-  /* a barra do passo da vez enche no tempo dele: é tempo passando, então linear */
-  .layout:global(.auto) .tab[aria-selected="true"] .seg {
-    transition: none;
-    animation: fill var(--step-ms) linear forwards;
-  }
-
-  @keyframes fill {
-    to {
-      transform: none;
-    }
   }
 
   .marker {
@@ -1032,54 +1054,153 @@ const trace = Array.from({ length: 61 }, (_, i) => {
     background: var(--c);
   }
 
+  /*
+   * o processador no último minuto, como o gráfico do app: a curva suavizada com a área
+   * esmaecendo embaixo, duas linhas de referência discretas e a leitura de agora na ponta
+   */
   .trace {
-    padding: 16px 16px 12px;
+    padding: 16px;
     border-radius: var(--r-sm);
     background: var(--panel);
     box-shadow: inset 0 0 0 1px var(--edge);
   }
 
-  .trace .read-label {
+  .trace-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
     justify-content: space-between;
+    gap: 8px 12px;
   }
 
-  .trace .num {
-    color: var(--muted);
+  .trace-now {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    color: var(--ink);
   }
 
-  .trace svg {
-    display: block;
-    width: 100%;
-    height: 56px;
-    margin-top: 12px;
-    overflow: visible;
+  .trace-now b {
+    font: 600 var(--fs-lg) / 1 var(--font-num);
   }
 
-  .trace path {
+  .trace-now small {
+    font: 500 var(--fs-xs) / 1 var(--font-display);
+    color: var(--faint);
+  }
+
+  /* a curva ocupa a área até a margem da direita, onde ficam as marcas de temperatura */
+  .plot {
+    --gutter: 28px;
+    position: relative;
+    height: 72px;
+    margin-top: 14px;
+  }
+
+  .grid {
+    position: absolute;
+    inset: calc(var(--y) * 100%) var(--gutter) auto 0;
+    border-top: 1px dashed var(--edge);
+  }
+
+  .grid span {
+    position: absolute;
+    top: -6px;
+    right: calc(-1 * var(--gutter));
+    width: calc(var(--gutter) - 2px);
+    font-size: 10px;
+    line-height: 1;
+    color: var(--faint);
+    text-align: right;
+  }
+
+  .plot svg {
+    position: absolute;
+    inset: 0 var(--gutter) 0 0;
+    width: calc(100% - var(--gutter));
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .plot path {
     vector-effect: non-scaling-stroke;
   }
 
   .trace-line {
     fill: none;
-    stroke: var(--cpu);
+    stroke: color-mix(in oklab, var(--cpu), var(--ink) 22%);
     stroke-width: 2;
+    stroke-linecap: round;
     stroke-linejoin: round;
   }
 
-  .trace-area {
-    fill: var(--cpu-soft);
+  .fade-top {
+    stop-color: var(--cpu);
+    stop-opacity: 0.32;
+  }
+
+  .fade-end {
+    stop-color: var(--cpu);
+    stop-opacity: 0;
+  }
+
+  /* a ponta: a leitura de agora, encostada na borda direita, com um aro que abre a cada leitura */
+  .tip {
+    position: absolute;
+    top: 0;
+    right: var(--gutter);
+    width: 10px;
+    height: 10px;
+    margin: -5px -5px 0 0;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--cpu), var(--ink) 22%);
+    box-shadow: 0 0 0 3px var(--panel);
+    transform: translateY(calc(var(--now-y) * 72px));
+  }
+
+  .tip::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px var(--cpu);
+    opacity: 0;
+  }
+
+  .tip:global(.ping)::after {
+    animation: ping 900ms var(--ease-out);
+  }
+
+  @keyframes ping {
+    from {
+      opacity: 0.9;
+      transform: scale(0.5);
+    }
+
+    to {
+      opacity: 0;
+      transform: scale(1.6);
+    }
   }
 
   /*
-   * a janela já vem desenhada e as leituras chegam: os números aparecem um a um, os
-   * medidores acendem segmento por segmento e a curva se desenha da esquerda para a direita
+   * a janela já vem desenhada e as leituras chegam: os números sobem um a um, os medidores
+   * acendem segmento por segmento e a curva se desenha da esquerda para a direita
+   * (install-steps.client.ts), com a ponta andando junto
    */
   .panel:global(.playing) .read b {
-    animation: show 400ms var(--ease-out) calc(0.3s + var(--i) * 0.12s) both;
+    animation: rise 500ms var(--ease-out) calc(0.25s + var(--i) * 0.09s) both;
+  }
+
+  @keyframes rise {
+    from {
+      clip-path: inset(100% 0 0 0);
+      transform: translateY(8px);
+    }
   }
 
   .panel:global(.playing) .meter i.lit {
-    animation: lit 200ms calc(0.45s + var(--i) * 0.12s + var(--k) * 0.03s) both;
+    animation: lit 240ms var(--ease-out) calc(0.4s + var(--i) * 0.09s + var(--k) * 0.035s) both;
   }
 
   @keyframes lit {
@@ -1088,11 +1209,11 @@ const trace = Array.from({ length: 61 }, (_, i) => {
     }
   }
 
-  .panel:global(.playing) .trace svg {
-    animation: wipe 1.4s var(--ease-out) 0.6s both;
+  .panel:global(.playing) .grid {
+    animation: grid 600ms var(--ease-out) 0.3s both;
   }
 
-  @keyframes wipe {
+  @keyframes grid {
     from {
       clip-path: inset(0 100% 0 0);
     }
@@ -1122,10 +1243,24 @@ const trace = Array.from({ length: 61 }, (_, i) => {
       padding: 0;
     }
 
-    .tab::before,
-    .seg,
     .desc {
       display: none;
+    }
+
+    /* na fila deitada, o trecho liga um ponto ao seguinte pela direita e enche para o lado */
+    .tab:not(:last-child)::before,
+    .seg {
+      top: 19px;
+      right: 8px;
+      bottom: auto;
+      left: 48px;
+      width: auto;
+      height: 2px;
+    }
+
+    .seg {
+      transform: scaleX(0);
+      transform-origin: left;
     }
   }
 
@@ -1182,6 +1317,13 @@ const trace = Array.from({ length: 61 }, (_, i) => {
       width: 32px;
       height: 32px;
       font-size: var(--fs-md);
+    }
+
+    .tab:not(:last-child)::before,
+    .seg {
+      top: 15px;
+      right: 6px;
+      left: 38px;
     }
 
     .shell {
