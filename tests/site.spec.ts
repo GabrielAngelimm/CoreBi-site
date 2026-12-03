@@ -149,7 +149,10 @@ test.describe("página inicial", () => {
     await expect(page.locator('[data-state="start"], [data-state="pile"]')).toHaveCount(0);
     await expect(page.locator('#monitoramento [data-read="cpu"] [data-value]')).not.toHaveText("0");
     await expect(page.locator("#discos [data-life]")).toHaveText("94");
-    await expect(page.locator("#drivers [data-was]")).toBeVisible();
+    // os drivers já vêm atualizados: cada versão mostra a nova, sem fita montada
+    for (const ver of await page.locator("#drivers [data-ver]").all()) {
+      await expect(ver).toHaveText((await ver.getAttribute("data-to")) ?? "");
+    }
   });
 
   test("no teste de carga, o cooler fraco para sozinho e o bom vai até o fim", async ({ page }) => {

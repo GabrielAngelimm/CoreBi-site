@@ -1,11 +1,11 @@
 ---
 /**
- * Drivers: as duas fontes de um driver novo, como dois downloads.
- * Em cima, a placa de vídeo baixa do site da NVIDIA: a versão nova escreve por cima da
- * instalada, da esquerda para a direita, enquanto os megabytes contam; a assinatura é conferida
- * e a cor de pronto passa pelo número, com a versão antiga riscada ao lado. Embaixo, o Windows
- * Update traz o resto, um driver depois do outro, cada versão reescrita do mesmo jeito.
- * O backup e a restauração ficam no texto. Sem JavaScript, tudo já vem atualizado.
+ * Drivers: as duas fontes de um driver novo.
+ * Em cima, a placa de vídeo baixa do site da NVIDIA: um fio fino enche enquanto o driver
+ * chega, e a versão gira para a nova como um hodômetro, só nos algarismos que mudam, ganhando a
+ * cor de pronto. Embaixo, o Windows Update procura, acha três drivers e instala, cada versão
+ * girando do mesmo jeito. Sem ícones de visto: a versão nova é o aviso de pronto. O backup e a
+ * restauração ficam no texto. Sem JavaScript, tudo já vem atualizado.
  */
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
@@ -13,7 +13,8 @@ import Icon from "@/components/ui/Icon.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import { drivers as d } from "@/data/drivers";
 import { parts } from "@/data/parts";
-import { integer, tidy } from "@/lib/format";
+import { tidy } from "@/lib/format";
+import Version from "./Version.astro";
 
 const gpu = d.gpu;
 const updates = d.windowsUpdate;
@@ -29,8 +30,9 @@ const updates = d.windowsUpdate;
     <div
       class="feed"
       data-drivers
+      data-status={JSON.stringify(d.status)}
       role="img"
-      aria-label={`Exemplo: o driver da ${gpu.device} atualizado de ${gpu.installed} para ${gpu.latest}, baixado de ${gpu.source} com a assinatura conferida, e ${updates.length} drivers atualizados pelo Windows Update`}
+      aria-label={`Exemplo: o driver da ${gpu.device} atualizado de ${gpu.installed} para ${gpu.latest}, baixado de ${gpu.source}, e ${updates.length} drivers atualizados pelo Windows Update`}
     >
       <!-- a placa de vídeo: o download que vem do site da NVIDIA -->
       <div class="source nv" aria-hidden="true">
@@ -44,60 +46,32 @@ const updates = d.windowsUpdate;
           </span>
         </div>
 
+        <!-- a versão e, embaixo, o fio do download, da largura dela -->
         <div class="version">
-          <!-- três camadas do mesmo tamanho: a versão instalada, a nova e a nova conferida -->
-          <span class="big num" data-big>
-            <span class="layer old">{gpu.installed}</span>
-            <span class="layer new">{gpu.latest}</span>
-            <span class="layer ok">{gpu.latest}</span>
-            <span class="caret" data-caret></span>
-          </span>
-          <span class="meta" data-meta>
-            <span class="was num" data-was>
-              {gpu.installed}
-            </span>
-            <span class="fresh">{gpu.released}</span>
+          <Version class="big" from={gpu.installed} to={gpu.latest} />
+          <span class="wire" data-wire>
+            <span class="wire-fill" data-wire-fill></span>
           </span>
         </div>
-
-        <span class="status" data-status>
-          <span class="busy">
-            Baixando ·{" "}
-            <span class="num" data-mb>
-              {integer(gpu.size)}
-            </span>
-            &nbsp;de {integer(gpu.size)}&nbsp;MB
-          </span>
-          <span class="checking">Conferindo a assinatura…</span>
-          <span class="final">
-            <Icon name="check" />
-            Assinatura da NVIDIA conferida
-          </span>
-        </span>
       </div>
 
-      <!-- o resto do PC: o que o Windows Update achou, um driver depois do outro -->
+      <!-- o resto do PC: o que o Windows Update achou -->
       <div class="source wu" aria-hidden="true">
         <div class="head">
           <span class="ico" style="--c:var(--text)">
             <Icon name="download" />
           </span>
           <b class="name">Windows Update</b>
-          <span class="sub">{updates.length} drivers testados pela Microsoft</span>
+          <span class="sub ticker" data-wu>
+            <span>{d.status.done}</span>
+          </span>
         </div>
 
         <ul class="rows">
           {updates.map((u) => (
             <li data-row>
               <span class="dev">{u.device}</span>
-              <span class="v num">
-                <span class="layer old">{u.installed}</span>
-                <span class="layer new">{u.latest}</span>
-                <span class="caret" data-caret />
-              </span>
-              <span class="tick" data-tick>
-                <Icon name="check" />
-              </span>
+              <Version class="v" from={u.installed} to={u.latest} />
             </li>
           ))}
         </ul>
@@ -161,127 +135,49 @@ const updates = d.windowsUpdate;
     color: var(--faint);
   }
 
-  /* as camadas de uma versão ficam na mesma célula; só a borda entre elas muda de lugar */
-  .layer {
-    grid-area: 1 / 1;
-  }
-
-  .caret {
-    position: absolute;
-    left: -1px;
-    width: 2px;
-    border-radius: 1px;
-    background: var(--signal-hi);
-    pointer-events: none;
-    visibility: hidden;
-  }
-
-  /* --- o número grande: a versão nova escrevendo por cima da instalada --- */
-  .version {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    column-gap: 24px;
-    row-gap: 8px;
-    margin-top: clamp(12px, 2.2svh, 24px);
-  }
-
-  .big {
-    position: relative;
+  /* um texto que troca: as frases ocupam o mesmo lugar, a velha saindo e a nova chegando */
+  .ticker {
     display: inline-grid;
-    font: 600 clamp(64px, 10.5svh, 112px) / 0.9 var(--font-num);
-    letter-spacing: -0.02em;
-  }
-
-  .big .old {
-    color: var(--soft);
-  }
-
-  .big .new {
-    color: var(--ink);
-  }
-
-  .big .ok {
-    color: var(--signal-hi);
-  }
-
-  .big .caret {
-    bottom: 0.06em;
-    height: 0.74em;
-  }
-
-  /* no estado final, só a versão conferida aparece */
-  .big .old,
-  .big .new {
-    visibility: hidden;
-  }
-
-  .meta {
-    display: grid;
-    gap: 6px;
-    padding-bottom: 0.4em;
-    font-size: var(--fs-sm);
-  }
-
-  .was {
-    position: relative;
     justify-self: start;
-    font: 500 var(--fs-lg) / 1 var(--font-num);
-    color: var(--faint);
   }
 
-  .was::after {
-    content: "";
-    position: absolute;
-    inset: 50% -2px auto;
-    height: 1.5px;
-    background: currentColor;
-    transform-origin: left;
-    transition: transform 360ms var(--ease-out);
-  }
-
-  .fresh {
-    color: var(--muted);
-  }
-
-  /* o que está acontecendo: as três frases ocupam a mesma célula, então nada anda ao trocar */
-  .status {
-    display: inline-grid;
-    margin-top: 14px;
-    font-size: var(--fs-sm);
-    color: var(--muted);
+  .ticker > :global(span) {
+    grid-area: 1 / 1;
     white-space: nowrap;
   }
 
-  .status > span {
-    grid-area: 1 / 1;
-    visibility: hidden;
+  /* --- a versão da placa de vídeo, grande, e o fio do download embaixo dela --- */
+  .version {
+    display: inline-grid;
+    justify-items: stretch;
+    row-gap: 6px;
+    margin-top: clamp(10px, 2svh, 20px);
   }
 
-  .status > .final {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .status:not([data-phase]) .final,
-  .status[data-phase="busy"] .busy,
-  .status[data-phase="check"] .checking {
-    visibility: visible;
-  }
-
-  .status :global(.icon) {
-    width: 15px;
-    height: 15px;
+  .version :global(.big) {
+    font: 600 clamp(64px, 10.5svh, 112px) / 1 var(--font-num);
+    letter-spacing: -0.02em;
     color: var(--signal-hi);
-    stroke-width: 2.4;
+    transition: color 700ms var(--ease-out);
   }
 
-  [data-mb] {
-    text-align: right;
+  .wire {
+    display: block;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 1px;
+    background: var(--edge-2);
+    opacity: 0;
   }
 
-  /* --- o Windows Update: um driver por linha, a versão sendo reescrita --- */
+  .wire-fill {
+    display: block;
+    height: 100%;
+    background: var(--signal);
+    transform-origin: left center;
+  }
+
+  /* --- o Windows Update: um driver por linha --- */
   .wu {
     padding-top: clamp(24px, 4svh, 40px);
     border-top: 1px solid var(--edge-2);
@@ -296,10 +192,10 @@ const updates = d.windowsUpdate;
 
   .rows li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto 16px;
+    grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 14px;
     align-items: center;
-    padding-block: clamp(8px, 1.4svh, 12px);
+    padding-block: clamp(6px, 1.2svh, 10px);
     border-bottom: 1px solid var(--edge);
   }
 
@@ -315,66 +211,37 @@ const updates = d.windowsUpdate;
     white-space: nowrap;
   }
 
-  .v {
-    position: relative;
-    display: inline-grid;
-    justify-items: end;
+  .rows :global(.v) {
     font: 500 var(--fs-base) / 1.2 var(--font-num);
-  }
-
-  .v .old {
-    color: var(--faint);
-    visibility: hidden;
-  }
-
-  .v .new {
     color: var(--ink);
+    transition: color 600ms var(--ease-out);
   }
 
-  .v .caret {
-    top: 0.1em;
-    height: 1em;
+  /* --- o começo da cena, montado fora da tela: as versões instaladas, ainda sem cor --- */
+  .feed[data-state] .version :global(.big.old) {
+    color: var(--muted);
   }
 
-  .tick {
-    display: grid;
-    place-items: center;
-    color: var(--signal-hi);
-    transition:
-      transform 280ms var(--ease-out),
-      opacity 200ms var(--ease-out);
+  .feed[data-state] .rows :global(.v.old) {
+    color: var(--faint);
   }
 
-  .tick :global(.icon) {
-    width: 16px;
-    height: 16px;
-    stroke-width: 2.4;
+  .feed[data-state="start"] :global(.ver) {
+    transition: none;
   }
 
-  /* --- o começo da cena, montado fora da tela: tudo na versão instalada --- */
-  .feed[data-state] .big .old,
-  .feed[data-state] .big .new,
-  .feed[data-state] .v .old {
-    visibility: visible;
+  /* a cor de pronto chega com os algarismos novos: começa quando a fita já está andando */
+  .feed[data-state="run"] .version :global(.big) {
+    transition-delay: 220ms;
   }
 
-  .feed[data-state] .big .new,
-  .feed[data-state] .big .ok,
-  .feed[data-state] .v .new {
-    clip-path: inset(0 100% 0 0);
+  .feed[data-state="run"] .rows :global(.v) {
+    transition-delay: 160ms;
   }
 
-  .feed[data-state] .meta:not(.on) {
-    visibility: hidden;
-  }
-
-  .feed[data-state] .was:not(.struck)::after {
-    transform: scaleX(0);
-  }
-
-  .feed[data-state] .tick:not(.on) {
+  /* os drivers que o Windows Update ainda não achou: o lugar fica guardado, nada anda */
+  .feed[data-state] .rows li:not(.found) {
     opacity: 0;
-    transform: scale(0.6);
   }
 
   @media (max-width: 560px) {
@@ -401,11 +268,7 @@ const updates = d.windowsUpdate;
       column-gap: 12px;
     }
 
-    .version {
-      column-gap: 16px;
-    }
-
-    .big {
+    .version :global(.big) {
       font-size: 64px;
     }
 
@@ -418,14 +281,9 @@ const updates = d.windowsUpdate;
     }
   }
 
-  /* telas bem estreitas: o número encolhe um pouco para a versão antiga caber ao lado */
   @media (max-width: 400px) {
-    .big {
-      font-size: 54px;
-    }
-
-    .version {
-      column-gap: 14px;
+    .version :global(.big) {
+      font-size: 56px;
     }
   }
 </style>

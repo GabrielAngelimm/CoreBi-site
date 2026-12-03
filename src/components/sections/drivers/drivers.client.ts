@@ -1,96 +1,166 @@
 /**
- * Drivers: dois downloads, um de cada fonte, um depois do outro, em uns cinco segundos.
- * 1. nvidia.com: a versão nova escreve por cima da instalada, da esquerda para a direita, com
- *    uma agulha na borda e os megabytes contando no mesmo passo. Baixou: a assinatura é
- *    conferida, a cor de pronto atravessa o número e a versão antiga aparece riscada ao lado.
- * 2. Windows Update: os drivers entram em cascata, cada versão reescrita do mesmo jeito, e a
- *    marca de pronto chega quando a linha termina.
- * A borda entre a versão antiga e a nova é um único corte: o que está à esquerda já é novo, o
- * que está à direita ainda é o antigo, e nunca aparecem as duas no mesmo ponto.
+ * Drivers, em uns três segundos e meio:
+ * 1. nvidia.com: o fio embaixo da versão enche (o download) e some; a versão gira para a nova
+ *    como um hodômetro, um algarismo um tico depois do outro, e ganha a cor de pronto.
+ * 2. Windows Update: a linha de estado procura; quando a placa de vídeo está pousando, ele acha
+ *    os três drivers, que aparecem com a versão instalada, e cada versão gira para a nova do
+ *    mesmo jeito. A linha volta a dizer de onde eles vêm.
+ * Cada algarismo que muda sobe pela fita até o novo, passando pelos do meio (o 9 vira 1 passando
+ * pelo 0). Os que não mudam ficam parados. As fitas e as frases andam só com transform e
+ * opacity (a frase que troca desfoca 2 px); a cor de pronto é uma transição de cor no CSS.
  */
-import { integer } from "@/lib/format";
-import { required, reserveWidth, scene, tween, wait } from "@/scripts/motion";
+import { required, scene, tween, wait } from "@/scripts/motion";
 
 const feed = required(document, "[data-drivers]");
-const big = required(feed, "[data-big]");
-const bigOld = required(big, ".old");
-const bigNew = required(big, ".new");
-const bigOk = required(big, ".ok");
-const bigCaret = required(big, "[data-caret]");
-const mb = required(feed, "[data-mb]");
-const status = required(feed, "[data-status]");
-const meta = required(feed, "[data-meta]");
-const was = required(feed, "[data-was]");
+const big = required(feed, ".big[data-ver]");
+const wire = required(feed, "[data-wire]");
+const wireFill = required(feed, "[data-wire-fill]");
+const wu = required(feed, "[data-wu]");
 const rows = [...feed.querySelectorAll<HTMLElement>("[data-row]")].map((row) => ({
-  old: required(row, ".old"),
-  now: required(row, ".new"),
-  caret: required(row, "[data-caret]"),
-  tick: required(row, "[data-tick]"),
+  row,
+  ver: required(row, "[data-ver]"),
 }));
+const status = JSON.parse(feed.dataset["status"] ?? "{}") as Record<
+  "searching" | "found" | "done",
+  string
+>;
 
-const SIZE = Number(mb.textContent?.replace(/\D/g, "")) || 0;
-const DOWNLOAD_MS = 2000;
-const VERIFY_MS = 420;
-const SWEEP_MS = 640;
-const ROW_MS = 720;
-const ROW_STAGGER = 260;
+/** A altura de cada janela da fita, em em; é o --cell de Version.astro. */
+const CELL = 1.2;
+/**
+ * --ease-in-out: a fita anda de um lugar para outro na tela. Parte macia, passa ligeira pelos
+ * algarismos do meio e pousa certinho na linha, sem ficar uma cauda torta no fim.
+ */
+const ROLL = "cubic-bezier(0.77, 0, 0.175, 1)";
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
-const SWEEP_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
-/** Sai devagar, cruza e chega devagar: um download que começa e termina sem tranco. */
+/** Começa e termina sem tranco: o fio do download. */
 const inOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 
-reserveWidth(mb, integer(SIZE));
+/** O giro da versão grande e o das linhas do Windows Update: mesma curva, escalas diferentes. */
+const BIG = { ms: 640, perStep: 90, stagger: 60 };
+const ROW = { ms: 520, perStep: 60, stagger: 40 };
 
 let run = 0;
 let running: Animation[] = [];
 
-/** Põe a borda entre a versão antiga e a nova em `p` (0 a 1) e a agulha em cima dela. */
-function cut(old: HTMLElement, now: HTMLElement, caret: HTMLElement, width: number, p: number) {
-  const at = (p * 100).toFixed(2);
-  old.style.clipPath = `inset(0 0 0 ${at}%)`;
-  now.style.clipPath = `inset(0 ${(100 - p * 100).toFixed(2)}% 0 0)`;
-  caret.style.transform = `translateX(${(width * p).toFixed(1)}px)`;
-}
-
-function clear(...els: HTMLElement[]): void {
-  for (const el of els) {
-    el.style.clipPath = "";
-    el.style.transform = "";
-    el.style.visibility = "";
+/** Os algarismos de `a` até `b`, sempre subindo: 9 → 1 passa pelo 0, como num hodômetro. */
+function path(a: string, b: string): string[] {
+  if (a === b) return [b];
+  if (!/^\d$/.test(a) || !/^\d$/.test(b)) return [a, b];
+  const out = [a];
+  let d = Number(a);
+  while (String(d) !== b) {
+    d = (d + 1) % 10;
+    out.push(String(d));
   }
+  return out;
 }
 
-/** Troca a frase do status com uma revelação curta da esquerda para a direita. */
-function phase(name: "busy" | "check" | "done"): void {
-  if (name === "done") delete status.dataset["phase"];
-  else status.dataset["phase"] = name;
-  const shown = status.querySelector<HTMLElement>(
-    name === "busy" ? ".busy" : name === "check" ? ".checking" : ".final",
-  );
-  shown?.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], {
-    duration: 320,
-    easing: EASE_OUT,
+function strips(ver: HTMLElement): HTMLElement[] {
+  return [...ver.querySelectorAll<HTMLElement>(".strip")];
+}
+
+/**
+ * Monta as fitas na versão instalada. A célula é clonada da que veio no HTML, para levar junto
+ * o atributo dos estilos do componente.
+ */
+function arm(ver: HTMLElement): void {
+  const from = ver.dataset["from"] ?? "";
+  const to = ver.dataset["to"] ?? "";
+  strips(ver).forEach((strip, i) => {
+    for (const a of strip.getAnimations()) a.cancel();
+    const proto = strip.firstElementChild;
+    if (!proto) return;
+    strip.replaceChildren(
+      ...path(from[i] ?? "", to[i] ?? "").map((ch) => {
+        const cell = proto.cloneNode() as HTMLElement;
+        cell.textContent = ch;
+        return cell;
+      }),
+    );
   });
+  ver.classList.add("old");
 }
 
-/** A agulha acende ao começar a escrever e apaga ao terminar, sem piscar no lugar. */
-function showCaret(caret: HTMLElement): void {
-  caret.style.visibility = "visible";
-  running.push(caret.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease" }));
+/** Volta a versão ao que o HTML traz: só a nova, uma célula por caractere, sem animação. */
+function settle(ver: HTMLElement): void {
+  const to = ver.dataset["to"] ?? "";
+  strips(ver).forEach((strip, i) => {
+    for (const a of strip.getAnimations()) a.cancel();
+    const cells = [...strip.children];
+    const last = cells.at(-1);
+    if (last) {
+      last.textContent = to[i] ?? "";
+      strip.replaceChildren(last);
+    }
+  });
+  ver.classList.remove("old");
 }
 
-function hideCaret(caret: HTMLElement, id: number): void {
-  const fade = caret.animate([{ opacity: 1 }, { opacity: 0 }], {
+/** Gira as fitas da versão até a nova, da esquerda para a direita; resolve quando todas param. */
+function spin(ver: HTMLElement, t: typeof BIG): Promise<void> {
+  ver.classList.remove("old");
+  const moves: Animation[] = [];
+  for (const strip of strips(ver)) {
+    const steps = strip.children.length - 1;
+    if (steps < 1) continue;
+    moves.push(
+      strip.animate(
+        [
+          { transform: "translateY(0)" },
+          { transform: `translateY(${(-steps * CELL).toFixed(2)}em)` },
+        ],
+        {
+          duration: t.ms + t.perStep * (steps - 1),
+          delay: moves.length * t.stagger,
+          easing: ROLL,
+          fill: "forwards",
+        },
+      ),
+    );
+  }
+  running.push(...moves);
+  return Promise.all(moves.map((m) => m.finished)).then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
+/**
+ * Troca a frase da linha de estado: a velha sobe e some, a nova vem de baixo, um tico depois.
+ * A saída parte de onde a velha estiver, então trocas seguidas não dão pulo.
+ */
+function say(text: string): void {
+  const old = wu.lastElementChild as HTMLElement | null;
+  const next = document.createElement("span");
+  next.textContent = text;
+  wu.append(next);
+  running.push(
+    next.animate(
+      [
+        { opacity: 0, transform: "translateY(45%)", filter: "blur(2px)" },
+        { opacity: 1, transform: "none", filter: "none" },
+      ],
+      { duration: 420, delay: old ? 90 : 0, easing: EASE_OUT, fill: "backwards" },
+    ),
+  );
+  if (!old) return;
+  const out = old.animate([{ opacity: 0, transform: "translateY(-45%)", filter: "blur(2px)" }], {
     duration: 220,
-    easing: "ease",
+    easing: EASE_OUT,
     fill: "forwards",
   });
-  running.push(fade);
-  fade.finished
-    .then(() => {
-      if (id === run) caret.style.visibility = "";
-    })
-    .catch(() => undefined);
+  out.finished.then(
+    () => old.remove(),
+    () => old.remove(),
+  );
+}
+
+/** Deixa a linha de estado com uma frase só, sem animar. */
+function sayNow(text: string): void {
+  const span = document.createElement("span");
+  span.textContent = text;
+  wu.replaceChildren(span);
 }
 
 function reset(): void {
@@ -98,107 +168,85 @@ function reset(): void {
   for (const a of running) a.cancel();
   running = [];
   feed.dataset["state"] = "start";
-  status.dataset["phase"] = "busy";
-  clear(bigOld, bigNew, bigOk, bigCaret);
-  for (const r of rows) clear(r.old, r.now, r.caret);
-  for (const r of rows) r.tick.classList.remove("on");
-  meta.classList.remove("on");
-  was.classList.remove("struck");
-  mb.textContent = "0";
-}
-
-async function download(id: number): Promise<void> {
-  const width = bigNew.getBoundingClientRect().width;
-  showCaret(bigCaret);
-  await tween(
-    DOWNLOAD_MS,
-    (p) => {
-      if (id !== run) return;
-      cut(bigOld, bigNew, bigCaret, width, p);
-      mb.textContent = integer(SIZE * p);
-    },
-    inOutSine,
-  );
-  if (id !== run) return;
-  hideCaret(bigCaret, id);
-}
-
-/** Conferida a assinatura, a cor de pronto atravessa o número na mesma direção do download. */
-async function verify(id: number): Promise<void> {
-  phase("check");
-  await wait(VERIFY_MS);
-  if (id !== run) return;
-  const timing = { duration: SWEEP_MS, easing: SWEEP_EASE, fill: "forwards" as const };
-  running.push(
-    bigOk.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }], timing),
-    bigNew.animate([{ clipPath: "inset(0 0 0 0%)" }, { clipPath: "inset(0 0 0 100%)" }], timing),
-  );
-  await wait(140);
-  if (id !== run) return;
-  phase("done");
-
-  // a versão antiga aparece ao lado quando a cor chega ao fim, e então é riscada
-  await wait(SWEEP_MS - 300);
-  if (id !== run) return;
-  meta.classList.add("on");
-  running.push(
-    meta.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], {
-      duration: 460,
-      easing: EASE_OUT,
-    }),
-  );
-  await wait(240);
-  if (id !== run) return;
-  was.classList.add("struck");
-}
-
-/** Cada driver do Windows Update: a versão é reescrita e a marca de pronto chega no fim. */
-async function row(r: (typeof rows)[number], id: number): Promise<void> {
-  const width = r.now.getBoundingClientRect().width;
-  showCaret(r.caret);
-  await tween(
-    ROW_MS,
-    (p) => {
-      if (id !== run) return;
-      cut(r.old, r.now, r.caret, width, p);
-    },
-    inOutSine,
-  );
-  if (id !== run) return;
-  hideCaret(r.caret, id);
-  r.tick.classList.add("on");
+  arm(big);
+  for (const r of rows) {
+    arm(r.ver);
+    r.row.classList.remove("found");
+  }
+  wire.style.opacity = "";
+  wireFill.style.transform = "scaleX(0)";
+  sayNow(status.searching);
 }
 
 async function play(): Promise<void> {
   reset();
   const id = run;
-  await wait(360);
+  await wait(300);
   if (id !== run) return;
+  feed.dataset["state"] = "run";
 
-  await download(id);
-  if (id !== run) return;
-  await verify(id);
-  if (id !== run) return;
-  await wait(220);
-  if (id !== run) return;
-
-  // o Windows Update só começa quando a placa de vídeo terminou: um assunto de cada vez
-  await Promise.all(
-    rows.map(async (r, i) => {
-      await wait(i * ROW_STAGGER);
-      if (id !== run) return;
-      await row(r, id);
-    }),
+  // 1. o download: o fio aparece e enche
+  running.push(wire.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: "forwards" }));
+  await tween(
+    950,
+    (p) => {
+      if (id === run) wireFill.style.transform = `scaleX(${p.toFixed(4)})`;
+    },
+    inOutSine,
   );
   if (id !== run) return;
-  await wait(400);
+
+  // baixou: o fio some e a versão gira para a nova, ganhando a cor de pronto
+  running.push(
+    wire.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 240,
+      easing: EASE_OUT,
+      fill: "forwards",
+    }),
+  );
+  const gpuDone = spin(big, BIG);
+
+  // 2. o Windows Update acha os drivers enquanto a versão grande ainda pousa
+  await wait(560);
+  if (id !== run) return;
+  say(status.found);
+  rows.forEach((r, i) => {
+    r.row.classList.add("found");
+    running.push(
+      r.row.animate(
+        [
+          { opacity: 0, transform: "translateY(6px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 440, delay: i * 70, easing: EASE_OUT, fill: "backwards" },
+      ),
+    );
+  });
+
+  // cada driver instala: a versão gira, um depois do outro
+  await wait(480);
+  if (id !== run) return;
+  await Promise.all(
+    rows.map(async (r, i) => {
+      await wait(i * 140);
+      if (id !== run) return;
+      await spin(r.ver, ROW);
+    }),
+  );
+  await gpuDone;
   if (id !== run) return;
 
-  // fim: as camadas voltam para o estado final do HTML, sem nada mudar na tela
+  // pronto: a linha diz de onde eles vêm, e a cena fica igual ao HTML
+  say(status.done);
+  await wait(520);
+  if (id !== run) return;
+  settle(big);
+  for (const r of rows) settle(r.ver);
   for (const a of running) a.cancel();
   running = [];
-  clear(bigOld, bigNew, bigOk, bigCaret);
-  for (const r of rows) clear(r.old, r.now, r.caret);
+  sayNow(status.done);
+  wire.style.opacity = "";
+  wireFill.style.transform = "";
   delete feed.dataset["state"];
 }
 
