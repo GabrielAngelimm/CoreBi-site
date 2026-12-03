@@ -1,8 +1,10 @@
 ---
 /**
- * Saúde do SSD: um SSD M.2 desenhado em tamanho grande, com as células das memórias à mostra.
- * Ao aparecer, as células acendem enquanto o total gravado sobe, e a vida útil desce de 100 %
- * até 94 % na régua embaixo: é isso que gasta um SSD, e é isso que o CoreBi acompanha.
+ * Saúde do SSD: um SSD M.2 2280 desenhado grande, como se fosse visto de perto: o encaixe com
+ * os contatos dourados e a chave M, o controlador, o cache, as duas memórias flash com as
+ * células à mostra e o parafuso na meia-lua da ponta. Ao aparecer, uma gravação passa pelas
+ * células, coluna a coluna, enquanto o total gravado sobe; a vida útil desce de 100 % até 94 %
+ * na régua embaixo. É isso que gasta um SSD, e é isso que o CoreBi acompanha.
  */
 import Section from "@/components/layout/Section.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
@@ -10,19 +12,49 @@ import SectionHead from "@/components/ui/SectionHead.astro";
 const life = 94;
 const written = "18,4";
 
-// cada memória do SSD (NAND) tem 14 × 5 células; quantas acendem conta o tanto já gravado
-const COLS = 14;
+// --- o desenho (quadro de 1000 × 210), gerado no build ---
+const range = (from: number, to: number, step: number) =>
+  Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
+
+// cada memória flash tem 16 × 5 células; a gravação acende por coluna, de cima para baixo
+const COLS = 16;
 const ROWS = 5;
-const nand = [430, 650].map((x0) =>
-  Array.from({ length: COLS * ROWS }, (_, i) => ({
-    x: x0 + 14 + (i % COLS) * 13,
-    y: 64 + Math.floor(i / COLS) * 15,
-    col: i % COLS,
-  })),
+const LIT = 0.62;
+const chips = [420, 650];
+const cells = chips.flatMap((x0, n) =>
+  Array.from({ length: COLS * ROWS }, (_, i) => {
+    const col = Math.floor(i / ROWS) + n * COLS;
+    const row = i % ROWS;
+    return { x: x0 + 15 + (col - n * COLS) * 11.5, y: 82 + row * 13.5, order: col * ROWS + row };
+  }),
 );
-// os contatos dourados do encaixe, na borda esquerda, com o chanfro (a chave M) no meio
-const fingers = Array.from({ length: 15 }, (_, i) => 50 + i * 6.7).filter((_, i) => i !== 10);
-const ticks = Array.from({ length: 11 }, (_, i) => i * 10);
+const lit = Math.round(cells.length * LIT);
+
+// os contatos do encaixe, na borda esquerda, interrompidos pela chave M
+const fingers = range(46, 152, 5.6).filter((y) => y + 3.2 < 125 || y > 139);
+
+// componentes pequenos (capacitores e resistores) em fileiras
+const smd = [
+  ...range(56, 140, 12).map((y) => [222, y, 7, 4] as const),
+  ...range(60, 140, 16).map((y) => [884, y, 10, 6] as const),
+  ...range(68, 132, 16).map((y) => [902, y, 10, 6] as const),
+  ...range(354, 386, 16).map((x) => [x, 152, 6, 4] as const),
+];
+
+// trilhas: do encaixe ao controlador e do controlador às memórias, pela borda de baixo
+const traces = [
+  ...range(62, 138, 9.5).map((y) => `M40 ${y.toFixed(1)} H104`),
+  "M214 154 H646 M214 157.5 H646",
+  "M216 46 H414 M216 49.5 H414",
+].join(" ");
+
+// as chaves embaixo do desenho: onde está cada parte, com o nome
+const parts = [
+  { name: "Controlador", from: 108, to: 212, short: false },
+  { name: "Cache", from: 240, to: 330, short: true },
+  { name: "Memória flash", from: 420, to: 860, short: false },
+];
+const ticks = range(0, 100, 10);
 ---
 
 <Section id="discos" label="discos-title">
@@ -39,39 +71,76 @@ const ticks = Array.from({ length: 11 }, (_, i) => i * 10);
     role="group"
     aria-label={`Exemplo: SSD com ${life} % de vida útil`}
   >
-    <svg viewBox="0 0 1000 200" aria-hidden="true" class="stick">
-      <!-- a placa do SSD: encaixe dourado à esquerda, meia-lua do parafuso à direita -->
-      <path
-        d="M40 40 H948 A12 12 0 0 1 960 52 V92 A10 10 0 0 0 960 112 V148 A12 12 0 0 1 948 160 H40 Z"
-        class="pcb"
-      ></path>
-      <path d="M4 44 H40 V156 H4 Z M4 118 h14 v8 h-14 z" class="edge" fill-rule="evenodd"></path>
-      {fingers.map((y) => (
-        <rect x="8" y={y} width="28" height="3.6" rx="1" class="finger" />
-      ))}
-      <!-- controlador e cache -->
-      <rect x="120" y="58" width="104" height="84" rx="8" class="ctrl"></rect>
-      <rect x="146" y="84" width="52" height="32" rx="4" class="mark"></rect>
-      <rect x="262" y="66" width="104" height="68" rx="6" class="ctrl"></rect>
-      <!-- as duas memórias, com as células -->
-      {nand.map((cells, n) => (
-        <g>
-          <rect x={[430, 650][n]} y="50" width="200" height="100" rx="8" class="chip" />
-          {cells.map((c) => (
-            <rect
-              x={c.x}
-              y={c.y}
-              width="9"
-              height="10"
-              rx="1.5"
-              class="cell"
-              data-col={c.col + n * COLS}
+    <div class="stick" aria-hidden="true">
+      <svg viewBox="0 0 1000 210">
+        <!-- a placa: os contatos à esquerda com a chave M, a meia-lua do parafuso à direita -->
+        <path
+          d="M14 40 H948 A12 12 0 0 1 960 52 V88 A12 12 0 0 0 960 112 V148 A12 12 0 0 1 948 160 H14 A8 8 0 0 1 6 152 V139 H17 A3 3 0 0 0 17 125 H6 V48 A8 8 0 0 1 14 40 Z"
+          class="pcb"
+        ></path>
+        <path d="M40 44 V156" class="mask"></path>
+        <rect x="48" y="46" width="902" height="108" rx="7" class="silk"></rect>
+        {fingers.map((y) => (
+          <rect x="9" y={y} width="27" height="3.2" rx="1" class="finger" />
+        ))}
+        <path d={traces} class="trace"></path>
+
+        <!-- controlador: o pino 1 marcado e a gravação a laser no topo -->
+        <rect x="108" y="52" width="104" height="96" rx="6" class="pkg"></rect>
+        <rect x="124" y="66" width="72" height="68" rx="3" class="die"></rect>
+        <circle cx="118" cy="62" r="2.5" class="pin1"></circle>
+        <path d="M134 78 H170 M134 86 H184 M134 94 H160" class="laser"></path>
+
+        <!-- cache DRAM e a alimentação ao lado -->
+        <rect x="240" y="66" width="90" height="68" rx="5" class="pkg"></rect>
+        <circle cx="249" cy="75" r="2" class="pin1"></circle>
+        <path d="M256 90 H300 M256 98 H316 M256 106 H284" class="laser"></path>
+        <rect x="348" y="60" width="44" height="40" rx="6" class="coil"></rect>
+        <circle cx="370" cy="80" r="11" class="line"></circle>
+        <rect x="352" y="112" width="34" height="24" rx="3" class="pkg"></rect>
+        {smd.map(([x, y, w, h]) => (
+          <rect x={x} y={y} width={w} height={h} rx="1" class="smd" />
+        ))}
+
+        <!-- as duas memórias flash, com as células à mostra -->
+        {chips.map((x) => (
+          <>
+            <rect x={x} y="48" width="210" height="104" rx="7" class="pkg" />
+            <circle cx={x + 10} cy="58" r="2.5" class="pin1" />
+            <path
+              d={`M${x + 22} 60 H${x + 70} M${x + 22} 67 H${x + 96} M${x + 132} 60 H${x + 196}`}
+              class="laser"
             />
-          ))}
-        </g>
+          </>
+        ))}
+        {cells.map((c) => (
+          <rect
+            x={c.x.toFixed(1)}
+            y={c.y.toFixed(1)}
+            width="8.5"
+            height="10"
+            rx="1.5"
+            class:list={["cell", { on: c.order < lit }]}
+            data-order={c.order}
+          />
+        ))}
+
+        <!-- o parafuso que prende o SSD na placa-mãe -->
+        <circle cx="960" cy="100" r="10" class="screw"></circle>
+        <circle cx="960" cy="100" r="6" class="line"></circle>
+        <path d="M956.5 96.5 L963.5 103.5 M963.5 96.5 L956.5 103.5" class="screw-cross"></path>
+
+        <!-- as chaves das partes -->
+        {parts.map((p) => (
+          <path d={`M${p.from} 170 V176 H${p.to} V170`} class="brace" />
+        ))}
+      </svg>
+      {parts.map((p) => (
+        <span class:list={["part-name", { short: p.short }]} style={`left:${p.from / 10}%`}>
+          {p.name}
+        </span>
       ))}
-      <path d="M870 70v60M890 70v60M910 70v60" class="caps"></path>
-    </svg>
+    </div>
 
     <div class="life">
       <div class="life-head">
@@ -82,12 +151,16 @@ const ticks = Array.from({ length: 11 }, (_, i) => i * 10);
         </b>
       </div>
       <div class="ruler" style={`--life:${life / 100}`}>
-        <span class="fill" data-life-fill></span>
+        <span class="track">
+          <span class="fill" data-life-fill></span>
+        </span>
         <span class="needle" data-life-needle></span>
       </div>
       <div class="ticks" aria-hidden="true">
         {ticks.map((t) => (
-          <span style={`left:${t}%`}>{t % 50 === 0 ? `${100 - t}` : ""}</span>
+          <span class:list={{ major: t % 50 === 0 }} style={`left:${t}%`}>
+            {t % 50 === 0 ? t : ""}
+          </span>
         ))}
       </div>
     </div>
@@ -137,7 +210,12 @@ const ticks = Array.from({ length: 11 }, (_, i) => i * 10);
   }
 
   .stick {
+    position: relative;
     grid-column: 1 / -1;
+  }
+
+  svg {
+    display: block;
     width: 100%;
     height: auto;
   }
@@ -148,43 +226,99 @@ const ticks = Array.from({ length: 11 }, (_, i) => i * 10);
     stroke-width: 1.5;
   }
 
-  .edge {
-    fill: var(--draw-fill);
+  .mask,
+  .line {
+    fill: none;
     stroke: var(--draw-line);
+  }
+
+  .silk {
+    fill: none;
+    stroke: var(--draw-faint);
+    stroke-dasharray: 2 5;
   }
 
   .finger {
     fill: var(--gold);
-    opacity: 0.7;
   }
 
-  .ctrl,
-  .chip {
+  .trace {
+    fill: none;
+    stroke: var(--draw-faint);
+    stroke-width: 1.5;
+  }
+
+  .pkg {
     fill: var(--draw-fill-2);
     stroke: var(--draw-line);
   }
 
-  .mark {
+  .die {
     fill: none;
     stroke: var(--draw-faint);
   }
 
-  .caps {
+  .pin1 {
+    fill: var(--draw-line);
+  }
+
+  /* a gravação a laser dos chips: traços apagados no lugar das letras */
+  .laser {
+    fill: none;
     stroke: var(--draw-line);
-    stroke-width: 8;
+    stroke-width: 2.5;
     stroke-linecap: round;
   }
 
-  /* cada célula: um quadradinho apagado; as gravadas ficam na cor do armazenamento */
+  .coil {
+    fill: var(--draw-fill);
+    stroke: var(--draw-line);
+  }
+
+  .smd {
+    fill: var(--draw-line);
+  }
+
+  .screw {
+    fill: var(--draw-fill-2);
+    stroke: var(--draw-line);
+    stroke-width: 1.5;
+  }
+
+  .screw-cross {
+    stroke: var(--draw-line);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+
+  .brace {
+    fill: none;
+    stroke: var(--edge-3);
+  }
+
+  .part-name {
+    position: absolute;
+    top: calc(184 / 210 * 100%);
+    font-size: var(--fs-xs);
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  /* cada célula: um quadradinho apagado; as gravadas ficam na cor do armazenamento, e as que
+     acabaram de ser gravadas ficam mais claras por um instante */
   .cell {
     fill: var(--draw-faint);
   }
 
   .cell.on {
-    fill: color-mix(in oklab, var(--storage) 70%, var(--draw-fill-2));
+    fill: color-mix(in oklab, var(--storage) 72%, var(--draw-fill-2));
   }
 
-  /* --- a régua da vida útil --- */
+  .cell.fresh {
+    fill: color-mix(in oklab, var(--storage) 60%, var(--ink));
+  }
+
+  /* --- a régua da vida útil, de 0 a 100 % --- */
   .life-head {
     display: flex;
     align-items: baseline;
@@ -209,6 +343,12 @@ const ticks = Array.from({ length: 11 }, (_, i) => i * 10);
     position: relative;
     height: 10px;
     margin-top: 18px;
+    container-type: inline-size;
+  }
+
+  .track {
+    position: absolute;
+    inset: 0;
     overflow: hidden;
     border-radius: var(--r-pill);
     background: var(--fill-2);
@@ -225,22 +365,19 @@ const ticks = Array.from({ length: 11 }, (_, i) => i * 10);
 
   .needle {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
+    top: -5px;
+    bottom: -5px;
+    left: -1px;
     width: 2px;
+    border-radius: 1px;
     background: var(--ink);
     transform: translateX(calc(var(--life) * 100cqw));
   }
 
-  .ruler {
-    container-type: inline-size;
-  }
-
   .ticks {
     position: relative;
-    height: 20px;
-    margin-top: 8px;
+    height: 22px;
+    margin-top: 10px;
     font-size: var(--fs-xs);
     color: var(--faint);
   }
@@ -248,6 +385,15 @@ const ticks = Array.from({ length: 11 }, (_, i) => i * 10);
   .ticks span {
     position: absolute;
     top: 0;
+    width: 1px;
+    height: 4px;
+    background: var(--edge-3);
+  }
+
+  .ticks span.major {
+    width: auto;
+    height: auto;
+    background: none;
     translate: -50% 0;
   }
 
@@ -313,10 +459,14 @@ const ticks = Array.from({ length: 11 }, (_, i) => i * 10);
   }
 
   @media (max-width: 560px) {
-    /* no celular o SSD fica deitado e encosta nas margens, para as células terem tamanho */
+    /* no celular o SSD encosta nas margens, para as células terem tamanho */
     .stick {
       width: calc(100% + 16px);
       margin-left: -8px;
+    }
+
+    .part-name.short {
+      display: none;
     }
   }
 </style>

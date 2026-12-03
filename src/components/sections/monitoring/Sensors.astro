@@ -1,19 +1,25 @@
 ---
 /**
- * Sensores: a placa-mãe vista de cima, em traço técnico, e uma leitura saindo de cada peça. Ao
- * aparecer, uma linha de leitura passa pela placa da esquerda para a direita; cada peça acende
- * na própria cor quando a linha passa por ela, e a leitura dela se abre na ponta do fio. Depois
- * os números ficam vivos alguns segundos, como no app, e o calor de cada peça acompanha.
+ * Sensores: o PC em raio-x. A placa-mãe aparece primeiro só como contorno; uma linha de leitura
+ * passa por ela da esquerda para a direita e, atrás dela, a placa se revela em detalhe (soquete
+ * com os pinos, VRM, pentes de memória, slot PCIe sob a placa de vídeo, M.2, chipset). Quando a
+ * linha passa por uma peça, a peça esquenta na própria cor e um fio sai dela até a leitura, na
+ * margem. As quatro leituras ficam em duas linhas, com o fio sublinhando o nome de cada uma.
+ * Depois os números ficam vivos alguns segundos, como no app, e o calor de cada peça acompanha.
  */
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 
 /*
- * Quadro de 760 × 500. A placa ocupa o meio (x 170 a 590); as leituras ficam nas margens, com o
- * fio saindo da peça. `x` é onde a linha de leitura encontra a peça (em % do quadro), para a
- * leitura abrir na hora certa.
+ * Quadro de 760 × 500. A placa ocupa o meio (x 170 a 590, y 30 a 470); as leituras ficam nas
+ * margens (x 0 a 150 e 610 a 760), em duas linhas: y 160 (processador e memória) e y 346 (placa
+ * de vídeo e SSD). Cada fio sai de `dot` (o ponto na peça) e corre até a ponta da margem, onde
+ * vira o traço embaixo do nome. `in` é o trecho do fio sobre a placa, com um contorno escuro
+ * para ele não se misturar às trilhas.
  */
+const W = 760;
+const H = 500;
 const reads = [
   {
     hook: "cpu",
@@ -21,10 +27,12 @@ const reads = [
     label: "Processador",
     value: "61,2",
     unit: "°C",
-    sub: "4.630 MHz",
+    sub: "4.630 MHz",
     side: "left",
-    top: 22,
-    x: 38,
+    y: 160,
+    dot: [306, 160],
+    path: "M306 160 H0",
+    in: "M306 160 H170",
   },
   {
     hook: "gpu",
@@ -32,10 +40,12 @@ const reads = [
     label: "Placa de vídeo",
     value: "53,8",
     unit: "°C",
-    sub: "81 W",
+    sub: "81 W",
     side: "left",
-    top: 70,
-    x: 25,
+    y: 346,
+    dot: [214, 346],
+    path: "M214 346 H0",
+    in: "M214 346 H170",
   },
   {
     hook: "memory",
@@ -43,10 +53,12 @@ const reads = [
     label: "Memória",
     value: "62",
     unit: "%",
-    sub: "19,6 de 32 GB",
+    sub: "19,6 de 32 GB",
     side: "right",
-    top: 22,
-    x: 66,
+    y: 160,
+    dot: [514, 160],
+    path: "M514 160 H760",
+    in: "M514 160 H590",
   },
   {
     hook: "storage",
@@ -54,22 +66,83 @@ const reads = [
     label: "SSD",
     value: "41",
     unit: "°C",
-    sub: "1,2 GB/s",
+    sub: "1,2 GB/s",
     side: "right",
-    top: 56,
-    x: 61,
+    y: 346,
+    dot: [444, 272],
+    path: "M444 272 H562 Q572 272 572 282 V336 Q572 346 582 346 H760",
+    in: "M444 272 H562 Q572 272 572 282 V336 Q572 346 582 346 H590",
   },
 ] as const;
 
-const ramSlots = [462, 478, 494, 510];
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
+
+// furos de fixação da placa
 const holes = [
   [186, 46],
   [574, 46],
   [186, 454],
   [574, 454],
-  [400, 46],
   [400, 454],
+  [540, 300],
 ] as const;
+
+// --- o desenho, gerado no build ---
+const range = (from: number, to: number, step: number) =>
+  Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
+
+// trilhas: o barramento do processador até a memória, até o PCIe e do chipset aos SATA
+const busRam = range(118, 206, 8).map((y) => `M426 ${y} H458`);
+const busPcie = range(320, 396, 10).map((x) => `M${x} 228 V330`);
+const busSata = range(0, 3, 1).map((i) => `M508 ${410 + i * 12} H566`);
+const traces = [...busRam, ...busPcie, ...busSata, "M412 421 H452", "M216 238 V258 H212"].join(" ");
+
+// VRM: aletas dos dois dissipadores e as bobinas ao lado
+const finsTop = range(242, 430, 12).map((x) => `M${x} 48 V68`);
+const finsLeft = range(96, 226, 12).map((y) => `M234 ${y} H254`);
+const fins = [...finsTop, ...finsLeft].join(" ");
+const chokes = [
+  ...range(286, 414, 16).map((x) => [x, 78] as const),
+  ...range(104, 216, 16).map((y) => [266, y] as const),
+];
+
+// núcleos do processador, vistos pela tampa: 2 × 4 dentro do chip
+const cores = Array.from({ length: 8 }, (_, i) => ({
+  x: 337 + (i % 4) * 11,
+  y: 139 + Math.floor(i / 4) * 22,
+}));
+
+// memória: quatro slots, cada pente com oito chips
+const slots = [460, 476, 492, 508];
+const ramChips = range(0, 7, 1).map((j) => 72 + j * 21);
+
+// conector de força de 24 pinos e o de 8 pinos do processador
+const atx = range(182, 252, 7).flatMap((y) => [
+  [553, y],
+  [563, y],
+]);
+const eps = range(0, 3, 1).flatMap((i) => [
+  [450 + i * 8, 42],
+  [450 + i * 8, 50],
+]);
+
+// as ventoinhas da placa de vídeo: sete pás curvas em cada uma
+const blades = (cx: number, cy: number) =>
+  Array.from({ length: 7 }, (_, k) => {
+    const a = (k * 360) / 7;
+    const p = (deg: number, r: number) => {
+      const t = ((a + deg) * Math.PI) / 180;
+      return `${(cx + r * Math.cos(t)).toFixed(1)} ${(cy + r * Math.sin(t)).toFixed(1)}`;
+    };
+    return `M${p(0, 11)} Q${p(18, 24)} ${p(44, 31)} L${p(30, 31)} Q${p(8, 22)} ${p(-14, 11)} Z`;
+  }).join(" ");
+const fans = [300, 446];
+
+// pinos do painel frontal
+const header = range(300, 356, 8).flatMap((x) => [
+  [x, 450],
+  [x, 458],
+]);
 ---
 
 <Section id="monitoramento" label="sensores-title">
@@ -93,96 +166,166 @@ const holes = [
       role="group"
       aria-label="Exemplo das leituras do CoreBi em cada peça da placa-mãe"
     >
-      <svg viewBox="0 0 760 500" aria-hidden="true">
-        <!-- leitura: os fios de cada peça até a margem -->
-        <g class="leads">
-          <path d="M292 150 H232 L216 134 H150" class="lead cpu" data-lead="cpu"></path>
-          <path d="M196 352 H150" class="lead gpu" data-lead="gpu"></path>
-          <path d="M520 150 H560 L576 134 H610" class="lead memory" data-lead="memory"></path>
-          <path d="M470 272 H540 L566 298 H610" class="lead storage" data-lead="storage"></path>
-        </g>
+      <div class="draw" aria-hidden="true">
+        <div class="frame">
+          <!-- a placa em contorno: o que se vê antes do raio-x passar -->
+          <svg viewBox={`0 0 ${W} ${H}`} class="layer">
+            <rect x="170" y="30" width="420" height="440" rx="14" class="pcb"></rect>
+            {holes.map(([cx, cy]) => (
+              <circle cx={cx} cy={cy} r="5" class="hole" />
+            ))}
+            <g class="ghost">
+              <rect x="176" y="44" width="40" height="188" rx="4"></rect>
+              <rect x="290" y="92" width="136" height="136" rx="8"></rect>
+              <rect x="458" y="54" width="64" height="196" rx="4"></rect>
+              <rect x="300" y="262" width="170" height="20" rx="3"></rect>
+              <rect x="198" y="300" width="358" height="92" rx="10"></rect>
+              <rect x="452" y="404" width="56" height="48" rx="6"></rect>
+            </g>
+          </svg>
 
-        <!-- a placa -->
-        <rect x="170" y="30" width="420" height="440" rx="14" class="pcb"></rect>
-        {holes.map(([cx, cy]) => (
-          <circle cx={cx} cy={cy} r="5" class="hole" />
-        ))}
-        <g class="traces">
-          <path d="M240 240 H286 L300 254 H330"></path>
-          <path d="M240 250 H280 L296 266"></path>
-          <path d="M430 100 H452"></path>
-          <path d="M430 116 H452"></path>
-          <path d="M430 132 H452"></path>
-          <path d="M520 300 V392 L506 406"></path>
-          <path d="M530 300 V400"></path>
-          <path d="M210 400 H440 L456 416 H470"></path>
-          <path d="M210 412 H430 L446 428 H470"></path>
-        </g>
+          <!-- a placa em detalhe, revelada atrás da linha de leitura -->
+          <div class="xray" data-xray>
+            <svg viewBox={`0 0 ${W} ${H}`} class="layer">
+              <defs>
+                <pattern id="sensores-pinos" width="6" height="6" patternUnits="userSpaceOnUse">
+                  <circle cx="3" cy="3" r="1.1" class="pin-dot"></circle>
+                </pattern>
+              </defs>
 
-        <!-- traseira, VRMs, conector de força, chipset e SATA -->
-        <rect x="178" y="48" width="44" height="150" rx="4" class="part"></rect>
-        <path
-          d="M188 64h24M188 84h24M188 104h24M188 124h24M188 144h24M188 164h24"
-          class="fins"
-        ></path>
-        <rect x="246" y="48" width="190" height="30" rx="5" class="part"></rect>
-        <path
-          d="M262 56v14M282 56v14M302 56v14M322 56v14M342 56v14M362 56v14M382 56v14M402 56v14M422 56v14"
-          class="fins"
-        ></path>
-        <rect x="240" y="90" width="30" height="132" rx="5" class="part"></rect>
-        <rect x="546" y="150" width="20" height="104" rx="3" class="part"></rect>
-        <path d="M551 158v88M561 158v88" class="fins"></path>
-        <rect x="470" y="404" width="64" height="48" rx="6" class="part"></rect>
-        <rect x="552" y="398" width="22" height="12" rx="2" class="part"></rect>
-        <rect x="552" y="416" width="22" height="12" rx="2" class="part"></rect>
-        <rect x="552" y="434" width="22" height="12" rx="2" class="part"></rect>
+              <path d={traces} class="trace"></path>
+              <path d="M178 398 H214 V466" class="iso"></path>
 
-        <!-- processador: o soquete e a tampa por cima, que esquenta -->
-        <g class="chip" data-heat="cpu" style="--c:var(--cpu)">
-          <rect x="292" y="94" width="132" height="132" rx="10" class="socket"></rect>
-          <rect x="308" y="110" width="100" height="100" rx="8" class="lid"></rect>
-          <rect x="308" y="110" width="100" height="100" rx="8" class="heat"></rect>
-          <rect x="342" y="144" width="32" height="32" rx="4" class="core"></rect>
-        </g>
+              <!-- painel traseiro: USB, rede, vídeo e áudio -->
+              <rect x="176" y="44" width="40" height="188" rx="4" class="part"></rect>
+              <g class="port">
+                <rect x="182" y="54" width="28" height="12" rx="2"></rect>
+                <rect x="182" y="72" width="28" height="12" rx="2"></rect>
+                <rect x="182" y="94" width="28" height="20" rx="2"></rect>
+                <rect x="182" y="122" width="28" height="12" rx="2"></rect>
+                <rect x="182" y="140" width="28" height="12" rx="2"></rect>
+                <rect x="182" y="162" width="28" height="18" rx="2"></rect>
+                <circle cx="196" cy="196" r="4.5"></circle>
+                <circle cx="196" cy="210" r="4.5"></circle>
+                <circle cx="196" cy="224" r="4.5"></circle>
+              </g>
 
-        <!-- memória: quatro pentes -->
-        <g class="chip" data-heat="memory" style="--c:var(--memory)">
-          {ramSlots.map((x) => (
-            <>
-              <rect x={x} y="68" width="10" height="216" rx="3" class="lid" />
-              <rect x={x} y="68" width="10" height="216" rx="3" class="heat" />
-            </>
-          ))}
-        </g>
+              <!-- VRM: os dois dissipadores em L e as bobinas embaixo deles -->
+              <rect x="230" y="42" width="210" height="32" rx="5" class="sink"></rect>
+              <rect x="228" y="84" width="32" height="152" rx="5" class="sink"></rect>
+              <path d={fins} class="fins"></path>
+              {chokes.map(([x, y]) => (
+                <rect x={x} y={y} width="10" height="10" rx="2" class="choke" />
+              ))}
 
-        <!-- SSD M.2 deitado na placa -->
-        <g class="chip" data-heat="storage" style="--c:var(--storage)">
-          <rect x="300" y="262" width="170" height="20" rx="3" class="lid"></rect>
-          <rect x="300" y="262" width="170" height="20" rx="3" class="heat"></rect>
-          <path d="M318 267h30v10h-30zM360 267h30v10h-30zM404 267h18v10h-18z" class="pads"></path>
-        </g>
+              <!-- força: 8 pinos do processador e 24 pinos da placa -->
+              <rect x="444" y="36" width="36" height="20" rx="2" class="part"></rect>
+              <rect x="548" y="176" width="20" height="82" rx="2" class="part"></rect>
+              {[...eps, ...atx].map(([cx, cy]) => (
+                <circle cx={cx} cy={cy} r="2" class="pin" />
+              ))}
 
-        <!-- placa de vídeo no slot de cima, com as duas ventoinhas -->
-        <g class="chip" data-heat="gpu" style="--c:var(--gpu)">
-          <rect x="196" y="306" width="366" height="86" rx="10" class="lid"></rect>
-          <rect x="196" y="306" width="366" height="86" rx="10" class="heat"></rect>
-          <circle cx="300" cy="349" r="33" class="fan"></circle>
-          <circle cx="300" cy="349" r="9" class="hub"></circle>
-          <circle cx="446" cy="349" r="33" class="fan"></circle>
-          <circle cx="446" cy="349" r="9" class="hub"></circle>
-        </g>
-      </svg>
+              <!-- bateria da BIOS e áudio -->
+              <circle cx="226" cy="270" r="14" class="part"></circle>
+              <circle cx="226" cy="270" r="9" class="line"></circle>
+              <rect x="186" y="412" width="18" height="18" rx="2" class="chipd"></rect>
+              <circle cx="192" cy="444" r="5" class="cap"></circle>
+              <circle cx="206" cy="452" r="5" class="cap"></circle>
 
-      <!-- a linha de leitura que atravessa a placa ao entrar -->
-      <span class="scan" data-scan aria-hidden="true"></span>
+              <!-- slots PCIe: o de cima fica embaixo da placa de vídeo -->
+              <rect x="212" y="330" width="340" height="12" rx="2" class="slot"></rect>
+              <rect x="212" y="416" width="200" height="10" rx="2" class="slot"></rect>
+
+              <!-- chipset, SATA e painel frontal -->
+              <rect x="452" y="404" width="56" height="48" rx="6" class="sink"></rect>
+              <path d="M462 412 V444 M472 412 V444 M482 412 V444 M492 412 V444" class="fins"></path>
+              {[0, 1, 2, 3].map((i) => (
+                <rect x="566" y={398 + i * 14} width="18" height="10" rx="1.5" class="part" />
+              ))}
+              {header.map(([cx, cy]) => (
+                <circle cx={cx} cy={cy} r="1.8" class="pin" />
+              ))}
+
+              <!-- processador: o soquete com os pinos, a tampa e o chip por baixo dela -->
+              <g class="chip" data-heat="cpu" style="--c:var(--cpu)">
+                <rect x="290" y="92" width="136" height="136" rx="8" class="socket"></rect>
+                <rect x="298" y="100" width="120" height="120" rx="4" class="pins"></rect>
+                <path d="M284 100 V224 M284 100 H292" class="lever"></path>
+                <rect x="306" y="108" width="104" height="104" rx="8" class="lid"></rect>
+                <rect x="306" y="108" width="104" height="104" rx="8" class="heat"></rect>
+                <rect x="333" y="135" width="50" height="50" rx="3" class="die"></rect>
+                {cores.map((c) => (
+                  <rect x={c.x} y={c.y} width="9" height="20" rx="1.5" class="core" />
+                ))}
+              </g>
+
+              <!-- memória: quatro slots com as travas e um pente em cada -->
+              <g class="chip" data-heat="memory" style="--c:var(--memory)">
+                {slots.map((x) => (
+                  <>
+                    <rect x={x} y="60" width="12" height="184" rx="2" class="slot" />
+                    <rect x={x - 1} y="54" width="14" height="6" rx="1.5" class="latch" />
+                    <rect x={x - 1} y="244" width="14" height="6" rx="1.5" class="latch" />
+                    <rect x={x + 2} y="66" width="8" height="172" rx="1.5" class="lid" />
+                    <rect x={x + 2} y="66" width="8" height="172" rx="1.5" class="heat" />
+                    {ramChips.map((y) => (
+                      <rect x={x + 3} y={y} width="6" height="15" rx="1" class="ram-chip" />
+                    ))}
+                  </>
+                ))}
+              </g>
+
+              <!-- SSD M.2: controlador, duas memórias e o parafuso na ponta -->
+              <g class="chip" data-heat="storage" style="--c:var(--storage)">
+                <rect x="290" y="258" width="10" height="28" rx="1.5" class="part"></rect>
+                <rect x="300" y="262" width="170" height="20" rx="3" class="lid"></rect>
+                <rect x="300" y="262" width="170" height="20" rx="3" class="heat"></rect>
+                <rect x="312" y="265" width="20" height="14" rx="2" class="chipd"></rect>
+                <rect x="344" y="265" width="46" height="14" rx="2" class="chipd"></rect>
+                <rect x="398" y="265" width="46" height="14" rx="2" class="chipd"></rect>
+                <circle cx="474" cy="272" r="4.5" class="screw"></circle>
+              </g>
+
+              <!-- placa de vídeo no slot de cima: o suporte, o corpo, as ventoinhas e a força -->
+              <g class="chip" data-heat="gpu" style="--c:var(--gpu)">
+                <rect x="188" y="294" width="10" height="104" rx="2" class="part"></rect>
+                <rect x="512" y="294" width="30" height="8" rx="1.5" class="part"></rect>
+                <rect x="198" y="300" width="358" height="92" rx="10" class="lid gpu"></rect>
+                <rect x="198" y="300" width="358" height="92" rx="10" class="heat"></rect>
+                <path d="M210 384 H544" class="line"></path>
+                {fans.map((cx) => (
+                  <>
+                    <circle cx={cx} cy="346" r="34" class="fan" />
+                    <path d={blades(cx, 346)} class="blade" />
+                    <circle cx={cx} cy="346" r="9" class="hub" />
+                  </>
+                ))}
+              </g>
+            </svg>
+          </div>
+
+          <!-- os fios de cada peça até a leitura, por cima de tudo -->
+          <svg viewBox={`0 0 ${W} ${H}`} class="layer leads">
+            {reads.map((r) => (
+              <g data-lead={r.hook} style={{ "--c": r.part }}>
+                <path d={r.in} class="halo" />
+                <path d={r.path} class="lead" />
+                <circle cx={r.dot[0]} cy={r.dot[1]} r="4.5" class="dot" />
+              </g>
+            ))}
+          </svg>
+
+          <!-- a linha de leitura que atravessa a placa ao entrar -->
+          <span class="scan" data-scan></span>
+        </div>
+      </div>
 
       {reads.map((r) => (
         <div
           class:list={["read", r.side]}
-          style={{ "--c": r.part, "--top": `${r.top}%` }}
+          style={{ "--c": r.part, "--y": pct(r.y, H) }}
           data-read={r.hook}
-          data-x={r.x}
+          data-x={(r.dot[0] / W) * 100}
         >
           <span class="name">{r.label}</span>
           <span class="value">
@@ -206,6 +349,7 @@ const holes = [
 
 <style>
   .board {
+    --col: 19.737%; /* 150 de 760: a largura de cada margem de leituras */
     position: relative;
     /* a largura que cabe em 64 % da altura da tela, para a placa e as leituras caberem juntas */
     width: min(100%, 64svh * 760 / 500);
@@ -213,12 +357,26 @@ const holes = [
     margin-inline: auto;
   }
 
-  svg {
+  .draw,
+  .frame {
+    position: absolute;
+    inset: 0;
+  }
+
+  .layer {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     overflow: visible;
   }
 
+  .xray {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* --- a placa --- */
   .pcb {
     fill: var(--draw-fill);
     stroke: var(--draw-line);
@@ -230,11 +388,24 @@ const holes = [
     stroke: var(--draw-line);
   }
 
-  .traces path {
+  .ghost rect {
     fill: none;
     stroke: var(--draw-faint);
-    stroke-width: 2;
+    stroke-width: 1.5;
+    stroke-dasharray: 4 6;
+  }
+
+  .trace {
+    fill: none;
+    stroke: var(--draw-faint);
+    stroke-width: 1.5;
     stroke-linecap: round;
+  }
+
+  .iso {
+    fill: none;
+    stroke: var(--draw-faint);
+    stroke-dasharray: 2 4;
   }
 
   .part {
@@ -242,28 +413,84 @@ const holes = [
     stroke: var(--draw-line);
   }
 
-  .fins,
-  .pads {
+  .port rect,
+  .port circle,
+  .line {
+    fill: none;
+    stroke: var(--draw-line);
+  }
+
+  .sink {
+    fill: var(--draw-fill-2);
+    stroke: var(--draw-line);
+    stroke-width: 1.25;
+  }
+
+  .fins {
     fill: none;
     stroke: var(--draw-faint);
     stroke-width: 2;
+    stroke-linecap: round;
   }
 
-  .pads {
-    fill: var(--draw-faint);
-    stroke: none;
+  .choke {
+    fill: var(--draw-fill);
+    stroke: var(--draw-line);
+  }
+
+  .pin {
+    fill: var(--draw-line);
+  }
+
+  .chipd {
+    fill: var(--draw-fill);
+    stroke: var(--draw-line);
+  }
+
+  .cap {
+    fill: var(--draw-fill-2);
+    stroke: var(--draw-line);
+  }
+
+  .slot {
+    fill: var(--draw-fill);
+    stroke: var(--draw-line);
+  }
+
+  .latch {
+    fill: var(--draw-line);
   }
 
   .socket {
+    fill: var(--draw-fill-2);
+    stroke: var(--draw-line);
+    stroke-width: 1.25;
+  }
+
+  .pins {
+    fill: url("#sensores-pinos");
+  }
+
+  .pin-dot {
+    fill: var(--draw-line);
+  }
+
+  .lever {
     fill: none;
     stroke: var(--draw-line);
-    stroke-dasharray: 3 5;
+    stroke-width: 2;
+    stroke-linecap: round;
   }
 
   .lid {
     fill: var(--draw-fill-2);
     stroke: color-mix(in oklab, var(--c) 60%, var(--draw-line));
     stroke-width: 1.5;
+  }
+
+  /* a placa de vídeo é meio transparente no raio-x: o slot PCIe aparece por baixo dela */
+  .lid.gpu {
+    fill: color-mix(in srgb, var(--draw-fill-2) 78%, transparent);
   }
 
   /* o calor da peça: a cor dela por cima, mais forte quanto mais quente (o script muda) */
@@ -273,17 +500,37 @@ const holes = [
     transition: opacity 600ms ease;
   }
 
-  .core {
+  .die {
     fill: none;
-    stroke: color-mix(in oklab, var(--c) 70%, var(--ink));
-    stroke-width: 1.5;
-    opacity: 0.6;
+    stroke: color-mix(in oklab, var(--c) 60%, var(--ink));
+    stroke-dasharray: 3 3;
+    opacity: 0.7;
+  }
+
+  .core {
+    fill: color-mix(in oklab, var(--c) 45%, transparent);
+  }
+
+  .ram-chip {
+    fill: color-mix(in oklab, var(--c) 30%, var(--draw-fill));
+  }
+
+  .screw {
+    fill: var(--draw-fill);
+    stroke: var(--draw-line);
   }
 
   .fan {
     fill: var(--draw-fill);
     stroke: var(--draw-line);
-    stroke-width: 1.5;
+    stroke-width: 1.25;
+  }
+
+  .blade {
+    fill: var(--draw-faint);
+    stroke: var(--draw-line);
+    stroke-width: 0.75;
+    stroke-linejoin: round;
   }
 
   .hub {
@@ -291,36 +538,32 @@ const holes = [
     stroke: var(--draw-line);
   }
 
+  /* --- os fios: um traço na cor da peça, com um ponto nela e um contorno escuro sobre a placa --- */
+  .halo {
+    fill: none;
+    stroke: var(--draw-fill);
+    stroke-width: 6;
+    stroke-linejoin: round;
+  }
+
   .lead {
     fill: none;
+    stroke: color-mix(in oklab, var(--c) 75%, transparent);
     stroke-width: 1.5;
     stroke-linejoin: round;
   }
 
-  .lead.cpu {
-    stroke: color-mix(in oklab, var(--cpu) 70%, transparent);
+  .dot {
+    fill: var(--c);
+    stroke: var(--draw-fill);
+    stroke-width: 2.5;
   }
 
-  .lead.gpu {
-    stroke: color-mix(in oklab, var(--gpu) 70%, transparent);
-  }
-
-  .lead.memory {
-    stroke: color-mix(in oklab, var(--memory) 70%, transparent);
-  }
-
-  .lead.storage {
-    stroke: color-mix(in oklab, var(--storage) 70%, transparent);
-  }
-
-  /* --- as leituras nas margens --- */
+  /* --- as leituras: o nome em cima do fio, o número e o detalhe embaixo --- */
   .read {
     position: absolute;
-    top: var(--top);
-    display: grid;
-    gap: 2px;
-    width: 19%;
-    translate: 0 -50%;
+    top: var(--y);
+    width: var(--col);
   }
 
   .read.left {
@@ -328,44 +571,29 @@ const holes = [
   }
 
   .read.right {
-    right: 0;
-    text-align: right;
+    left: calc(100% - var(--col));
   }
 
   .name {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--fs-sm);
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    padding-bottom: 8px;
+    font: 500 var(--fs-sm) / 1.2 var(--font-display);
     color: var(--muted);
     white-space: nowrap;
-  }
-
-  .right .name {
-    justify-content: flex-end;
-  }
-
-  .name::before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--c);
   }
 
   .value {
     display: flex;
     align-items: baseline;
     gap: 4px;
+    padding-top: 10px;
     white-space: nowrap;
   }
 
-  .right .value {
-    justify-content: flex-end;
-  }
-
   .value b {
-    font: 600 clamp(var(--fs-2xl), 2.3vw, var(--num-md)) / 1.05 var(--font-num);
+    font: 600 clamp(var(--fs-2xl), 2.2vw, var(--num-md)) / 1 var(--font-num);
     letter-spacing: -0.01em;
     color: var(--ink);
   }
@@ -376,72 +604,84 @@ const holes = [
   }
 
   .sub {
+    display: block;
+    margin-top: 6px;
     font-size: var(--fs-xs);
     color: var(--faint);
     white-space: nowrap;
   }
 
-  /* --- a linha de leitura --- */
+  /* --- a linha de leitura, com um rastro leve do lado já lido --- */
   .scan {
     position: absolute;
-    top: 4%;
-    bottom: 4%;
+    top: 6%;
+    bottom: 6%;
     left: 0;
     width: 2px;
-    border-radius: 1px;
     background: var(--signal);
     opacity: 0;
     pointer-events: none;
   }
 
-  /* começo da cena: as peças ainda frias e as leituras fechadas, esperando a linha passar */
+  .scan::before {
+    content: "";
+    position: absolute;
+    inset: 0 2px 0 auto;
+    width: 48px;
+    background: linear-gradient(to right, transparent, var(--signal-soft));
+  }
+
+  /* começo da cena: só o contorno da placa; peças frias e leituras fechadas */
+  .board[data-state="start"] .xray {
+    clip-path: inset(0 78% 0 0);
+  }
+
   .board[data-state="start"] .heat {
     opacity: 0;
     transition: none;
   }
 
-  .board[data-state="start"] .read,
-  .board[data-state="start"] .leads path {
+  .board[data-state="start"] .leads g {
     clip-path: inset(0 100% 0 0);
   }
 
-  .board[data-state="start"] .read.left,
-  .board[data-state="start"] .leads .cpu,
-  .board[data-state="start"] .leads .gpu {
+  /* o nome fica acima da caixa da leitura, em cima do fio: o recorte sobe para incluí-lo */
+  .board[data-state="start"] .read {
+    clip-path: inset(-48px 100% 0 0);
+  }
+
+  .board[data-state="start"] .leads [data-lead="cpu"],
+  .board[data-state="start"] .leads [data-lead="gpu"] {
     clip-path: inset(0 0 0 100%);
   }
 
-  /* no celular as leituras saem das margens e viram uma grade embaixo da placa */
+  /* no celular, só a placa, do tamanho da tela; as leituras viram uma grade embaixo dela */
   @media (max-width: 720px) {
     .board {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 16px;
       width: 100%;
       aspect-ratio: auto;
     }
 
-    /* só a placa, sem as margens das leituras: o desenho fica do tamanho da tela */
-    svg {
-      width: 181%;
-      height: auto;
-      margin: -7.1% 0 -7.1% -40.5%;
-    }
-
-    .leads {
-      display: none;
-    }
-
-    .board {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 20px 16px;
+    .draw {
+      position: relative;
+      grid-column: 1 / -1;
+      aspect-ratio: 424 / 444;
       overflow: clip;
     }
 
-    svg,
-    .scan {
-      grid-column: 1 / -1;
+    /* o quadro inteiro, recortado na placa com o contorno dela (x 168 a 592, y 28 a 472) */
+    .frame {
+      inset: auto;
+      top: -6.306%;
+      left: -39.623%;
+      width: 179.245%;
+      height: 112.613%;
     }
 
-    .scan {
+    .leads {
       display: none;
     }
 
@@ -450,13 +690,17 @@ const holes = [
     .read.right {
       position: static;
       width: auto;
-      translate: none;
-      text-align: left;
     }
 
-    .right .name,
-    .right .value {
-      justify-content: flex-start;
+    .name {
+      position: static;
+      display: block;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid color-mix(in oklab, var(--c) 75%, transparent);
+    }
+
+    .value {
+      padding-top: 10px;
     }
   }
 </style>
