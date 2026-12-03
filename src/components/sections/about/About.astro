@@ -1,22 +1,26 @@
 ---
 /**
  * Sobre: o CoreBi no lugar dos seis programas de sempre. A demonstração conta isso ao pé da
- * letra: seis janelas soltas, cada uma de um programa, voam para dentro da janela do CoreBi e
- * viram os seis itens do menu dele. Sem JavaScript (e com movimento reduzido), fica a janela do
- * CoreBi pronta. Embaixo, os números do app numa linha só.
+ * letra: seis janelas soltas, cada uma de um programa, entram na janela do CoreBi e viram as
+ * seções dele. A barra de título de cada janela é o item do menu em escala menor (mesmo ponto,
+ * mesmo nome, mesmas proporções), então a janela encolhe até a barra e a barra pousa no item;
+ * o que a janela mostrava vira o número daquela seção na visão geral, na mesma linha.
+ * Sem JavaScript (e com movimento reduzido), fica a janela do CoreBi pronta. Embaixo, os
+ * números do app numa linha só.
  */
 import Section from "@/components/layout/Section.astro";
 import Logo from "@/components/ui/Logo.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import { facts, replacedTools } from "@/data/about";
 import { parts } from "@/data/parts";
+import { tidy } from "@/lib/format";
 
 // onde cada janela solta fica na pilha: centro em % do quadro e uma inclinação de mesa bagunçada
 const pile = [
   { x: 27, y: 22, r: -6 },
   { x: 72, y: 18, r: 5 },
   { x: 20, y: 56, r: 4 },
-  { x: 78, y: 52, r: -4 },
+  { x: 78, y: 64, r: -4 },
   { x: 38, y: 84, r: -3 },
   { x: 66, y: 86, r: 6 },
 ];
@@ -27,15 +31,19 @@ const tools = replacedTools.map((tool, i) => ({
   at: pile[i] ?? { x: 50, y: 50, r: 0 },
 }));
 
-// o que cada um dos seis mostraria na visão geral do CoreBi, uma linha por programa
+// o que cada um dos seis mostra na visão geral do CoreBi, na mesma linha da sua seção
 const overview = [
-  { label: "Processador", value: "61 °C" },
-  { label: "No jogo", value: "143 FPS" },
-  { label: "Vida do SSD", value: "94 %" },
-  { label: "Upgrade", value: "+12,6 %" },
-  { label: "Internet", value: "18 ms" },
+  { label: "Processador", value: "61 °C" },
+  { label: "No jogo", value: "143 FPS" },
+  { label: "Vida do SSD", value: "94 %" },
+  { label: "Upgrade", value: "+12,6 %" },
+  { label: "Internet", value: "18 ms" },
   { label: "Drivers", value: "em dia" },
 ];
+
+const lead = tidy(
+  "Sensores, FPS, saúde do disco, benchmark, rede e drivers costumam pedir seis programas diferentes. O CoreBi junta tudo, sem conta e sem telemetria.",
+);
 ---
 
 <Section id="sobre" label="sobre-title">
@@ -45,13 +53,9 @@ const overview = [
         id="sobre-title"
         layout="stack"
         title="Um app no lugar de seis."
-        soft="Chega de pilha de programas."
+        soft="Tchau, pilha de janelas."
       />
-      <p class="lead">
-        Sensores, FPS, saúde do disco, benchmark, rede e drivers costumam pedir seis programas, cada
-        um com a sua janela. No CoreBi, fica tudo no mesmo lugar, rodando no seu PC, sem conta e sem
-        anúncio.
-      </p>
+      <p class="lead">{lead}</p>
     </div>
 
     <div
@@ -64,9 +68,21 @@ const overview = [
         <div class="bar">
           <Logo class="bar-logo" />
           <b>CoreBi</b>
+          <svg class="ctl" viewBox="0 0 44 10" aria-hidden="true">
+            <path d="M3 5h7M19 1.5h6v6h-6zM34 1.5l6 6M40 1.5l-6 6" />
+          </svg>
         </div>
         <div class="body">
           <ul class="menu">
+            <li class="home">
+              <svg viewBox="0 0 10 10" aria-hidden="true">
+                <rect x="0.5" y="0.5" width="3.6" height="3.6" rx="1" />
+                <rect x="5.9" y="0.5" width="3.6" height="3.6" rx="1" />
+                <rect x="0.5" y="5.9" width="3.6" height="3.6" rx="1" />
+                <rect x="5.9" y="5.9" width="3.6" height="3.6" rx="1" />
+              </svg>
+              <span>Visão geral</span>
+            </li>
             {tools.map((t) => (
               <li style={`--c:${t.color}`} data-row>
                 <i />
@@ -80,7 +96,9 @@ const overview = [
               {overview.map((o) => (
                 <div data-line>
                   <dt>{o.label}</dt>
-                  <dd class="num">{o.value}</dd>
+                  <dd class="num" data-value>
+                    {o.value}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -100,46 +118,52 @@ const overview = [
           data-win
           aria-hidden="true"
         >
-          <div class="win-bar">
-            <span>{t.label}</span>
-            <i />
-            <i />
-            <i />
+          <div class="face" data-face>
+            <div class="win-bar" data-bar>
+              <i />
+              <span>{t.label}</span>
+              <svg class="ctl" viewBox="0 0 44 10">
+                <path d="M3 5h7M19 1.5h6v6h-6zM34 1.5l6 6M40 1.5l-6 6" />
+              </svg>
+            </div>
+            <div class="win-body" data-body>
+              <svg class="glyph" viewBox="0 0 160 64">
+                {i === 0 && <path d="M4 50 L30 44 L52 47 L74 30 L98 34 L120 18 L156 22" />}
+                {i === 1 && (
+                  <text x="6" y="46" class="fps">
+                    143 FPS
+                  </text>
+                )}
+                {i === 2 && (
+                  <>
+                    <rect x="6" y="26" width="148" height="12" rx="6" class="track" />
+                    <rect x="6" y="26" width="139" height="12" rx="6" class="fill" />
+                  </>
+                )}
+                {i === 3 && (
+                  <>
+                    <path d="M50 56 A30 30 0 1 1 110 56" class="track" />
+                    <path d="M50 56 A30 30 0 0 1 104 34" class="stroke" />
+                  </>
+                )}
+                {i === 4 && (
+                  <g class="bars">
+                    <rect x="20" y="40" width="12" height="16" rx="2" />
+                    <rect x="44" y="30" width="12" height="26" rx="2" />
+                    <rect x="68" y="20" width="12" height="36" rx="2" />
+                    <rect x="92" y="10" width="12" height="46" rx="2" />
+                  </g>
+                )}
+                {i === 5 && (
+                  <>
+                    <rect x="58" y="12" width="44" height="44" rx="6" class="track" />
+                    <path d="M80 44 V24 M71 32 L80 23 L89 32" class="stroke" />
+                  </>
+                )}
+              </svg>
+            </div>
           </div>
-          <svg class="glyph" viewBox="0 0 160 64" aria-hidden="true">
-            {i === 0 && <path d="M4 50 L30 44 L52 47 L74 30 L98 34 L120 18 L156 22" />}
-            {i === 1 && (
-              <text x="6" y="46" class="fps">
-                143 FPS
-              </text>
-            )}
-            {i === 2 && (
-              <>
-                <rect x="6" y="26" width="148" height="12" rx="6" class="track" />
-                <rect x="6" y="26" width="139" height="12" rx="6" class="fill" />
-              </>
-            )}
-            {i === 3 && (
-              <>
-                <path d="M50 56 A30 30 0 1 1 110 56" class="track" />
-                <path d="M50 56 A30 30 0 0 1 104 34" class="stroke" />
-              </>
-            )}
-            {i === 4 && (
-              <g class="bars">
-                <rect x="20" y="40" width="12" height="16" rx="2" />
-                <rect x="44" y="30" width="12" height="26" rx="2" />
-                <rect x="68" y="20" width="12" height="36" rx="2" />
-                <rect x="92" y="10" width="12" height="46" rx="2" />
-              </g>
-            )}
-            {i === 5 && (
-              <>
-                <rect x="58" y="12" width="44" height="44" rx="6" class="track" />
-                <path d="M80 44 V24 M71 32 L80 23 L89 32" class="stroke" />
-              </>
-            )}
-          </svg>
+          <span class="chrome" data-chrome />
         </div>
       ))}
     </div>
@@ -172,19 +196,33 @@ const overview = [
     max-width: none;
   }
 
-  /* cada frase na sua linha: "Um app no lugar de seis." e, embaixo, o complemento */
+  /* cada frase na sua linha, quase do mesmo tamanho: "Um app no lugar de seis." e, embaixo,
+     "Tchau, pilha de janelas." */
   .text :global(.section-head .soft) {
     display: block;
-    max-width: 16ch;
   }
 
   .text .lead {
-    max-width: 46ch;
+    max-width: 44ch;
     margin-top: 24px;
+    text-wrap: pretty;
   }
 
-  /* o quadro da cena: a mesa onde as janelas estão espalhadas */
+  /*
+   * O quadro da cena: a mesa onde as janelas estão espalhadas. As medidas de um item do menu
+   * ficam aqui, porque a barra de título de cada janela solta é esse mesmo item em escala
+   * menor (--k): ponto, nome e espaços na mesma proporção. É isso que deixa a barra pousar no
+   * item sem nenhum salto.
+   */
   .desk {
+    --row-h: 34px;
+    --row-pad: 10px;
+    --row-gap: 10px;
+    --row-dot: 8px;
+    --row-font: var(--fs-sm);
+    --row-space: 2px;
+    --rows-y: 12px;
+    --k: 0.88;
     position: relative;
     width: min(100%, 560px, 56svh * 620 / 480);
     aspect-ratio: 620 / 480;
@@ -223,6 +261,18 @@ const overview = [
     height: 18px;
   }
 
+  /* minimizar, maximizar e fechar, como em qualquer janela do Windows */
+  .ctl {
+    flex: none;
+    width: 40px;
+    height: auto;
+    margin-left: auto;
+    fill: none;
+    stroke: var(--faint);
+    stroke-width: 1.1;
+    stroke-linecap: round;
+  }
+
   .body {
     display: grid;
     flex: 1;
@@ -230,86 +280,93 @@ const overview = [
     min-height: 0;
   }
 
+  /* o menu e a visão geral usam a mesma altura de linha: cada seção e o seu número ficam lado
+     a lado, e o título "Visão geral" fica na altura do item "Visão geral" */
   .menu {
     display: grid;
     align-content: start;
-    gap: 2px;
+    gap: var(--row-space);
     margin: 0;
-    padding: 12px 10px;
+    padding: var(--rows-y) 10px;
     list-style: none;
     border-right: 1px solid var(--edge);
+    isolation: isolate;
   }
 
   .menu li {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 10px;
-    height: 34px;
-    padding-inline: 10px;
+    gap: var(--row-gap);
+    height: var(--row-h);
+    padding-inline: var(--row-pad);
     border-radius: var(--r-sm);
-    font-size: var(--fs-sm);
+    font-size: var(--row-font);
     color: var(--text);
     white-space: nowrap;
   }
 
-  /* o item aberto: um fundo à parte, que acende por último, quando tudo já chegou */
-  .menu li:first-child {
-    color: var(--ink);
-  }
-
-  .menu li:first-child::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: var(--fill-2);
-    transition: opacity 480ms var(--ease-out);
-  }
-
-  .desk[data-state="pile"] .menu li:first-child::before {
-    opacity: 0;
-    transition: none;
-  }
-
-  .menu {
-    isolation: isolate;
-  }
-
   .menu i {
     flex: none;
-    width: 8px;
-    height: 8px;
+    width: var(--row-dot);
+    height: var(--row-dot);
     border-radius: 50%;
     background: var(--c);
   }
 
-  .pane {
-    padding: 16px 20px;
+  /* a página aberta: a visão geral, como quando o CoreBi abre */
+  .home {
+    background: var(--fill-2);
+    color: var(--ink);
   }
 
-  .pane dl {
-    margin: 0;
+  .home svg {
+    flex: none;
+    width: calc(var(--row-dot) + 2px);
+    height: calc(var(--row-dot) + 2px);
+    margin-inline: -1px;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1;
+  }
+
+  .menu li.home {
+    color: var(--ink);
+  }
+
+  .pane {
+    display: grid;
+    align-content: start;
+    gap: var(--row-space);
+    padding: var(--rows-y) 20px;
   }
 
   .pane-title {
-    margin: 0 0 8px;
-    font: 500 var(--fs-md) / 1.4 var(--font-display);
+    display: flex;
+    align-items: center;
+    height: var(--row-h);
+    margin: 0;
+    font: 500 var(--fs-md) / 1 var(--font-display);
     color: var(--ink);
+  }
+
+  .pane dl {
+    display: grid;
+    gap: var(--row-space);
+    margin: 0;
   }
 
   .pane div {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding-block: 7px;
+    height: var(--row-h);
     border-bottom: 1px solid var(--edge);
   }
 
-  .pane div dt {
-    font-size: var(--fs-sm);
+  .pane dt {
+    font-size: var(--row-font);
     color: var(--muted);
   }
 
@@ -317,9 +374,10 @@ const overview = [
     margin: 0;
     font: 600 var(--fs-base) / 1 var(--font-num);
     color: var(--ink);
+    transform-origin: 100% 55%;
   }
 
-  /* --- as janelas soltas: no estado final já entraram no CoreBi e não aparecem --- */
+  /* --- as janelas soltas: no estado final já viraram seções e não aparecem --- */
   .win {
     position: absolute;
     top: var(--y);
@@ -328,14 +386,59 @@ const overview = [
     visibility: hidden;
     translate: -50% -50%;
     rotate: var(--r);
-    overflow: hidden;
-    will-change: transform, opacity;
-    border-radius: var(--r-md);
+  }
+
+  /* a superfície da janela: o recorte arredondado é que vira o item do menu no voo */
+  .face {
     background: var(--panel-2);
+    clip-path: inset(0 round var(--r-md));
+  }
+
+  /* a borda e a sombra da janela solta ficam à parte, para sumirem quando ela entra no app */
+  .chrome {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r-md);
     box-shadow:
       inset 0 0 0 1px var(--edge-2),
       var(--highlight),
       var(--shadow-md);
+    pointer-events: none;
+  }
+
+  /* a barra de título: o item do menu na escala --k */
+  .win-bar {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--row-gap) * var(--k));
+    height: calc(var(--row-h) * var(--k));
+    padding-inline: calc(var(--row-pad) * var(--k));
+    font-size: calc(var(--row-font) * var(--k));
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .win-bar i {
+    flex: none;
+    width: calc(var(--row-dot) * var(--k));
+    height: calc(var(--row-dot) * var(--k));
+    border-radius: 50%;
+    background: var(--c);
+  }
+
+  .win-bar span {
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .win-bar .ctl {
+    width: calc(32px * var(--k));
+  }
+
+  /* o conteúdo, separado da barra por um fio que fica fora do recorte final */
+  .win-body {
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--edge);
   }
 
   .desk[data-state="pile"] .win {
@@ -347,46 +450,20 @@ const overview = [
     transform: scale(0.96);
   }
 
-  /* no começo os itens do menu e as linhas ainda não chegaram: cada um se abre quando chega */
-  .desk[data-state="pile"] [data-row] span,
+  /* no começo as seções e as linhas ainda não chegaram: cada uma aparece quando a sua janela
+     pousa */
+  .desk[data-state="pile"] [data-row] {
+    visibility: hidden;
+  }
+
   .desk[data-state="pile"] [data-line] {
     clip-path: inset(0 100% 0 0);
   }
 
-  .desk[data-state="pile"] [data-row] i {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-
-  .win-bar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    height: 28px;
-    padding-inline: 12px;
-    border-bottom: 1px solid var(--edge);
-    font-size: var(--fs-xs);
-    color: var(--text);
-    white-space: nowrap;
-  }
-
-  .win-bar span {
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .win-bar i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--fill-3);
-  }
-
   .glyph {
+    display: block;
     width: 100%;
     height: auto;
-    padding: 10px 12px 12px;
     fill: none;
     stroke: var(--c);
     stroke-width: 3;
@@ -409,6 +486,19 @@ const overview = [
     fill: var(--c);
     stroke: none;
     font: 600 34px / 1 var(--font-num);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* o conteúdo que sai da janela e vira o número da seção: por cima de tudo, no quadro */
+  .ghost {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 10;
+    visibility: hidden;
+    border-top-color: transparent;
+    transform-origin: 0 0;
+    pointer-events: none;
   }
 
   /* --- os números do app, numa linha com fios entre eles --- */
@@ -468,49 +558,41 @@ const overview = [
   }
 
   @media (max-width: 560px) {
+    .desk {
+      --row-h: 26px;
+      --row-pad: 8px;
+      --row-gap: 7px;
+      --row-dot: 7px;
+      --row-font: var(--fs-xs);
+      --rows-y: 8px;
+    }
+
     .app {
       inset: 2% 0;
     }
 
-    .menu {
-      padding: 8px 6px;
+    .bar {
+      height: 34px;
+      padding-inline: 12px;
     }
 
-    .menu li {
-      gap: 8px;
-      height: 28px;
-      padding-inline: 8px;
-      font-size: var(--fs-xs);
+    .menu {
+      padding-inline: 6px;
     }
 
     .pane {
-      padding: 10px 12px;
+      padding-inline: 12px;
     }
 
     .pane-title {
       font-size: var(--fs-sm);
-      margin-bottom: 2px;
-    }
-
-    .pane div {
-      padding-block: 5px;
-    }
-
-    .pane div dt {
-      font-size: var(--fs-xs);
     }
 
     .pane dd {
       font-size: var(--fs-sm);
     }
 
-    .win-bar {
-      height: 22px;
-      padding-inline: 8px;
-      font-size: var(--fs-2xs);
-    }
-
-    .glyph {
+    .win-body {
       padding: 6px 8px 8px;
     }
 

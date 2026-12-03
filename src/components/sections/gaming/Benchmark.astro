@@ -1,17 +1,17 @@
 ---
 /**
  * Benchmark: o resultado do benchmark de jogo antes e depois de um upgrade, como duas raias na
- * mesma régua de pontos. Em cima, o nome do teste e como ler a régua. As duas raias saem juntas
- * e no mesmo tempo, então a do PC novo corre na frente e vai mais longe. No fim, o pedaço que o
- * PC novo andou além do antigo acende na cor da placa de vídeo, com uma linha tracejada onde o
- * antigo parou, e o ganho aparece embaixo, na mesma cor.
+ * mesma régua de pontos, com o nome do teste em cima. As duas raias saem juntas e no mesmo
+ * tempo, então a do PC novo corre na frente e vai mais longe. No fim, o pedaço que o PC novo
+ * andou além do antigo acende na cor da placa de vídeo, com uma linha tracejada onde o antigo
+ * parou, e o ganho sobe devagar embaixo, já no valor final, na mesma cor.
  */
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
 import Icon from "@/components/ui/Icon.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import { features } from "@/data/features";
-import { decimal, integer } from "@/lib/format";
+import { decimal, integer, tidy } from "@/lib/format";
 
 // resultado de exemplo: depois de trocar a placa de vídeo, 12,6 % mais rápido
 const before = 3420;
@@ -35,7 +35,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
         title="Trocou de peça?"
         soft="Veja quanto o PC ganhou."
       />
-      <p class="lead">{features.benchmark.text}</p>
+      <p class="lead">{tidy(features.benchmark.text)}</p>
     </Fragment>
 
     <div
@@ -50,7 +50,6 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
           <Icon name="gauge" />
           Benchmark de jogo
         </span>
-        <span class="unit">pontos, maior é melhor</span>
       </div>
 
       <div class="plot" aria-hidden="true">
@@ -78,10 +77,10 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
       </div>
 
       <div class="result" data-result aria-hidden="true">
-        <b class="num" data-gain={gainValue.toFixed(1)}>
+        <b class="num" data-gain>
           +{gain}&nbsp;%
         </b>
-        <span class="say">
+        <span class="say" data-say>
           <span>mais rápido depois da troca</span>
           <small class="num">
             {integer(before)} → {integer(after)} pontos
@@ -105,11 +104,10 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
     display: grid;
   }
 
-  /* --- o nome do teste e como ler a régua --- */
+  /* --- o nome do teste --- */
   .head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 16px;
     padding-bottom: 16px;
     border-bottom: 1px solid var(--edge);
@@ -127,12 +125,6 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
     width: 22px;
     height: 22px;
     color: var(--gpu);
-  }
-
-  .unit {
-    font-size: var(--fs-sm);
-    color: var(--faint);
-    white-space: nowrap;
   }
 
   /* --- a régua e as duas raias --- */
@@ -301,10 +293,6 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
     .test :global(.icon) {
       width: 18px;
       height: 18px;
-    }
-
-    .unit {
-      font-size: var(--fs-xs);
     }
 
     .scale {
