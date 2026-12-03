@@ -13,7 +13,7 @@ export const installSteps = [
   {
     id: "aviso",
     title: "Passe pelo aviso",
-    text: "O instalador não tem assinatura paga, então o Windows avisa. É normal.",
+    text: "O instalador não tem assinatura paga, então o Windows dá um susto. É normal.",
     ms: 7500,
   },
   {

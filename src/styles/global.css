@@ -159,6 +159,8 @@ h3 {
   font-size: var(--fs-lg);
   line-height: 1.6;
   color: var(--muted);
+  /* subtítulo em linhas do mesmo tamanho, sem duas palavras sobrando na última */
+  text-wrap: balance;
 }
 
 @media (prefers-reduced-motion: reduce) {
