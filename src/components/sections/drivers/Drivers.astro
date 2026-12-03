@@ -1,21 +1,30 @@
 ---
 import Section from "@/components/layout/Section.astro";
+import Split from "@/components/layout/Split.astro";
 import Bubble from "@/components/ui/Bubble.astro";
 import Icon from "@/components/ui/Icon.astro";
+import Points from "@/components/ui/Points.astro";
+import RunButton from "@/components/ui/RunButton.astro";
+import SectionHead from "@/components/ui/SectionHead.astro";
 import { driverExample as d } from "@/data/drivers";
+import { toolPoints } from "@/data/tools";
 ---
 
 <Section id="drivers" label="drivers-title">
-  <div class="wrap duo">
-    <div class="text">
-      <h2 id="drivers-title" class="h2">
-        Driver novo, <span class="soft">sem medo de quebrar.</span>
-      </h2>
+  <Split reverse>
+    <Fragment slot="text">
+      <SectionHead
+        id="drivers-title"
+        layout="stack"
+        title="Driver novo,"
+        soft="sem medo de quebrar."
+      />
       <p class="lead">
         Faça backup de todos os drivers do PC e restaure tudo depois de formatar, sem caçar driver
-        na internet. E o de vídeo vem novinho, direto do site da NVIDIA.
+        na internet.
       </p>
-    </div>
+      <Points items={toolPoints.drivers} />
+    </Fragment>
 
     <div
       class="demo done"
@@ -41,24 +50,31 @@ import { driverExample as d } from "@/data/drivers";
           <b class="num">{d.latest}</b>
         </div>
       </div>
-      <ol class="steps" data-rail style="--progress: 1">
-        {d.steps.map((s) => (
-          <li class="done" data-ms={s.ms} data-count={"count" in s ? s.count : undefined}>
-            <span class="mark">
-              <Icon name="check" />
-            </span>
-            <div>
-              <b>{s.title}</b>
-              <em data-detail>{s.detail}</em>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <button type="button" class="update" data-run>
-        Atualizar driver
-      </button>
+      <div class="steps">
+        <span class="rail" aria-hidden="true">
+          <span class="fill" data-rail-fill></span>
+        </span>
+        <ol>
+          {d.steps.map((s) => (
+            <li class="done" data-ms={s.ms} data-count={"count" in s ? s.count : undefined}>
+              <span class="mark">
+                <Icon name="check" />
+              </span>
+              <div>
+                <b>{s.title}</b>
+                <em data-detail>{s.detail}</em>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div class="foot">
+        <RunButton icon={null} data-run>
+          Atualizar de novo
+        </RunButton>
+      </div>
     </div>
-  </div>
+  </Split>
 </Section>
 
 <script>
@@ -66,25 +82,14 @@ import { driverExample as d } from "@/data/drivers";
 </script>
 
 <style>
-  .duo {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 96px;
-    align-items: center;
-  }
-
-  .text {
-    order: 2;
-  }
-
-  .text .lead {
-    max-width: 44ch;
-  }
-
   .demo {
-    justify-self: center;
-    width: 100%;
-    max-width: 600px;
+    padding: 28px;
+    border-radius: var(--r-lg);
+    background: var(--panel);
+    box-shadow:
+      inset 0 0 0 1px var(--edge),
+      var(--highlight),
+      var(--shadow-md);
   }
 
   .device {
@@ -94,17 +99,17 @@ import { driverExample as d } from "@/data/drivers";
   }
 
   .device :global(.device-icon) {
-    --s: 52px;
+    --s: 48px;
   }
 
   .device b {
     display: block;
-    font: 500 var(--text-xl)/1.2 var(--font-display);
+    font: 500 var(--fs-lg) / 1.2 var(--font-display);
     color: var(--ink);
   }
 
   .device span {
-    font: 500 var(--text-md)/1.3 var(--font-display);
+    font: 500 var(--fs-md) / 1.3 var(--font-display);
     color: var(--faint);
   }
 
@@ -112,21 +117,24 @@ import { driverExample as d } from "@/data/drivers";
     display: flex;
     align-items: flex-end;
     gap: 24px;
-    margin: 32px 0 32px;
+    margin: 28px 0;
+    padding: 24px 0;
+    border-block: 1px solid var(--edge);
   }
 
   .versions span {
     display: block;
-    margin-bottom: 8px;
-    font: 500 var(--text-sm)/1 var(--font-display);
+    margin-bottom: 10px;
+    font: 500 var(--fs-sm) / 1 var(--font-display);
+    letter-spacing: 0.01em;
     color: var(--faint);
   }
 
   .versions b {
     position: relative;
-    font: 600 var(--num-2xl)/1 var(--font-readout);
-    letter-spacing: -0.01em;
-    transition: color 0.5s;
+    font: 600 var(--num-xl) / 1 var(--font-num);
+    letter-spacing: -0.02em;
+    transition: color var(--dur-move) ease;
   }
 
   .versions :global(.arrow) {
@@ -134,10 +142,10 @@ import { driverExample as d } from "@/data/drivers";
     height: 24px;
     margin-bottom: 14px;
     stroke-width: 1.6;
-    color: var(--tick);
+    color: var(--dial-major);
   }
 
-  /* ao terminar: a versão antiga é riscada e a nova acende em verde */
+  /* ao terminar: a versão antiga é riscada e a nova acende no verde do app */
   .old b {
     color: var(--ink);
   }
@@ -151,7 +159,7 @@ import { driverExample as d } from "@/data/drivers";
     background: currentColor;
     transform: scaleX(0);
     transform-origin: left;
-    transition: transform 0.5s var(--ease-in-out);
+    transition: transform 400ms var(--ease-in-out);
   }
 
   .new b {
@@ -172,33 +180,33 @@ import { driverExample as d } from "@/data/drivers";
 
   /* uma linha liga os passos e enche de verde conforme eles terminam */
   .steps {
-    --step-ms: 0ms;
     position: relative;
-    margin: 0 0 32px;
+  }
+
+  ol {
+    margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .steps::before,
-  .steps::after {
-    content: "";
+  .rail {
     position: absolute;
-    top: 33px;
-    bottom: 33px;
-    left: 21px;
+    top: 30px;
+    bottom: 30px;
+    left: 19px;
     width: 2px;
     border-radius: 2px;
+    background: var(--panel-3);
+    overflow: hidden;
   }
 
-  .steps::before {
-    background: var(--dial-ring);
-  }
-
-  .steps::after {
+  .fill {
+    position: absolute;
+    inset: 0;
     background: var(--signal-hi);
-    transform: scaleY(var(--progress));
     transform-origin: top;
-    transition: transform var(--step-ms) linear;
+    transition-property: transform;
+    transition-timing-function: linear;
   }
 
   li {
@@ -206,7 +214,7 @@ import { driverExample as d } from "@/data/drivers";
     display: flex;
     align-items: center;
     gap: 16px;
-    padding: 12px 0;
+    padding: 10px 0;
   }
 
   .mark {
@@ -215,15 +223,13 @@ import { driverExample as d } from "@/data/drivers";
     place-items: center;
     flex: none;
     z-index: 1;
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--line);
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
-    background: var(--paper);
+    background: var(--panel-2);
+    box-shadow: inset 0 0 0 1px var(--edge-2);
     color: var(--on-signal);
-    transition:
-      background-color 0.2s,
-      border-color 0.2s;
+    transition: background-color var(--dur-ui) ease;
   }
 
   .mark :global(.icon) {
@@ -231,15 +237,15 @@ import { driverExample as d } from "@/data/drivers";
     height: 18px;
     stroke-width: 2.2;
     opacity: 0;
-    transform: scale(0.4) rotate(-20deg);
+    transform: scale(0.9);
     transition:
-      opacity 0.2s,
-      transform 0.35s var(--ease-out);
+      opacity var(--dur-ui) var(--ease-out),
+      transform var(--dur-ui) var(--ease-out);
   }
 
   li.done .mark {
-    border-color: var(--signal);
     background: var(--signal);
+    box-shadow: none;
   }
 
   li.done .mark :global(.icon) {
@@ -247,22 +253,22 @@ import { driverExample as d } from "@/data/drivers";
     transform: none;
   }
 
-  /* o arco que gira fica em cima da borda do círculo, como os anéis dos apps */
+  /* o arco que gira fica em cima da borda do círculo: carregando */
   li.busy .mark::after {
     content: "";
     position: absolute;
-    inset: -1px;
+    inset: 0;
     border: 2px solid transparent;
     border-top-color: var(--signal-hi);
     border-radius: 50%;
-    animation: spin 0.6s linear infinite;
+    animation: spin 600ms linear infinite;
   }
 
   li b {
     display: block;
-    font: 500 var(--text-lg)/1.25 var(--font-display);
+    font: 500 var(--fs-base) / 1.3 var(--font-display);
     color: var(--muted);
-    transition: color 0.2s;
+    transition: color var(--dur-ui) ease;
   }
 
   li.done b,
@@ -271,63 +277,33 @@ import { driverExample as d } from "@/data/drivers";
   }
 
   li em {
-    font: 500 var(--text-md)/1.3 var(--font-display);
+    font: 500 var(--fs-sm) / 1.3 var(--font-display);
     font-style: normal;
     font-variant-numeric: tabular-nums;
     color: var(--faint);
   }
 
-  .update {
-    height: 46px;
-    padding: 0 24px;
-    border: 1px solid var(--accent-line);
-    border-radius: var(--radius-pill);
-    background: var(--accent);
-    color: var(--on-accent);
-    font: 500 var(--text-md)/1 var(--font-display);
-    cursor: pointer;
-    transition:
-      background-color 0.2s,
-      color 0.2s;
+  .foot {
+    display: flex;
+    margin-top: 24px;
   }
 
-  .update:hover:not(:disabled) {
-    background: var(--accent-hover);
-  }
-
-  .update:disabled {
-    border-color: var(--line-2);
-    background: var(--line-2);
-    color: var(--muted);
-    cursor: default;
-  }
-
-  .done .update:disabled {
-    background: color-mix(in srgb, var(--signal) 10%, transparent);
-    color: var(--signal);
-  }
-
-  @media (max-width: 980px) {
-    .duo {
-      grid-template-columns: 1fr;
-      gap: 48px;
-    }
-
-    .text {
-      order: 0;
-    }
-  }
-
-  @media (max-width: 700px) {
-    .duo {
-      gap: 48px;
-    }
+  /* pronto: o botão vira o selo de atualizado, no verde, até poder rodar de novo */
+  .done .foot :global(.run:disabled) {
+    background: var(--signal-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 30%, transparent);
+    color: var(--signal-hi);
   }
 
   @media (max-width: 560px) {
+    .demo {
+      padding: 20px;
+    }
+
     .versions {
       gap: 14px;
-      margin: 24px 0 24px;
+      margin: 20px 0;
+      padding: 20px 0;
     }
 
     .versions b {
@@ -335,7 +311,24 @@ import { driverExample as d } from "@/data/drivers";
     }
 
     .versions :global(.arrow) {
-      width: 34px;
+      width: 32px;
+      margin-bottom: 10px;
+    }
+  }
+
+  /* telas bem estreitas (320 px): as duas versões ainda cabem lado a lado */
+  @media (max-width: 359px) {
+    .versions {
+      gap: 10px;
+    }
+
+    .versions b {
+      font-size: var(--num-md);
+    }
+
+    .versions :global(.arrow) {
+      width: 24px;
+      margin-bottom: 6px;
     }
   }
 </style>

@@ -8,6 +8,9 @@ export const site = {
     "Sensores ao vivo, saúde dos discos, ficha técnica, overlay de FPS, teste de carga e instalação de apps e drivers. Para Windows, grátis e de código aberto.",
   locale: "pt-BR",
   themeColor: "#0E1214",
+  /** Para quem manda o link do celular para o PC (o aviso de quem não está no Windows). */
+  shareText: "CoreBi: monitore, teste e cuide do PC num app só. Para Windows, grátis.",
+  systems: "Windows 10 e 11",
   repo: { owner: "GabrielAngelimm", name: "CoreBi", url: repo },
   links: {
     code: repo,
@@ -19,32 +22,75 @@ export const site = {
   },
 } as const;
 
-export interface NavItem {
+/**
+ * As seções da página, na ordem em que aparecem. A folha de seções do celular mostra todas;
+ * o menu do computador junta as que têm o mesmo `group` num item só.
+ */
+export interface SiteSection {
+  readonly id: string;
   readonly label: string;
-  readonly href: string;
-  readonly external?: boolean;
+  readonly hint: string;
+  readonly group?: string;
 }
 
+export const sections: readonly SiteSection[] = [
+  { id: "sobre", label: "Sobre", hint: "Um app no lugar de seis" },
+  { id: "monitoramento", label: "Monitoramento", hint: "Sensores, SSD e rede" },
+  { id: "jogos", label: "Jogos", hint: "Overlay de FPS e benchmark" },
+  { id: "teste", label: "Teste de carga", hint: "Leve o PC até o limite", group: "Ferramentas" },
+  { id: "drivers", label: "Drivers", hint: "Backup de todos os drivers", group: "Ferramentas" },
+  { id: "apps", label: "Apps", hint: "Tudo de uma vez, depois de formatar", group: "Ferramentas" },
+  { id: "instalar", label: "Instalar", hint: "Do download ao app aberto" },
+  { id: "perguntas", label: "Perguntas", hint: "As dúvidas mais comuns" },
+];
+
 /** Um item do menu do topo. `sections` são as seções que acendem este item ao rolar. */
-export interface SectionLink {
+export interface NavItem {
   readonly label: string;
   readonly href: `#${string}`;
   readonly sections: readonly string[];
 }
 
-export const nav: readonly SectionLink[] = [
-  { label: "Sobre", href: "#sobre", sections: ["sobre"] },
-  { label: "Monitoramento", href: "#monitoramento", sections: ["monitoramento"] },
-  { label: "Jogos", href: "#jogos", sections: ["jogos"] },
-  { label: "Ferramentas", href: "#teste", sections: ["teste", "drivers", "apps"] },
-  { label: "Instalar", href: "#instalar", sections: ["instalar"] },
-  { label: "Perguntas", href: "#perguntas", sections: ["perguntas"] },
-];
+export const nav: readonly NavItem[] = sections.reduce<NavItem[]>((items, s) => {
+  const last = items.at(-1);
+  if (s.group && last?.label === s.group) {
+    items[items.length - 1] = { ...last, sections: [...last.sections, s.id] };
+  } else {
+    items.push({ label: s.group ?? s.label, href: `#${s.id}`, sections: [s.id] });
+  }
+  return items;
+}, []);
 
-export const footerLinks: readonly NavItem[] = [
-  { label: "Código", href: site.links.code, external: true },
-  { label: "Versões", href: site.links.releases, external: true },
-  { label: "Privacidade", href: site.links.privacy, external: true },
-  { label: "Reportar um problema", href: site.links.issues, external: true },
-  { label: "Licença MIT", href: site.links.license, external: true },
+export interface LinkItem {
+  readonly label: string;
+  readonly href: string;
+  readonly external?: boolean;
+}
+
+/** As colunas do rodapé. */
+export const footerColumns: readonly { title: string; links: readonly LinkItem[] }[] = [
+  {
+    title: "O app",
+    links: [
+      { label: "Monitoramento", href: "#monitoramento" },
+      { label: "Jogos", href: "#jogos" },
+      { label: "Ferramentas", href: "#teste" },
+      { label: "Instalar", href: "#instalar" },
+    ],
+  },
+  {
+    title: "Projeto",
+    links: [
+      { label: "Código", href: site.links.code, external: true },
+      { label: "Versões", href: site.links.releases, external: true },
+      { label: "Reportar um problema", href: site.links.issues, external: true },
+    ],
+  },
+  {
+    title: "Termos",
+    links: [
+      { label: "Privacidade", href: site.links.privacy, external: true },
+      { label: "Licença MIT", href: site.links.license, external: true },
+    ],
+  },
 ];

@@ -3,7 +3,7 @@
  * termina em uns dois segundos. Roda uma vez quando a seção aparece e de novo só quando a
  * pessoa sai e volta; parado, mostra tudo instalado.
  */
-import { onEachEntry, required, wait } from "@/scripts/motion";
+import { onEachEntry, required, reserveWidth, wait } from "@/scripts/motion";
 
 const FILL_MS = 480;
 const STAGGER_MS = 150;
@@ -16,6 +16,7 @@ const status = required(queueBox, "[data-status]");
 const segs = [...queueBox.querySelectorAll<HTMLElement>(".segs i")];
 
 demo.style.setProperty("--fill-ms", `${FILL_MS}ms`);
+reserveWidth(counter, String(items.length));
 
 let running = false;
 

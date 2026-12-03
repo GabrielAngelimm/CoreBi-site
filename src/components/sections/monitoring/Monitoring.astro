@@ -1,64 +1,41 @@
 ---
 import Section from "@/components/layout/Section.astro";
+import SectionHead from "@/components/ui/SectionHead.astro";
 import NetworkTile from "./NetworkTile.astro";
 import SensorsTile from "./SensorsTile.astro";
 import StorageTile from "./StorageTile.astro";
 ---
 
 <Section id="monitoramento" label="monitoring-title">
-  <div class="wrap">
-    <div class="center">
-      <h2 id="monitoring-title" class="h2">
-        Veja cada peça ao vivo. <span class="soft">Antes que vire problema.</span>
-      </h2>
-      <p class="lead">Temperatura, vida do SSD e conexão, lidas direto do hardware.</p>
-    </div>
-    <div class="grid">
-      <SensorsTile class="sensors" />
-      <StorageTile class="storage" />
-      <NetworkTile class="network" />
-    </div>
+  <SectionHead
+    id="monitoring-title"
+    title="Veja cada peça ao vivo."
+    soft="Antes que vire problema."
+    lead="Temperatura, vida do SSD e conexão, lidas direto do hardware, segundo a segundo."
+  />
+  <div class="grid">
+    <SensorsTile class="wide" />
+    <StorageTile />
+    <NetworkTile />
   </div>
 </Section>
 
 <style>
-  .h2 {
-    max-width: 20ch;
-  }
-
+  /* o painel dos sensores ocupa a linha inteira; SSD e rede dividem a de baixo */
   .grid {
     display: grid;
-    /* três cartões iguais: mesmo tamanho, mesma altura de demonstração, mesmo pé */
-    --visual-h: 168px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-areas: "sensors storage network";
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
-    margin-top: 48px;
+    margin-top: var(--head-gap);
   }
 
-  .grid :global(.sensors) {
-    grid-area: sensors;
+  .grid :global(.wide) {
+    grid-column: 1 / -1;
   }
 
-  .grid :global(.storage) {
-    grid-area: storage;
-  }
-
-  .grid :global(.network) {
-    grid-area: network;
-  }
-
-  @media (max-width: 1100px) {
+  @media (max-width: 760px) {
     .grid {
-      grid-template-columns: 1fr 1fr;
-      grid-template-areas: "sensors sensors" "storage network";
-    }
-  }
-
-  @media (max-width: 700px) {
-    .grid {
-      grid-template-columns: 1fr;
-      grid-template-areas: "sensors" "storage" "network";
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

@@ -1,7 +1,7 @@
 ---
+import Panel from "@/components/ui/Panel.astro";
+import Stats from "@/components/ui/Stats.astro";
 import { features } from "@/data/features";
-import FeatureTile from "@/components/ui/FeatureTile.astro";
-import TileStats from "@/components/ui/TileStats.astro";
 
 interface Props {
   class?: string;
@@ -11,7 +11,7 @@ const life = 97;
 const path = "M30 140 A80 80 0 1 1 170 140";
 ---
 
-<FeatureTile {...features.storage} class={Astro.props.class}>
+<Panel {...features.storage} class={Astro.props.class} data-storage-tile>
   <div class="gauge" data-storage>
     <svg viewBox="0 0 200 160" role="img" aria-label={`Vida útil de ${life} %`}>
       <defs>
@@ -21,25 +21,25 @@ const path = "M30 140 A80 80 0 1 1 170 140";
       </defs>
       <path class="track" d={path}></path>
       <path class="value" d={path} mask="url(#storage-life)"></path>
-      <text x="100" y="112" class="big">
+      <text x="100" y="110" class="big">
         <tspan data-life>{life}</tspan>
         <tspan dx="3" class="unit">
           %
         </tspan>
       </text>
-      <text x="100" y="136" class="caption">
+      <text x="100" y="134" class="caption">
         vida útil restante
       </text>
     </svg>
   </div>
-  <TileStats
+  <Stats
     slot="foot"
     items={[
       { label: "Já escrito", value: "18,4", unit: "TB", hook: "written" },
       { label: "Temperatura", value: "41", unit: "°C", hook: "temp" },
     ]}
   />
-</FeatureTile>
+</Panel>
 
 <script>
   import "./storage.client";
@@ -50,14 +50,15 @@ const path = "M30 140 A80 80 0 1 1 170 140";
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    height: calc(var(--visual-h) + 24px);
-    margin: auto var(--pad) 24px;
-    padding-top: 24px;
+    height: 216px;
+    margin: auto var(--pad) 0;
+    padding: 24px 0 20px;
   }
 
   svg {
     width: auto;
     height: 100%;
+    overflow: visible;
   }
 
   path {
@@ -67,7 +68,7 @@ const path = "M30 140 A80 80 0 1 1 170 140";
   }
 
   .track {
-    stroke: var(--line);
+    stroke: var(--panel-3);
   }
 
   .value {
@@ -81,13 +82,13 @@ const path = "M30 140 A80 80 0 1 1 170 140";
     stroke-dasharray: var(--reach);
   }
 
-  /* ao aparecer, os segmentos acendem do zero até a vida útil, e então param */
+  /* ao aparecer, os segmentos acendem do zero até a vida útil e param */
   :global(.armed) .reach {
     stroke-dasharray: 0 100;
   }
 
   :global(.play) .reach {
-    animation: reach 1.6s var(--ease-out) both;
+    animation: reach 1.4s var(--ease-out) both;
   }
 
   @keyframes reach {
@@ -101,17 +102,18 @@ const path = "M30 140 A80 80 0 1 1 170 140";
   }
 
   .big {
-    font: 600 var(--num-lg) var(--font-readout);
+    font: 600 var(--num-lg) var(--font-num);
+    letter-spacing: -0.02em;
     fill: var(--ink);
   }
 
   .big .unit {
-    font-size: var(--text-xl);
+    font-size: var(--fs-xl);
     fill: var(--faint);
   }
 
   .caption {
-    font: 500 var(--text-sm) var(--font-display);
+    font: 500 var(--fs-sm) var(--font-display);
     fill: var(--faint);
   }
 </style>

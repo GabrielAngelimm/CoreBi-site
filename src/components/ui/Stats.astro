@@ -1,0 +1,104 @@
+---
+/**
+ * A linha de leituras no pé de um painel: rótulo pequeno em cima, número grande embaixo,
+ * separados por fios. `hook` vira `data-stat`, para o script da demonstração trocar o número;
+ * `color` desenha o traço de legenda quando a leitura é uma série do gráfico.
+ */
+export interface Stat {
+  label: string;
+  value: string;
+  unit: string;
+  hook?: string;
+  color?: string;
+}
+
+interface Props {
+  items: readonly Stat[];
+  class?: string;
+}
+
+const { items, class: className } = Astro.props;
+---
+
+<dl class:list={["stats", className]} style={`--n:${items.length}`}>
+  {items.map((s) => (
+    <div>
+      <dt style={s.color ? `--c:${s.color}` : undefined}>
+        {s.color && <i />}
+        {s.label}
+      </dt>
+      <dd>
+        <span class="num" data-stat={s.hook}>
+          {s.value}
+        </span>
+        <small>{s.unit}</small>
+      </dd>
+    </div>
+  ))}
+</dl>
+
+<style>
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    margin: 0 var(--pad);
+    padding: 20px 0 var(--pad);
+    border-top: 1px solid var(--edge);
+  }
+
+  .stats > div {
+    min-width: 0;
+  }
+
+  .stats > div + div {
+    padding-left: 20px;
+    border-left: 1px solid var(--edge);
+  }
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font: 500 var(--fs-sm) / 1 var(--font-display);
+    letter-spacing: 0.01em;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  dt i {
+    width: 10px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--c);
+  }
+
+  dd {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  dd .num {
+    font: 600 var(--num-md) / 1 var(--font-num);
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  small {
+    font: 500 var(--fs-md) / 1 var(--font-display);
+    color: var(--faint);
+  }
+
+  @media (max-width: 560px) {
+    .stats > div + div {
+      padding-left: 14px;
+    }
+
+    dd .num {
+      font-size: var(--num-sm);
+    }
+  }
+</style>

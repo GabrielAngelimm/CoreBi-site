@@ -1,0 +1,59 @@
+---
+/** Uma lista curta do que o recurso faz, com a marca verde de pronto em cada item. */
+import Icon from "./Icon.astro";
+
+interface Props {
+  items: readonly string[];
+  class?: string;
+}
+
+const { items, class: className } = Astro.props;
+---
+
+<ul class:list={["points", className]}>
+  {items.map((item) => (
+    <li>
+      <span class="mark" aria-hidden="true">
+        <Icon name="check" />
+      </span>
+      {item}
+    </li>
+  ))}
+</ul>
+
+<style>
+  .points {
+    display: grid;
+    gap: 14px;
+    margin: 32px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: var(--fs-base);
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    border-radius: 50%;
+    background: var(--signal-soft);
+    color: var(--signal-hi);
+  }
+
+  .mark :global(.icon) {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.4;
+  }
+</style>

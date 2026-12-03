@@ -1,50 +1,33 @@
-/* Animações compartilhadas. Quem desativa animações no sistema vê tudo parado e completo. */
+/*
+ * Animações compartilhadas. Cada componente decide quando usá-las e o que fazer com
+ * movimento reduzido: tirar o deslocamento e manter a troca de opacidade, nunca esconder.
+ */
 
-/* progresso de 0 a 100 que o CSS consegue animar (anéis de instalação) */
+/* progresso de 0 a 100 que o CSS consegue animar (os anéis dos apps, a barra de cada passo) */
 @property --p {
   syntax: "<number>";
   inherits: true;
   initial-value: 0;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
+/* entrada da abertura: aparece subindo um pouco. Sem `to`: termina no estilo do elemento */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.96);
+    transform: translateY(var(--rise, 12px));
   }
+}
+
+/* a mesma entrada sem deslocamento, para quem pede menos movimento */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* indicador de carregando: volta constante, então linear */
+@keyframes spin {
   to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes bob {
-  50% {
-    transform: translateY(var(--amp, -7px));
-  }
-}
-
-@keyframes flow {
-  to {
-    stroke-dashoffset: -24;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
+    rotate: 360deg;
   }
 }
