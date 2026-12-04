@@ -207,13 +207,14 @@ test.describe("página inicial", () => {
   test("todo número usa algarismos de largura fixa", async ({ page }) => {
     await page.goto("/");
     // o atalho `font:` de um componente zera o font-variant-numeric; `.num` tem de vencer sempre
-    const proportional = await page
-      .locator(".num, .num *")
-      .evaluateAll((els) =>
-        els
-          .filter((el) => !getComputedStyle(el).fontVariantNumeric.includes("tabular-nums"))
-          .map((el) => el.outerHTML.slice(0, 100)),
-      );
+    // a cena dos drivers troca as células das versões ao entrar; uma célula que já saiu da
+    // página não tem estilo calculado, então só contam as que continuam nela
+    const proportional = await page.locator(".num, .num *").evaluateAll((els) =>
+      els
+        .filter((el) => el.isConnected)
+        .filter((el) => !getComputedStyle(el).fontVariantNumeric.includes("tabular-nums"))
+        .map((el) => el.outerHTML.slice(0, 100)),
+    );
     expect(proportional).toEqual([]);
   });
 

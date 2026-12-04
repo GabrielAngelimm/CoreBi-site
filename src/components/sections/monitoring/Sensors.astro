@@ -2,7 +2,7 @@
 /**
  * Sensores: a placa-mãe de um PC comum, vista de cima e desenhada em escala, com as quatro peças
  * que o CoreBi lê. Ao entrar, a placa aparece quieta e as peças acendem uma depois da outra, de
- * cima para baixo: o processador, a memória, a placa de vídeo e o SSD. Cada uma ganha um tom leve
+ * cima para baixo: o processador, a memória, o SSD e a placa de vídeo. Cada uma ganha um tom leve
  * da própria cor, um fio sai dela até a margem e a leitura aparece na ponta do fio. Depois os
  * números ficam vivos por uns segundos, como no app, e o tom de cada peça acompanha o número.
  */
@@ -20,7 +20,10 @@ import { tidy } from "@/lib/format";
  * As peças são as do PC de exemplo do site, um Ryzen 7 5700X com 2 × 16 GB e uma RTX 4060 Ti:
  * soquete AM4 com o processador de 40 mm, pentes DDR4 de 133 mm em A2 e B2, um SSD M.2 2280
  * (22 × 80 mm) e a placa de vídeo de dois slots, vista como pelo vidro do gabinete: de lado, com
- * as aletas do dissipador e o conector de força. Entre duas peças sobram pelo menos 3 mm.
+ * as aletas do dissipador e o conector de força. A disposição é a das placas de hoje: o SSD fica
+ * no M.2 de cima, entre o processador e a placa de vídeo, ligado direto ao processador; o segundo
+ * M.2, embaixo da placa de vídeo, fica sob o dissipador dele. Entre duas peças sobram pelo menos
+ * 3 mm.
  */
 const W = 760;
 const H = 610;
@@ -59,7 +62,7 @@ const reads = [
     unit: "°C",
     sub: "4.630 MHz",
     side: "left",
-    at: [104, 74],
+    at: [104, 64],
     over: 0,
   },
   {
@@ -70,19 +73,8 @@ const reads = [
     unit: "%",
     sub: "19,6 de 32 GB",
     side: "right",
-    at: [187.5, 74],
+    at: [187.5, 64],
     over: 244,
-  },
-  {
-    hook: "gpu",
-    part: "var(--gpu)",
-    label: "Placa de vídeo",
-    value: "53,8",
-    unit: "°C",
-    sub: "81 W",
-    side: "left",
-    at: [24, 180],
-    over: -5,
   },
   {
     hook: "storage",
@@ -91,8 +83,19 @@ const reads = [
     value: "41",
     unit: "°C",
     sub: "1,2 GB/s",
+    side: "left",
+    at: [62, 144],
+    over: 0,
+  },
+  {
+    hook: "gpu",
+    part: "var(--gpu)",
+    label: "Placa de vídeo",
+    value: "53,8",
+    unit: "°C",
+    sub: "81 W",
     side: "right",
-    at: [124, 226.5],
+    at: [228, 187],
     over: 244,
   },
 ] as const;
@@ -162,10 +165,10 @@ const gpuPins = rows(range(199.2, 211.8, 4.2), [167.6, 170.9]);
 
 // o SSD: controlador, memória de cache e as duas memórias flash
 const ssdChips = [
-  [56, 215, 68, 227],
-  [71, 215.5, 80, 226.5],
-  [84, 213.5, 100, 228.5],
-  [104, 213.5, 120, 228.5],
+  [56, 133, 68, 145],
+  [71, 133.5, 80, 144.5],
+  [84, 131.5, 100, 146.5],
+  [104, 131.5, 120, 146.5],
 ] as const;
 
 // SATA na borda da frente, embaixo
@@ -175,15 +178,10 @@ const sata = [238, 249, 260, 271];
 <Section id="monitoramento" label="sensores-title">
   <Split>
     <Fragment slot="text">
-      <SectionHead
-        id="sensores-title"
-        layout="stack"
-        title="Veja cada peça ao vivo."
-        soft="Antes do susto."
-      />
+      <SectionHead id="sensores-title" layout="stack" title="Seu PC sem a tampa." soft="Ao vivo." />
       <p class="lead">
         {tidy(
-          "Temperatura, clock, consumo e uso de cada peça, lidos direto do hardware a cada\u00a0segundo. Esquentou? Você vê na hora.",
+          "Temperatura, clock, consumo e uso, lidos direto do hardware a cada\u00a0segundo. Se algo esquentar, você vê antes de o jogo\u00a0travar.",
         )}
       </p>
     </Fragment>
@@ -287,15 +285,15 @@ const sata = [238, 249, 260, 271];
               </g>
             ))}
 
-            <!-- M.2 de cima, sob o dissipador dele -->
+            <!-- o M.2 de baixo, sob o dissipador dele, entre a placa de vídeo e os slots de baixo -->
             <g data-part="m2">
-              <rect {...box(52, 122, 136, 146, 2)} class="sink"></rect>
+              <rect {...box(52, 208, 136, 232, 2)} class="sink"></rect>
               <path
-                d={[128, 134, 140].map((y) => `M${px(60)} ${py(y)} H${px(128)}`).join(" ")}
+                d={[214, 220, 226].map((y) => `M${px(60)} ${py(y)} H${px(128)}`).join(" ")}
                 class="groove"
               ></path>
-              <circle cx={px(56)} cy={py(134)} r={size(1.6)} class="screw"></circle>
-              <circle cx={px(132)} cy={py(134)} r={size(1.6)} class="screw"></circle>
+              <circle cx={px(56)} cy={py(220)} r={size(1.6)} class="screw"></circle>
+              <circle cx={px(132)} cy={py(220)} r={size(1.6)} class="screw"></circle>
             </g>
 
             <!-- slots PCIe de baixo: x16 (com a trava) e x1 -->
@@ -377,20 +375,21 @@ const sata = [238, 249, 260, 271];
               <rect {...box(0, 160, 241, 200, 2)} class="edge on"></rect>
             </g>
 
-            <!-- SSD no M.2 de baixo: o encaixe, a placa com os chips e o parafuso na ponta -->
+            <!-- SSD no M.2 de cima, logo abaixo do processador: o encaixe, a placa com os chips e o
+                 parafuso na ponta -->
             <g data-part="ssd" data-heat="storage" style="--c:var(--storage)">
-              <rect {...box(45.5, 209, 51.5, 233, 0.8)} class="part"></rect>
-              <rect {...box(51.5, 210, 131.5, 232, 1)} class="lid"></rect>
-              <rect {...box(51.5, 210, 131.5, 232, 1)} class="heat"></rect>
-              <rect {...box(51.5, 210, 131.5, 232, 1)} class="edge on"></rect>
+              <rect {...box(45.5, 127, 51.5, 151, 0.8)} class="part"></rect>
+              <rect {...box(51.5, 128, 131.5, 150, 1)} class="lid"></rect>
+              <rect {...box(51.5, 128, 131.5, 150, 1)} class="heat"></rect>
+              <rect {...box(51.5, 128, 131.5, 150, 1)} class="edge on"></rect>
               {ssdChips.map(([x0, y0, x1, y1]) => (
                 <rect {...box(x0, y0, x1, y1, 0.8)} class="base" />
               ))}
               {ssdChips.map(([x0, y0, x1, y1]) => (
                 <rect {...box(x0, y0, x1, y1, 0.8)} class="tint on" data-chip />
               ))}
-              <circle cx={px(131.5)} cy={py(221)} r={size(2.2)} class="screw"></circle>
-              <circle cx={px(131.5)} cy={py(221)} r={size(0.8)} class="line"></circle>
+              <circle cx={px(131.5)} cy={py(139)} r={size(2.2)} class="screw"></circle>
+              <circle cx={px(131.5)} cy={py(139)} r={size(0.8)} class="line"></circle>
             </g>
           </svg>
 

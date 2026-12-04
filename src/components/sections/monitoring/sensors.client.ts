@@ -1,7 +1,7 @@
 /**
  * Sensores: a placa aparece quieta e as quatro peças acendem uma depois da outra, de cima para
- * baixo, como as leituras chegando ao app: o processador, a memória (pente a pente), a placa de
- * vídeo e o SSD. Cada peça ganha um tom leve da própria cor e o contorno; um ponto marca a peça,
+ * baixo, como as leituras chegando ao app: o processador, a memória (pente a pente), o SSD e a
+ * placa de vídeo. Cada peça ganha um tom leve da própria cor e o contorno; um ponto marca a peça,
  * o fio corre dele até a margem e a leitura aparece na ponta. Nada pisca e nada gira: o tom, o
  * ponto e a leitura entram e assentam (ease-out), e o fio corre em ease-in-out. Depois os números
  * ficam vivos por uns seis segundos, uma leitura por segundo como no app, e o tom de cada peça
@@ -25,7 +25,7 @@ const HEAT = 0.16;
 const weight = (el: Element) =>
   Number.parseFloat(getComputedStyle(el).getPropertyValue("--k")) || 1;
 /** As peças, na ordem em que acendem, e o intervalo entre uma e a próxima. */
-const ORDER = ["cpu", "memory", "gpu", "storage"] as const;
+const ORDER = ["cpu", "memory", "storage", "gpu"] as const;
 const STEP = 420;
 /** Quando a primeira peça acende (depois de a placa aparecer) e quanto dura cada uma. */
 const FIRST = 380;

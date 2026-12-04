@@ -1,9 +1,9 @@
 ---
 /**
  * Instalar apps: o pacote de dez apps marcados, ainda cinza, e o botão do CoreBi embaixo. Um
- * clique e o botão vira a barra da fila, como no app. Os apps chegam numa onda, um logo atrás
- * do outro: a cor abre do meio do ícone e ele se assenta no tamanho cheio. Na barra, o letreiro
- * rola com o nome do app da vez, a conta "N de 10" acompanha e o fundo enche. No fim, o letreiro
+ * clique e o botão vira a barra da fila, como no app. Depois, um app de cada vez: ele dá um passo
+ * à frente, a cor sobe de baixo até cobrir o ícone e a barra anda a parte dele no mesmo
+ * compasso. O letreiro mostra o app da vez, a conta "N de 10" acompanha e, no fim, o letreiro
  * pousa em quantos chegaram e o visto aparece. Sem JavaScript, ou com movimento reduzido, fica o
  * fim: tudo colorido e a barra cheia.
  */
@@ -32,7 +32,7 @@ const names = queue.map((a) => a.name);
       />
       <p class="lead">
         {tidy(
-          "Escolha entre 73 apps ou pegue um kit pronto. O CoreBi baixa cada app do site oficial pelo winget e instala tudo sozinho, sem nenhum Avançar. Dá tempo de pegar um café.",
+          "Escolha entre 73 apps ou pegue um kit pronto. O CoreBi baixa cada um do site oficial e instala sem você clicar em Avançar. Pegue um café e deixe o resto com\u00a0ele.",
         )}
       </p>
     </Fragment>
@@ -164,7 +164,7 @@ const names = queue.map((a) => a.name);
     display: grid;
     width: var(--icon);
     height: var(--icon);
-    transition: transform 480ms var(--ease-out);
+    transition: transform 320ms var(--ease-out);
   }
 
   .art :global(.icon) {
@@ -179,12 +179,9 @@ const names = queue.map((a) => a.name);
     filter: grayscale(1);
   }
 
-  /* a cor abre do meio, num círculo que cresce até cobrir o ícone todo */
+  /* a cor cobre o ícone todo; na fila, ela sobe de baixo, no compasso da barra */
   .art :global(.color) {
-    clip-path: circle(72% at 50% 50%);
-    transition:
-      opacity 200ms var(--ease-out),
-      clip-path 440ms var(--ease-out);
+    clip-path: inset(0 0 0 0);
   }
 
   .name {
@@ -195,20 +192,24 @@ const names = queue.map((a) => a.name);
     color: var(--muted);
     text-overflow: ellipsis;
     white-space: nowrap;
+    transition: color 240ms var(--ease-out);
   }
 
-  /* começo e meio da fila: os que não chegaram ficam cinza e um pouco menores */
-  .pack[data-state] .tile:not(.ok) .art {
-    transform: scale(0.9);
+  /* os que esperam a vez: cinza, um pouco menores e com o nome apagado */
+  .pack[data-state] .tile:not(.now, .ok) .art {
+    transform: scale(0.88);
   }
 
-  .pack[data-state] .tile:not(.ok) :global(.color) {
-    opacity: 0;
-    clip-path: circle(16% at 50% 50%);
+  .pack[data-state] .tile:not(.now, .ok) :global(.color) {
+    clip-path: inset(100% 0 0 0);
+  }
+
+  .pack[data-state] .tile:not(.now, .ok) .name {
+    color: var(--faint);
   }
 
   .pack[data-state="start"] .art,
-  .pack[data-state="start"] :global(.color) {
+  .pack[data-state="start"] .name {
     transition: none;
   }
 
@@ -225,7 +226,7 @@ const names = queue.map((a) => a.name);
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: color-mix(in oklab, var(--signal) 26%, var(--bg));
+    background: color-mix(in oklab, var(--signal) 30%, var(--bg));
     clip-path: inset(0 0 0 0 round var(--r-pill));
   }
 

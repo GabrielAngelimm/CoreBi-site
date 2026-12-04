@@ -1,21 +1,22 @@
 ---
 /**
  * Teste de carga: as listras do calor. Dois PCs rodam o mesmo teste de 10 minutos ao mesmo
- * tempo, cada um na sua faixa. Cada listra resume 10 s do teste e tem a cor da temperatura do
- * processador naquele trecho: verde-água escuro com a máquina fria, verde-água vivo quando ela
- * esquenta, âmbar perto do corte e vermelho no corte (90 °C, o padrão do app). As listras
- * apagadas embaixo são o teste inteiro, então o que falta numa faixa é o que o PC não aguentou.
+ * tempo, cada um na sua faixa. Cada listra resume 10 s do teste: a altura é a temperatura do
+ * processador naquele trecho, do pé da faixa até o teto tracejado, que é o corte (90 °C, o
+ * padrão do app), e o brilho sobe junto, sempre na mesma cor. As marquinhas no pé são o teste
+ * inteiro, então o que fica só em marquinha é o que o PC não aguentou.
  *
- * O de cooler fraco esquenta rápido e para sozinho aos 3:10; o de cooler bom vai até o fim
- * sem sair do verde-água. O HTML já traz esse fim (o estado sem JavaScript e com movimento
- * reduzido); a cena começa as duas faixas vazias e pinta as duas juntas, no mesmo relógio.
+ * O de cooler fraco sobe rápido, encosta no teto aos 3:10 e o teste para sozinho; o de cooler
+ * bom assenta bem abaixo dele e vai até o fim. O HTML já traz esse fim (o estado sem JavaScript
+ * e com movimento reduzido); a cena começa as duas faixas vazias e levanta as listras das duas
+ * juntas, no mesmo relógio.
  */
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
 import Icon from "@/components/ui/Icon.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import { clock, decimal, tidy } from "@/lib/format";
-import { captions, elapsed, heat, scenarios, series, stress, stripes } from "@/data/stress";
+import { captions, elapsed, level, scenarios, series, stress, stripes, tone } from "@/data/stress";
 
 const { cut, steps, stripe } = stress;
 const seconds = steps * 5;
@@ -36,8 +37,8 @@ const peak = Math.round(Math.max(...good.cpu));
 const marks = [0, 2, 4, 6, 8, 10];
 
 const lead = tidy(
-  "Processador, placa de vídeo e memória a 100\u00a0% por 10\u00a0minutos. No fim, você sabe se " +
-    "o PC aguenta\u00a0firme e se o cooler dá conta. Esquentou\u00a0demais? O teste para sozinho.",
+  "Processador, placa de vídeo e memória a 100\u00a0% por 10\u00a0minutos, para ver se o " +
+    "cooler dá conta. Se esquentar demais, o teste para\u00a0sozinho.",
 );
 ---
 
@@ -88,14 +89,17 @@ const lead = tidy(
             </span>
           </div>
           <div class="ribbon">
-            <div class="cells ghost">
+            <span class="ceiling">
+              <small>{cut}&nbsp;°C</small>
+            </span>
+            <div class="bars dots">
               {Array.from({ length: count }, () => (
                 <i />
               ))}
             </div>
-            <div class="cells paint" data-paint>
+            <div class="bars">
               {r.bands.map((t) => (
-                <i style={{ background: heat(t) }} />
+                <i style={{ "--h": level(t).toFixed(3), "--o": tone(t).toFixed(3) }} data-bar />
               ))}
             </div>
             <div class="now" data-head>
@@ -201,43 +205,59 @@ const lead = tidy(
     color: var(--faint);
   }
 
-  .run[data-heat="hot"] .temp > .num {
-    color: var(--heat-1);
-  }
-
-  .run[data-state="stop"] .temp > .num {
-    color: var(--danger-text);
-  }
-
   /*
-   * A faixa: embaixo, as listras apagadas do teste inteiro; em cima, as pintadas, reveladas da
-   * esquerda para a direita junto com a ponta. Só o eixo de lado corta (a ponta passa da faixa
-   * em cima e embaixo).
+   * A faixa: as listras ficam em pé sobre a mesma linha, cada uma da altura da temperatura, e o
+   * teto tracejado em cima é o corte. Embaixo de tudo, uma marquinha por listra mostra o teste
+   * inteiro. A ponta passa um pouco da faixa em cima e embaixo.
    */
+  /* o cursor do tempo anda por translate; o clip na horizontal não deixa ele alargar a página */
   .ribbon {
     position: relative;
     height: var(--ribbon-h);
-    overflow: clip visible;
+    overflow-x: clip;
   }
 
-  .cells {
+  .ceiling {
+    position: absolute;
+    inset: 0 0 auto;
+    border-top: 1px dashed var(--edge-2);
+  }
+
+  /* o rótulo do teto, no canto: as listras do cooler bom nunca chegam tão alto */
+  .ceiling small {
+    position: absolute;
+    top: 6px;
+    right: 0;
+    font: 400 var(--fs-2xs) / 1 var(--font-text);
+    color: var(--faint);
+  }
+
+  .bars {
     position: absolute;
     inset: 0;
     display: grid;
     grid-template-columns: repeat(var(--cells), minmax(0, 1fr));
-    gap: 1px;
+    justify-items: center;
+    align-items: end;
   }
 
-  .cells i {
-    border-radius: 2px;
+  /* cada listra é um traço fino de ponta redonda, no meio do seu trecho */
+  .bars i {
+    width: min(6px, 52%);
+    height: calc(var(--h) * 100%);
+    border-radius: 999px;
+    background: var(--signal);
+    opacity: var(--o);
+    transform-origin: 50% 100%;
   }
 
-  .ghost i {
-    background: var(--fill);
-  }
-
-  .paint {
-    clip-path: inset(0 calc(100% - var(--reach) * 100%) 0 0);
+  /* o pé: um ponto por trecho, o teste inteiro, embaixo das listras */
+  .dots i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--edge-2);
+    opacity: 1;
   }
 
   /* a ponta: onde o teste está agora. Anda inteira, como um carrinho, por transform */
@@ -245,7 +265,7 @@ const lead = tidy(
     position: absolute;
     inset: -6px 0;
     transform: translateX(calc(var(--reach) * 100%));
-    transition: opacity var(--dur-ui) ease;
+    transition: opacity 400ms ease;
     pointer-events: none;
   }
 
@@ -253,17 +273,12 @@ const lead = tidy(
     position: absolute;
     inset-block: 0;
     left: -1px;
-    width: 2px;
+    width: 1.5px;
     border-radius: 1px;
     background: var(--ink);
-    transition: background-color var(--dur-ui) ease;
   }
 
-  .run[data-state="stop"] .now i {
-    background: var(--danger);
-  }
-
-  .run[data-state="done"] .now {
+  .run:is([data-state="done"], [data-state="stop"]) .now {
     opacity: 0;
   }
 
@@ -272,10 +287,6 @@ const lead = tidy(
     margin: 0;
     font: 400 var(--fs-sm) / 1.4 var(--font-text);
     color: var(--muted);
-  }
-
-  .run[data-state="stop"] .note {
-    color: var(--danger-text);
   }
 
   .run[data-state="run"] .note {

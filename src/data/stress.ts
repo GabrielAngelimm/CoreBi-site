@@ -77,19 +77,24 @@ export function stripes(cpu: readonly number[]): number[] {
   return out;
 }
 
+/** A temperatura que fica no pé da faixa: uma listra nesse ponto teria altura zero. */
+const FLOOR = 30;
+
 /**
- * A cor de uma listra pela temperatura do processador: verde-água escuro com a máquina fria,
- * verde-água vivo quando ela esquenta, âmbar a 5 °C do corte (quando o app também acende o
- * âmbar) e vermelho no corte. A virada para o âmbar é seca de propósito: o meio do caminho
- * entre o verde-água e o âmbar é um cinza esverdeado, que não diz nada.
+ * A altura de uma listra, de 0 a 1: a temperatura do processador entre o pé da faixa e o corte,
+ * que é o teto. A listra que chega a 1 encostou no corte.
  */
-export function heat(t: number): string {
-  const { cut, start } = stress;
-  const warn = cut - 5;
-  const mix = (from: string, to: string, k: number) =>
-    `color-mix(in oklab, var(${from}), var(${to}) ${(Math.min(1, Math.max(0, k)) * 100).toFixed(1)}%)`;
-  if (t < warn) return mix("--heat-0", "--signal", (t - start) / (warn - start));
-  return mix("--heat-1", "--heat-2", (t - warn) / (cut - warn));
+export function level(t: number): number {
+  return Math.min(1, Math.max(0.06, (t - FLOOR) / (stress.cut - FLOOR)));
+}
+
+/**
+ * O tom de uma listra, de 0 a 1: a mesma cor do começo ao fim, mais apagada com a máquina fria e
+ * mais acesa perto do corte. Quente se lê pela altura e pelo brilho, sem trocar de cor.
+ */
+export function tone(t: number): number {
+  const k = Math.min(1, Math.max(0, (t - stress.start) / (stress.cut - stress.start)));
+  return 0.3 + 0.7 * k ** 1.4;
 }
 
 /** O passo como o tempo do teste se fala: 38 → "3:10". */

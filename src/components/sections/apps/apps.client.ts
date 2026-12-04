@@ -1,15 +1,16 @@
 /**
- * Instalar apps, em uns três segundos: o botão afunda sob o clique, o rótulo some, depois o
- * fundo, e a barra da fila aparece no lugar. Os apps chegam numa onda, cada um começando antes
- * de o anterior terminar: a cor abre do meio do ícone e ele se assenta no tamanho cheio. Os
- * primeiros vêm com um respiro, para ler o nome; depois a fila embala. Na barra, o letreiro rola
- * para o app da vez, a conta acompanha e o fundo enche conforme cada um termina. No fim, o
- * letreiro pousa em quantos chegaram e o visto aparece.
+ * Instalar apps: o botão afunda sob o clique e vira a barra da fila, como no app. Depois, um app
+ * de cada vez: ele dá um passo à frente, a cor sobe de baixo até cobrir o ícone e a barra anda a
+ * parte dele no mesmo compasso, porque as duas leem o mesmo relógio. Quando a cor chega ao topo,
+ * o app está instalado e o próximo começa. Os primeiros vão com calma, para ler; depois a fila
+ * embala. O letreiro mostra o app da vez e a conta acompanha. No fim, o letreiro pousa em
+ * quantos chegaram e o visto aparece.
  */
 import { required, scene, wait } from "@/scripts/motion";
 
 const pack = required(document, "[data-apps]");
 const tiles = [...pack.querySelectorAll<HTMLElement>("[data-tile]")];
+const colors = tiles.map((tile) => required(tile, ".color"));
 const fill = required(pack, "[data-fill]");
 const reel = required(pack, "[data-reel]");
 const n = required(pack, "[data-n]");
@@ -20,16 +21,34 @@ const total = tiles.length;
 
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 
-/** Quanto tempo depois de começar um app já conta como instalado: a cor tomou o ícone. */
-const DONE_MS = 300;
+/** Quanto dura cada app: 480 ms o primeiro, para ler, encolhendo até 260 ms o último. */
+const slot = (i: number) => Math.round(260 + 220 * Math.pow(1 - i / Math.max(1, total - 1), 2));
 
-/** O intervalo entre um app e o próximo: 260 ms no começo, para ler, encolhendo até 110 ms. */
-const gap = (i: number) => Math.round(110 + 150 * Math.pow(1 - i / Math.max(1, total - 2), 2));
+/**
+ * O andamento dentro de um app, de 0 a 1: começa e termina mais devagar, sem parar. A barra
+ * respira a cada app, e dá para contar um por um sem a fila virar degraus.
+ */
+const PULSE = 0.7;
+const pace = (u: number) => u - (PULSE * Math.sin(2 * Math.PI * u)) / (2 * Math.PI);
+
+/** Onde começa cada app, contado do começo da fila, e quanto ela dura toda. */
+const starts = tiles.map((_, i) => {
+  let at = 0;
+  for (let k = 0; k < i; k++) at += slot(k);
+  return at;
+});
+const length = (starts.at(-1) ?? 0) + slot(total - 1);
+
+/** A barra até `share` (0 a 1) do pacote. */
+const bar = (share: number) => `inset(0 ${((1 - share) * 100).toFixed(2)}% 0 0 round 999px)`;
+
+/** A cor de um ícone até `share` (0 a 1) da altura, vindo de baixo. */
+const rise = (share: number) => `inset(${((1 - share) * 100).toFixed(2)}% 0 0 0)`;
 
 /**
  * Um valor que persegue um alvo como uma mola sem quique: sai macio, alcança e pousa sem
  * passar do ponto. Trocar o alvo no meio do caminho não dá tranco, porque a velocidade segue de
- * onde estava; é o que deixa o letreiro e a barra correrem lisos com a fila embalada.
+ * onde estava; é o que deixa o letreiro rolar liso com a fila embalada.
  */
 function chase(frame: (value: number) => void, omega: number) {
   let x = 0;
@@ -69,9 +88,6 @@ function chase(frame: (value: number) => void, omega: number) {
   };
 }
 
-/** A barra até `share` (0 a 1) do pacote. */
-const bar = (share: number) => `inset(0 ${((1 - share) * 100).toFixed(2)}% 0 0 round 999px)`;
-
 /**
  * O letreiro na frase `at`, contada do zero; é fracionário no meio da rolagem. A conta vira
  * junto com ele, quando a frase nova passa do meio da janela.
@@ -80,18 +96,70 @@ const line = chase((at) => {
   reel.style.setProperty("--at", at.toFixed(4));
   const shown = String(Math.min(total, Math.round(at) + 1));
   if (n.textContent !== shown) n.textContent = shown;
-}, 22);
-const filled = chase((share) => (fill.style.clipPath = bar(share)), 15);
+}, 30);
 
 let run = 0;
 
 function reset(): void {
   run++;
   pack.dataset["state"] = "start";
-  for (const t of tiles) t.classList.remove("ok");
+  tiles.forEach((tile, i) => {
+    tile.classList.remove("now", "ok");
+    const color = colors[i];
+    if (color) color.style.clipPath = "";
+  });
   for (const el of [cta, count, finish]) el.getAnimations().forEach((a) => a.cancel());
   line.set(0);
-  filled.set(0);
+  fill.style.clipPath = bar(0);
+}
+
+/** O app `i` começa: dá o passo à frente, e o letreiro e a conta passam para ele. */
+function begin(i: number): void {
+  tiles[i]?.classList.add("now");
+  line.to(i);
+}
+
+/** O app `i` termina: a cor cobre o ícone todo e ele fica instalado. */
+function settle(i: number): void {
+  const color = colors[i];
+  if (color) color.style.clipPath = rise(1);
+  tiles[i]?.classList.replace("now", "ok");
+}
+
+/**
+ * A fila inteira num relógio só: a cada quadro, o tempo diz qual é o app da vez e quanto dele
+ * já foi, e esse mesmo número sobe a cor do ícone e anda a barra.
+ */
+function install(id: number): Promise<void> {
+  return new Promise((resolve) => {
+    let t0 = 0;
+    let current = -1;
+    const frame = (now: number) => {
+      if (id !== run) return resolve();
+      if (!t0) t0 = now;
+      const t = Math.min(length, now - t0);
+
+      let i = Math.max(0, current);
+      while (i < total - 1 && t >= (starts[i + 1] ?? length)) i++;
+      if (i !== current) {
+        for (let k = current + 1; k <= i; k++) begin(k);
+        for (let k = Math.max(0, current); k < i; k++) settle(k);
+        current = i;
+      }
+
+      const q = pace(Math.min(1, (t - (starts[i] ?? 0)) / slot(i)));
+      const color = colors[i];
+      if (color) color.style.clipPath = rise(q);
+      fill.style.clipPath = bar((i + q) / total);
+
+      if (t < length) requestAnimationFrame(frame);
+      else {
+        settle(i);
+        resolve();
+      }
+    };
+    requestAnimationFrame(frame);
+  });
 }
 
 async function play(): Promise<void> {
@@ -115,20 +183,10 @@ async function play(): Promise<void> {
 
   // o botão vira a barra: o rótulo sai, o fundo some, e a fila aparece com o primeiro nome
   pack.dataset["state"] = "run";
-  await wait(120);
+  await wait(220);
+  if (id !== run) return;
 
-  // a onda: cada app começa antes de o anterior terminar
-  let done = 0;
-  for (let i = 0; i < total; i++) {
-    if (id !== run) return;
-    line.to(i);
-    tiles[i]?.classList.add("ok");
-    void wait(DONE_MS).then(() => {
-      if (id === run) filled.to(++done / total);
-    });
-    if (i < total - 1) await wait(gap(i));
-  }
-  await wait(DONE_MS);
+  await install(id);
   if (id !== run) return;
 
   // fim da fila: o letreiro pousa em quantos chegaram e a conta dá lugar ao visto
@@ -150,8 +208,8 @@ async function play(): Promise<void> {
 
   // a cena acaba no estado do HTML: sem estado, o CSS mostra o fim
   line.set(total);
-  filled.set(1);
   fill.style.clipPath = "";
+  for (const color of colors) color.style.clipPath = "";
   delete pack.dataset["state"];
   for (const el of [count, finish]) el.getAnimations().forEach((a) => a.cancel());
 }

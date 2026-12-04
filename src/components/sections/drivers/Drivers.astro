@@ -3,8 +3,9 @@
  * Drivers: as duas fontes de um driver novo.
  * Em cima, a placa de vídeo baixa do site da NVIDIA: um fio fino enche enquanto o driver
  * chega, e a versão gira para a nova como um hodômetro, só nos algarismos que mudam, ganhando a
- * cor de pronto. Embaixo, o Windows Update procura, acha três drivers e instala, cada versão
- * girando do mesmo jeito. Sem ícones de visto: a versão nova é o aviso de pronto. O backup e a
+ * cor de pronto. Embaixo, o Windows Update no mesmo padrão: procura, acha três drivers e
+ * instala um depois do outro, cada um com o seu fio de download e a versão girando para a nova,
+ * na mesma cor de pronto. Sem ícones de visto: a versão nova é o aviso de pronto. O backup e a
  * restauração ficam no texto. Sem JavaScript, tudo já vem atualizado.
  */
 import Section from "@/components/layout/Section.astro";
@@ -67,11 +68,17 @@ const updates = d.windowsUpdate;
           </span>
         </div>
 
-        <ul class="rows">
+        <!-- um driver por coluna, cada um como a placa de vídeo em escala menor: a versão e o fio -->
+        <ul class="tiles">
           {updates.map((u) => (
             <li data-row>
               <span class="dev">{u.device}</span>
-              <Version class="v" from={u.installed} to={u.latest} />
+              <span class="version">
+                <Version class="mid" from={u.installed} to={u.latest} />
+                <span class="wire" data-wire>
+                  <span class="wire-fill" data-wire-fill></span>
+                </span>
+              </span>
             </li>
           ))}
         </ul>
@@ -177,43 +184,46 @@ const updates = d.windowsUpdate;
     transform-origin: left center;
   }
 
-  /* --- o Windows Update: um driver por linha --- */
+  /* --- o Windows Update: um driver por coluna, no padrão da placa de vídeo --- */
   .wu {
     padding-top: clamp(24px, 4svh, 40px);
     border-top: 1px solid var(--edge-2);
   }
 
-  .rows {
+  .tiles {
     display: grid;
-    margin: clamp(10px, 1.8svh, 18px) 0 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: clamp(16px, 2vw, 28px);
+    margin: clamp(14px, 2.4svh, 24px) 0 0;
     padding: 0 0 0 46px;
     list-style: none;
   }
 
-  .rows li {
+  .tiles li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 14px;
-    align-items: center;
-    padding-block: clamp(6px, 1.2svh, 10px);
-    border-bottom: 1px solid var(--edge);
-  }
-
-  .rows li:last-child {
-    border-bottom: 0;
+    align-content: start;
+    row-gap: 8px;
+    min-width: 0;
   }
 
   .dev {
     overflow: hidden;
-    font-size: var(--fs-base);
-    color: var(--text);
+    font-size: var(--fs-sm);
+    color: var(--muted);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .rows :global(.v) {
-    font: 500 var(--fs-base) / 1.2 var(--font-num);
-    color: var(--ink);
+  /* o fio da largura da versão, como na placa de vídeo, e não da coluna toda */
+  .tiles .version {
+    justify-self: start;
+    margin-top: 0;
+  }
+
+  .tiles :global(.mid) {
+    font: 600 clamp(22px, 3.3svh, 30px) / 1 var(--font-num);
+    letter-spacing: -0.01em;
+    color: var(--signal-hi);
     transition: color 600ms var(--ease-out);
   }
 
@@ -222,8 +232,8 @@ const updates = d.windowsUpdate;
     color: var(--muted);
   }
 
-  .feed[data-state] .rows :global(.v.old) {
-    color: var(--faint);
+  .feed[data-state] .tiles :global(.mid.old) {
+    color: var(--muted);
   }
 
   .feed[data-state="start"] :global(.ver) {
@@ -235,12 +245,12 @@ const updates = d.windowsUpdate;
     transition-delay: 220ms;
   }
 
-  .feed[data-state="run"] .rows :global(.v) {
+  .feed[data-state="run"] .tiles :global(.mid) {
     transition-delay: 160ms;
   }
 
   /* os drivers que o Windows Update ainda não achou: o lugar fica guardado, nada anda */
-  .feed[data-state] .rows li:not(.found) {
+  .feed[data-state] .tiles li:not(.found) {
     opacity: 0;
   }
 
@@ -272,8 +282,21 @@ const updates = d.windowsUpdate;
       font-size: 64px;
     }
 
-    .rows {
+    /* no celular, um driver por linha: o nome à esquerda e a versão à direita */
+    .tiles {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 14px;
       padding-left: 0;
+    }
+
+    .tiles li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 14px;
+      align-items: center;
+    }
+
+    .tiles :global(.mid) {
+      font-size: var(--fs-lg);
     }
 
     .wu {

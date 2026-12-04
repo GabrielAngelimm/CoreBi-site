@@ -7,6 +7,6 @@ export const features = {
     text: "FPS, CPU, GPU, VRAM e RAM num canto da tela. Lido\u00a0pelo\u00a0Windows, sem injetar nada no jogo.",
   },
   benchmark: {
-    text: "Rode o mesmo teste antes e depois da troca e confira no histórico quanto o\u00a0PC\u00a0ganhou.",
+    text: "Rode o benchmark antes e depois da troca. O histórico guarda os dois e mostra quanto o\u00a0PC\u00a0ganhou.",
   },
 } as const;

@@ -1,21 +1,20 @@
 /**
- * Sobre: as seis janelas viram as seções do CoreBi sem nunca passar uma por cima da outra.
+ * Sobre: seis janelas espalhadas pela mesa viram as seções do CoreBi, sem nunca passar uma por
+ * cima da outra.
  *
- * Elas começam lado a lado, em duas colunas de três, no mesmo espaço que a janela do CoreBi vai
- * ocupar. Cada uma recolhe até a barra de título, que é o item do menu em escala menor (mesmo
- * ponto, mesmo nome, mesmas proporções), e o que ela mostrava encolhe num selo ao lado da
- * barra. Aí as duas colunas se intercalam como um baralho: a da esquerda desce até os itens 1,
- * 3 e 5 do menu, a da direita desce até a altura dos itens 2, 4 e 6 e desliza para dentro do
- * menu, cada barra na fresta que sobrou para ela. A janela do CoreBi se forma atrás, e cada selo
- * corre pela sua linha da visão geral até virar o número dela, com a linha se abrindo atrás.
+ * Elas começam soltas, cada uma no seu canto e meio torta. Cada uma se endireita e recolhe até a
+ * barra de título, que é o item do menu em escala menor (mesmo ponto, mesmo nome, mesmas
+ * proporções); o que ela mostrava some junto. Aí as barras vão para o menu: as da esquerda
+ * descem direto para os itens 1, 3 e 5, as da direita descem até a altura dos itens 2, 4 e 6 e
+ * deslizam para dentro, cada uma na fresta que sobrou para ela. A janela do CoreBi se forma
+ * atrás, e cada linha da visão geral se abre quando o seu item chega.
  *
  * Tudo é medido no estado final, então cada pouso cai no pixel. E ninguém se cruza:
- * - cada janela recolhe dentro do próprio espaço;
- * - na descida, cada coluna anda junta e com a mesma curva, então a ordem de cima para baixo
- *   nunca muda; os selos da esquerda cabem no vão entre as colunas;
- * - só se anda na horizontal quando cada barra já está na altura do seu item, e aí cada uma
- *   anda na própria linha: as barras da direita para a esquerda, os selos da esquerda para a
- *   direita.
+ * - na mesa, as janelas já estão de cima para baixo na ordem do menu, e cada uma recolhe dentro
+ *   do próprio espaço;
+ * - na descida, todas andam juntas e com a mesma curva, então essa ordem nunca muda, e as
+ *   barras da esquerda e da direita ficam cada uma no seu lado;
+ * - as da direita só entram no menu quando já estão na altura do seu item.
  */
 import { required, scene, wait } from "@/scripts/motion";
 
@@ -64,48 +63,40 @@ const FADE = "cubic-bezier(0.4, 0, 0.2, 1)";
 // andar: sai devagar, anda no meio e pousa macio
 const moving = bezier(0.65, 0, 0.35, 1);
 
-// as seis, lado a lado, ficam um instante paradas; depois cada uma faz o mesmo caminho, uma
-// depois da outra, em ordem de leitura, como uma onda
-const HOLD = 260;
-const WAVE = 45;
-// recolhe até a barra
-const FOLD_MS = 620;
-// e desce, quando já é quase só a barra: as duas colunas se abrem uma para a outra
-const SPREAD_AFTER = FOLD_MS - 120;
-const SPREAD_MS = 920;
-// a barra da direita entra no menu no fim da descida, quando nada mais cruza a sua linha
-const SLIDE_AFTER = SPREAD_MS - 200;
-const SLIDE_MS = 880;
-// o selo da esquerda corre pela linha até o número
-const RIDE_AFTER = SPREAD_MS - 120;
-const RIDE_MS = 860;
-// a janela do CoreBi se forma atrás quando as primeiras barras já passaram da barra de título
-// dela, e o título da visão geral aparece quando elas já desceram abaixo dele
+// a mesa fica um instante parada, para ler os seis programas; depois cada janela faz o mesmo
+// caminho, uma logo depois da outra, na ordem do menu, como uma onda
+const HOLD = 420;
+const WAVE = 50;
+// endireita e recolhe até a barra
+const FOLD_MS = 600;
+// e anda, quando já é quase só a barra
+const SPREAD_AFTER = FOLD_MS - 140;
+const SPREAD_MS = 900;
+// a barra da direita começa a entrar no menu antes de a descida acabar, devagar: quando ela
+// chega à coluna do menu, já está na altura do seu item
+const SLIDE_AFTER = SPREAD_MS - 360;
+const SLIDE_MS = 860;
+// a janela do CoreBi se forma atrás quando as barras já saíram da mesa, e o título da visão
+// geral aparece quando elas já desceram abaixo dele
 const APP_AT = HOLD + SPREAD_AFTER + SPREAD_MS * 0.38;
 const APP_MS = 560;
 const HEAD_AT = HOLD + SPREAD_AFTER + SPREAD_MS * 0.85;
 const HEAD_MS = 420;
-// o selo vira o número
-const SWAP_MS = 300;
 // pousou: o fundo da barra se apaga, o ponto acende e fica o item do menu
 const SETTLE_MS = 380;
 const PULSE_MS = 480;
-// o selo, ao lado da barra: no máximo esta fração da altura e da largura do item, com este vão
-const BADGE_H = 0.34;
-const BADGE_W = 0.2;
-const BADGE_GAP = 0.18;
+// e a linha da visão geral se abre a partir do menu, com o número chegando no fim
+const LINE_MS = 520;
+const VALUE_MS = 360;
 
 let run = 0;
 let running: Animation[] = [];
-let ghosts: HTMLElement[] = [];
 
 const num = (value: string) => Number.parseFloat(value) || 0;
 
 function clear(): void {
   for (const a of running) a.cancel();
   running = [];
-  for (const g of ghosts) g.remove();
-  ghosts = [];
 }
 
 function reset(): void {
@@ -128,22 +119,14 @@ function sample(steps: number, frame: (t: number) => Keyframe): Keyframe[] {
   return Array.from({ length: steps + 1 }, (_, n) => ({ ...frame(n / steps), offset: n / steps }));
 }
 
-/** A caixa só das letras de `el`, como o navegador desenha. */
-function textRect(el: Element): DOMRect {
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  return range.getBoundingClientRect();
-}
-
 type Flight = {
   win: HTMLElement;
   row: HTMLElement;
   line: HTMLElement;
   value: HTMLElement | null;
-  ghost: HTMLElement;
   /** coluna da direita: desce até a altura do item e só depois entra no menu */
   right: boolean;
-  /** quando ela recolhe, desce e (na coluna da direita) entra no menu */
+  /** quando ela recolhe, anda e (na coluna da direita) entra no menu */
   foldAt: number;
   spreadAt: number;
   slideAt: number;
@@ -158,26 +141,12 @@ type Flight = {
   to: Point;
   clipFrom: string;
   clipTo: string;
-  /** o desenho: o centro dele na cópia e no quadro, e o tamanho */
-  origin: Point;
-  rest: Point;
-  shapeW: number;
-  /** escala do desenho no selo e no número, e o vão entre o selo e a barra */
-  kBadge: number;
-  kGoal: number;
-  gap: number;
-  goal: Point;
-  /** quando o selo sai da barra rumo ao número, e quanto leva */
-  goAt: number;
-  goMs: number;
-  lineX: number;
-  lineW: number;
-  /** o desenho é o próprio texto do número: troca só a cor, sem desfoque */
-  same: boolean;
+  /** a inclinação na mesa, em graus */
+  tilt: number;
 };
 
-/** Onde está a barra de uma janela num instante: a da esquerda desce já entrando no menu; a da
- * direita primeiro desce até a altura do item e depois entra, crescendo até o tamanho dele. */
+/** Onde está a barra de uma janela num instante: a da esquerda vai direto para o item; a da
+ * direita primeiro desce até a altura dele e depois entra, crescendo até o tamanho do item. */
 function chipAt(f: Flight, time: number): Chip {
   const down = moving(part(time, f.spreadAt, SPREAD_MS));
   const across = f.right ? moving(part(time, f.slideAt, SLIDE_MS)) : down;
@@ -188,38 +157,16 @@ function chipAt(f: Flight, time: number): Chip {
   };
 }
 
-/** O centro do selo, preso ao lado da barra. Na coluna da direita ele fica onde está quando a
- * barra entra no menu: o número dele é ali perto. */
-function badgeAt(f: Flight, time: number): Point {
-  const chip = chipAt(f, time);
-  const edge = f.right ? f.from.x + f.chipW / 2 : chip.x + (chip.s * f.chipW) / 2;
-  return { x: edge + f.gap + (f.kBadge * f.shapeW) / 2, y: chip.y };
-}
-
-/** Onde está o centro do desenho, e em que escala: encolhe da janela até o selo, vai preso à
- * barra e depois corre até o número. */
-function contentAt(f: Flight, time: number): Chip {
-  const fold = moving(part(time, f.foldAt, FOLD_MS));
-  const go = moving(part(time, f.goAt, f.goMs));
-  const badge = badgeAt(f, time);
-  return {
-    x: mix(mix(f.rest.x, badge.x, fold), f.goal.x, go),
-    y: mix(mix(f.rest.y, badge.y, fold), f.goal.y, go),
-    s: mix(mix(1, f.kBadge, fold), f.kGoal, go),
-  };
-}
-
 /**
- * Mede uma janela e o seu destino. Roda com a cena no estado final (sem a grade), quando nada
- * está transformado.
+ * Mede uma janela e o seu destino. Roda com a cena no estado final (sem a mesa), quando nada
+ * está transformado nem inclinado.
  */
 function measure(win: HTMLElement, i: number, deskBox: DOMRect, zoom: number): Flight | null {
   const row = rows[i];
   const line = lines[i];
   const bar = win.querySelector<HTMLElement>("[data-bar]");
-  const body = win.querySelector<HTMLElement>("[data-body]");
   const chrome = win.querySelector<HTMLElement>("[data-chrome]");
-  if (!row || !line || !bar || !body || !chrome) return null;
+  if (!row || !line || !bar || !chrome) return null;
 
   const inDesk = (r: DOMRect): Box => ({
     x: (r.left - deskBox.left) / zoom,
@@ -235,59 +182,19 @@ function measure(win: HTMLElement, i: number, deskBox: DOMRect, zoom: number): F
   const chipW = target.w / s;
   const rMd = num(getComputedStyle(chrome).borderTopLeftRadius);
   const rSm = num(getComputedStyle(row).borderTopLeftRadius);
-
-  // o conteúdo sai como uma cópia solta no quadro, do tamanho exato que tinha na janela
-  const bodyBox = inDesk(body.getBoundingClientRect());
-  const ghost = body.cloneNode(true) as HTMLElement;
-  ghost.removeAttribute("data-body");
-  ghost.classList.add("ghost");
-  ghost.style.setProperty("--c", win.style.getPropertyValue("--c"));
-  ghost.style.width = `${bodyBox.w}px`;
-  ghost.style.height = `${bodyBox.h}px`;
-  desk.append(ghost);
-  ghosts.push(ghost);
-
-  // o que encolhe é só o desenho (ou o texto do FPS), sem as sobras do quadro
-  const gBox = ghost.getBoundingClientRect();
-  const drawn = [...ghost.querySelectorAll("svg > *")].map((el) => el.getBoundingClientRect());
-  const x0 = Math.min(...drawn.map((r) => r.left));
-  const y0 = Math.min(...drawn.map((r) => r.top));
-  const shape: Box = {
-    x: (x0 - gBox.left) / zoom,
-    y: (y0 - gBox.top) / zoom,
-    w: (Math.max(...drawn.map((r) => r.right)) - x0) / zoom,
-    h: (Math.max(...drawn.map((r) => r.bottom)) - y0) / zoom,
-  };
-  if (!drawn.length || !shape.w || !shape.h) return null;
-  const origin = { x: shape.x + shape.w / 2, y: shape.y + shape.h / 2 };
-  ghost.style.transformOrigin = `${origin.x}px ${origin.y}px`;
-
-  // onde ele chega: "143 FPS" já é o número da visão geral, então as letras pousam sobre as
-  // letras; o resto encolhe até caber no número, centrado nele
-  const value = line.querySelector<HTMLElement>("[data-value]");
-  const lineBox = inDesk(line.getBoundingClientRect());
-  const goalBox = value ? inDesk(textRect(value)) : lineBox;
-  const same = Boolean(ghost.querySelector("text"));
-  const kGoal = same
-    ? goalBox.h / shape.h
-    : Math.min((goalBox.h * 1.15) / shape.h, goalBox.w / shape.w);
-  // no caminho, ele é um selo pequeno ao lado da barra
-  const kBadge = Math.min((target.h * BADGE_H) / shape.h, (target.w * BADGE_W) / shape.w);
   const right = box.x > target.x + target.w;
   const foldAt = HOLD + i * WAVE;
   const spreadAt = foldAt + SPREAD_AFTER;
-  const slideAt = spreadAt + SLIDE_AFTER;
 
   return {
     win,
     row,
     line,
-    value,
-    ghost,
+    value: line.querySelector<HTMLElement>("[data-value]"),
     right,
     foldAt,
     spreadAt,
-    slideAt,
+    slideAt: spreadAt + SLIDE_AFTER,
     box,
     barH,
     chipW,
@@ -296,39 +203,41 @@ function measure(win: HTMLElement, i: number, deskBox: DOMRect, zoom: number): F
     to: { x: target.x + target.w / 2, y: target.y + target.h / 2 },
     clipFrom: `inset(0px 0px 0px 0px round ${rMd}px)`,
     clipTo: `inset(0px ${Math.max(0, box.w - chipW)}px ${Math.max(0, box.h - barH)}px 0px round ${rSm / s}px)`,
-    origin,
-    rest: { x: bodyBox.x + origin.x, y: bodyBox.y + origin.y },
-    shapeW: shape.w,
-    kBadge,
-    kGoal: kGoal || kBadge,
-    gap: target.h * BADGE_GAP,
-    goal: { x: goalBox.x + goalBox.w / 2, y: goalBox.y + goalBox.h / 2 },
-    goAt: right ? slideAt + 80 : spreadAt + RIDE_AFTER,
-    goMs: right ? SLIDE_MS - 80 : RIDE_MS,
-    lineX: lineBox.x,
-    lineW: lineBox.w,
-    same,
+    tilt: num(win.style.getPropertyValue("--tilt")),
   };
 }
 
 /** Monta a viagem de uma janela e diz quando ela termina. */
 function fly(f: Flight): number {
-  const { win, row, line, value, ghost } = f;
+  const { win, row, line, value } = f;
+  const tilt = win.querySelector("[data-tilt]");
   const face = win.querySelector("[data-face]");
   const chrome = win.querySelector("[data-chrome]");
   const body = win.querySelector("[data-body]");
   const controls = win.querySelector(".ctl");
   const land = f.right ? f.slideAt + SLIDE_MS : f.spreadAt + SPREAD_MS;
-  const swapAt = f.goAt + f.goMs - 120;
-  const done = swapAt + SWAP_MS;
 
-  // 1. recolhe no lugar: a borda, a sombra e os botões somem, e o recorte se fecha até a barra
-  // de título, com o raio do item
+  // 1. endireita e recolhe no lugar: a borda, a sombra, os botões e o conteúdo somem, e o
+  // recorte se fecha até a barra de título, com o raio do item
+  if (tilt)
+    move(tilt, [{ rotate: `${f.tilt}deg` }, { rotate: "0deg" }], {
+      duration: FOLD_MS,
+      delay: f.foldAt,
+      easing: EASE_MOVE,
+      fill: "both",
+    });
   if (face)
     move(face, [{ clipPath: f.clipFrom }, { clipPath: f.clipTo }], {
       duration: FOLD_MS,
       delay: f.foldAt,
       easing: EASE_MOVE,
+      fill: "both",
+    });
+  if (body)
+    move(body, [{ opacity: 1 }, { opacity: 0 }], {
+      duration: FOLD_MS * 0.6,
+      delay: f.foldAt,
+      easing: FADE,
       fill: "both",
     });
   if (chrome)
@@ -358,64 +267,7 @@ function fly(f: Flight): number {
     { duration: land - f.spreadAt, delay: f.spreadAt, fill: "both" },
   );
 
-  // 3. o conteúdo: sai do corpo da janela como uma cópia, vira o selo e chega ao número
-  if (body) turn(body, "hidden", f.foldAt);
-  move(ghost, [{ visibility: "visible" }, { visibility: "visible" }], {
-    duration: done - f.foldAt,
-    delay: f.foldAt,
-    fill: "forwards",
-  });
-  move(
-    ghost,
-    sample(96, (t) => {
-      const c = contentAt(f, mix(f.foldAt, done, t));
-      return {
-        translate: `${c.x - f.origin.x}px ${c.y - f.origin.y}px`,
-        scale: String(c.s),
-      };
-    }),
-    { duration: done - f.foldAt, delay: f.foldAt, fill: "both" },
-  );
-  move(
-    ghost,
-    [
-      { opacity: 1, filter: "blur(0px)" },
-      { opacity: 0, filter: f.same ? "blur(0px)" : "blur(2px)" },
-    ],
-    { duration: SWAP_MS, delay: swapAt, easing: FADE, fill: "forwards" },
-  );
-  if (value)
-    move(
-      value,
-      f.same
-        ? [{ opacity: 0 }, { opacity: 1 }]
-        : [
-            { opacity: 0, filter: "blur(2px)", transform: "scale(0.94)" },
-            { opacity: 1, filter: "blur(0px)", transform: "scale(1)" },
-          ],
-      { duration: SWAP_MS, delay: swapAt, easing: FADE, fill: "backwards" },
-    );
-
-  // 4. a linha da visão geral se abre só onde não há nada por cima: entre a barra que sai pela
-  // esquerda (coluna da direita) e o selo que vem chegando. Quando ele chega, ela abre inteira
-  // por baixo dele, antes de o número aparecer.
-  move(
-    line,
-    sample(64, (t) => {
-      const time = mix(f.spreadAt, done, t);
-      const chip = chipAt(f, time);
-      const badge = contentAt(f, time);
-      const behind = f.right ? chip.x + (chip.s * f.chipW) / 2 - f.lineX : 0;
-      const ahead = f.lineX + f.lineW - (badge.x - (badge.s * f.shapeW) / 2 - f.gap);
-      const open = moving(part(time, swapAt - 80, 160));
-      const l = clamp(behind, 0, f.lineW);
-      const r = clamp(ahead, 0, f.lineW) * (1 - open);
-      return { clipPath: `inset(0px ${r}px 0px ${l}px)` };
-    }),
-    { duration: done - f.spreadAt, delay: f.spreadAt, fill: "both" },
-  );
-
-  // 5. pousou: o fundo da barra se apaga e o ponto acende. O nome e o ponto já são os do item,
+  // 3. pousou: o fundo da barra se apaga e o ponto acende. O nome e o ponto já são os do item,
   // no mesmo lugar, então a troca pelo item do menu acontece de uma vez, quando o ponto volta
   // ao tamanho: sem as duas versões do texto, uma sobre a outra, durante um esmaecer
   if (face)
@@ -440,7 +292,26 @@ function fly(f: Flight): number {
   turn(row, "visible", swap);
   turn(win, "hidden", swap);
 
-  return Math.max(done, swap);
+  // 4. a linha da visão geral se abre a partir do menu, e o número chega no fim dela
+  const lineAt = land + 60;
+  move(line, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }], {
+    duration: LINE_MS,
+    delay: lineAt,
+    easing: EASE_OUT,
+    fill: "both",
+  });
+  const valueAt = lineAt + LINE_MS * 0.4;
+  if (value)
+    move(
+      value,
+      [
+        { opacity: 0, translate: "0 4px" },
+        { opacity: 1, translate: "0 0" },
+      ],
+      { duration: VALUE_MS, delay: valueAt, easing: EASE_OUT, fill: "both" },
+    );
+
+  return Math.max(swap, lineAt + LINE_MS, valueAt + VALUE_MS);
 }
 
 async function play(): Promise<void> {
@@ -449,7 +320,7 @@ async function play(): Promise<void> {
   await document.fonts.ready;
   if (id !== run) return;
 
-  // mede no estado final e volta para a grade no mesmo instante, antes de qualquer quadro
+  // mede no estado final e volta para a mesa no mesmo instante, antes de qualquer quadro
   delete desk.dataset["state"];
   const deskBox = desk.getBoundingClientRect();
   const zoom = deskBox.width / num(getComputedStyle(desk).width) || 1;
