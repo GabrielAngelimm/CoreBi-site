@@ -181,6 +181,29 @@ test.describe("página inicial", () => {
     await expect(good.locator("[data-temp]")).toHaveText("76,5");
   });
 
+  test("na placa dos sensores, nenhuma peça encosta na outra", async ({ page }) => {
+    await page.goto("/");
+    const gap = await page.locator("#monitoramento [data-mm]").evaluate((svg) => {
+      // o desenho é em escala: a folga entre as caixas de duas peças, em milímetros
+      const mm = Number((svg as SVGSVGElement).dataset["mm"]);
+      const boxes = [...svg.querySelectorAll<SVGGraphicsElement>("[data-part]")].map((el) =>
+        el.getBBox(),
+      );
+      let smallest = Infinity;
+      boxes.forEach((a, i) => {
+        for (const b of boxes.slice(i + 1)) {
+          const dx = Math.max(0, b.x - (a.x + a.width), a.x - (b.x + b.width));
+          const dy = Math.max(0, b.y - (a.y + a.height), a.y - (b.y + b.height));
+          smallest = Math.min(smallest, Math.hypot(dx, dy) / mm);
+        }
+      });
+      return { parts: boxes.length, smallest };
+    });
+    expect(gap.parts).toBeGreaterThan(40);
+    // 3 mm entre quaisquer duas peças, com a sobra do arredondamento das coordenadas
+    expect(gap.smallest).toBeGreaterThan(2.95);
+  });
+
   test("todo número usa algarismos de largura fixa", async ({ page }) => {
     await page.goto("/");
     // o atalho `font:` de um componente zera o font-variant-numeric; `.num` tem de vencer sempre
