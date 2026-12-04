@@ -4,8 +4,8 @@
  * os contatos dourados e a chave M, o controlador, o cache, as duas memórias flash com as
  * células à mostra e o parafuso na meia-lua da ponta. Ao aparecer, uma gravação passa pelas
  * células, coluna a coluna, enquanto o total gravado sobe; a vida útil desce de 100 % até 94 %
- * na régua embaixo. É isso que gasta um SSD, e é isso que o CoreBi acompanha. As peças não
- * levam rótulo: embaixo do desenho fica só a legenda "SSD".
+ * na régua embaixo. É isso que gasta um SSD, e é isso que o CoreBi acompanha. Nem as peças nem
+ * o desenho levam rótulo: o título já diz o que ele é.
  */
 import Section from "@/components/layout/Section.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
@@ -35,8 +35,12 @@ const lit = Math.round(cells.length * LIT);
 // as células gravadas, na ordem da gravação
 const writtenCells = cells.filter((c) => c.order < lit).sort((a, b) => a.order - b.order);
 
-// os contatos do encaixe, na borda esquerda, interrompidos pela chave M
-const fingers = range(46, 152, 5.6).filter((y) => y + 3.2 < 125 || y > 139);
+/*
+ * os contatos do encaixe, como num M.2 de verdade: em passo de 0,5 mm (a placa tem 22 mm, aqui
+ * 120 unidades), 29 contatos, a chave M e mais 5. `fingers` traz o centro de cada um
+ */
+const PITCH = 120 / 22 / 2;
+const fingers = [...range(0, 28, 1), ...range(33, 37, 1)].map((k) => 48.2 + k * PITCH);
 
 // componentes pequenos (capacitores e resistores) em fileiras
 const smd = [
@@ -74,13 +78,13 @@ const ticks = range(0, 100, 10);
       <svg viewBox="0 34 1000 132">
         <!-- a placa: os contatos à esquerda com a chave M, a meia-lua do parafuso à direita -->
         <path
-          d="M14 40 H948 A12 12 0 0 1 960 52 V88 A12 12 0 0 0 960 112 V148 A12 12 0 0 1 948 160 H14 A8 8 0 0 1 6 152 V139 H17 A3 3 0 0 0 17 125 H6 V48 A8 8 0 0 1 14 40 Z"
+          d="M14 40 H948 A12 12 0 0 1 960 52 V88 A12 12 0 0 0 960 112 V148 A12 12 0 0 1 948 160 H14 A8 8 0 0 1 6 152 V136 H16 A4 4 0 0 0 16 128 H6 V48 A8 8 0 0 1 14 40 Z"
           class="pcb"
         ></path>
         <path d="M40 44 V156" class="mask"></path>
         <rect x="48" y="46" width="902" height="108" rx="7" class="silk"></rect>
         {fingers.map((y) => (
-          <rect x="9" y={y} width="27" height="3.2" rx="1" class="finger" />
+          <rect x="9" y={(y - 0.8).toFixed(2)} width="27" height="1.6" rx="0.6" class="finger" />
         ))}
         <path d={traces} class="trace"></path>
 
@@ -154,7 +158,6 @@ const ticks = range(0, 100, 10);
         <circle cx="960" cy="100" r="6" class="line"></circle>
         <path d="M956.5 96.5 L963.5 103.5 M963.5 96.5 L956.5 103.5" class="screw-cross"></path>
       </svg>
-      <span class="caption">SSD</span>
     </div>
 
     <div class="life">
@@ -206,7 +209,7 @@ const ticks = range(0, 100, 10);
       </div>
       <div>
         <dt>Situação</dt>
-        <dd class="ok">Boa</dd>
+        <dd>Boa</dd>
       </div>
     </dl>
   </div>
@@ -309,24 +312,6 @@ const ticks = range(0, 100, 10);
     stroke: var(--draw-line);
     stroke-width: 1.5;
     stroke-linecap: round;
-  }
-
-  /* a legenda do desenho: o nome da peça, com o ponto na cor dela */
-  .caption {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 16px;
-    font: 500 var(--fs-sm) / 1 var(--font-display);
-    color: var(--muted);
-  }
-
-  .caption::before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--storage);
   }
 
   /* cada célula: um quadradinho apagado; as gravadas ficam na cor do armazenamento, e a que
@@ -468,10 +453,6 @@ const ticks = range(0, 100, 10);
     color: var(--faint);
   }
 
-  .reads .ok {
-    color: var(--success);
-  }
-
   @media (max-width: 900px) {
     .drive {
       grid-template-columns: minmax(0, 1fr);
@@ -493,10 +474,6 @@ const ticks = range(0, 100, 10);
     .stick {
       width: calc(100% + 16px);
       margin-left: -8px;
-    }
-
-    .caption {
-      margin-left: 8px;
     }
   }
 </style>
