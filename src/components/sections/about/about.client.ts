@@ -3,11 +3,15 @@
  * cima da outra.
  *
  * Elas começam soltas, cada uma no seu canto e meio torta. Cada uma se endireita e recolhe até a
- * barra de título, que é o item do menu em escala menor (mesmo ponto, mesmo nome, mesmas
- * proporções); o que ela mostrava some junto. Aí as barras vão para o menu: as da esquerda
+ * barra de título, que é o próprio item do menu (mesmo ponto, mesmo nome, mesmo tamanho); o que
+ * ela mostrava some junto. Aí as barras vão para o menu: as da esquerda
  * descem direto para os itens 1, 3 e 5, as da direita descem até a altura dos itens 2, 4 e 6 e
  * deslizam para dentro, cada uma na fresta que sobrou para ela. A janela do CoreBi se forma
  * atrás, e cada linha da visão geral se abre quando o seu item chega.
+ *
+ * A barra de título de cada janela é o próprio item do menu, no mesmo tamanho: ela voa sem
+ * mudar de escala e, ao pousar, o fundo dela já sumiu, então a troca pelo item não se vê. Os
+ * números da visão geral só esmaecem para dentro, sem andar.
  *
  * Tudo é medido no estado final, então cada pouso cai no pixel. E ninguém se cruza:
  * - na mesa, as janelas já estão de cima para baixo na ordem do menu, e cada uma recolhe dentro
@@ -82,12 +86,12 @@ const APP_AT = HOLD + SPREAD_AFTER + SPREAD_MS * 0.38;
 const APP_MS = 560;
 const HEAD_AT = HOLD + SPREAD_AFTER + SPREAD_MS * 0.85;
 const HEAD_MS = 420;
-// pousou: o fundo da barra se apaga, o ponto acende e fica o item do menu
+// pousando: o fundo da barra se apaga enquanto ela freia, e o item do menu fica no lugar dela
+const SETTLE_BEFORE = 200;
 const SETTLE_MS = 380;
-const PULSE_MS = 480;
-// e a linha da visão geral se abre a partir do menu, com o número chegando no fim
-const LINE_MS = 520;
-const VALUE_MS = 360;
+// e a linha da visão geral se abre a partir do menu, com o número esmaecendo no fim dela
+const LINE_MS = 560;
+const VALUE_MS = 440;
 
 let run = 0;
 let running: Animation[] = [];
@@ -267,49 +271,36 @@ function fly(f: Flight): number {
     { duration: land - f.spreadAt, delay: f.spreadAt, fill: "both" },
   );
 
-  // 3. pousou: o fundo da barra se apaga e o ponto acende. O nome e o ponto já são os do item,
-  // no mesmo lugar, então a troca pelo item do menu acontece de uma vez, quando o ponto volta
-  // ao tamanho: sem as duas versões do texto, uma sobre a outra, durante um esmaecer
+  // 3. pousando: o fundo da barra se apaga enquanto ela freia. Quando ela para, já é só o ponto
+  // e o nome, iguais aos do item, no mesmo lugar e no mesmo tamanho: a troca pelo item do menu
+  // acontece de uma vez, sem as duas versões do texto uma sobre a outra
   if (face)
     move(face, [{ backgroundColor: "transparent" }], {
       duration: SETTLE_MS,
-      delay: land,
+      delay: land - SETTLE_BEFORE,
       easing: FADE,
       fill: "forwards",
     });
-  const dot = win.querySelector("[data-bar] i");
-  if (dot)
-    move(
-      dot,
-      [
-        { transform: "scale(1)", easing: EASE_OUT },
-        { offset: 0.35, transform: "scale(1.35)", easing: FADE },
-        { transform: "scale(1)" },
-      ],
-      { duration: PULSE_MS, delay: land + 40 },
-    );
-  const swap = land + 40 + PULSE_MS;
+  const swap = land - SETTLE_BEFORE + SETTLE_MS + 20;
   turn(row, "visible", swap);
   turn(win, "hidden", swap);
 
-  // 4. a linha da visão geral se abre a partir do menu, e o número chega no fim dela
-  const lineAt = land + 60;
+  // 4. a linha da visão geral se abre a partir do menu, e o número esmaece no fim dela, parado
+  const lineAt = land + 40;
   move(line, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }], {
     duration: LINE_MS,
     delay: lineAt,
     easing: EASE_OUT,
     fill: "both",
   });
-  const valueAt = lineAt + LINE_MS * 0.4;
+  const valueAt = lineAt + LINE_MS * 0.3;
   if (value)
-    move(
-      value,
-      [
-        { opacity: 0, translate: "0 4px" },
-        { opacity: 1, translate: "0 0" },
-      ],
-      { duration: VALUE_MS, delay: valueAt, easing: EASE_OUT, fill: "both" },
-    );
+    move(value, [{ opacity: 0 }, { opacity: 1 }], {
+      duration: VALUE_MS,
+      delay: valueAt,
+      easing: FADE,
+      fill: "both",
+    });
 
   return Math.max(swap, lineAt + LINE_MS, valueAt + VALUE_MS);
 }
@@ -329,14 +320,12 @@ async function play(): Promise<void> {
 
   // a janela do CoreBi se forma atrás das barras; o título da visão geral (no menu e no painel)
   // espera as primeiras barras descerem abaixo dele
-  move(
-    app,
-    [
-      { opacity: 0, transform: "scale(0.985)" },
-      { opacity: 1, transform: "scale(1)" },
-    ],
-    { duration: APP_MS, delay: APP_AT, easing: EASE_OUT, fill: "both" },
-  );
+  move(app, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: APP_MS,
+    delay: APP_AT,
+    easing: FADE,
+    fill: "both",
+  });
   for (const head of heads)
     move(head, [{ opacity: 0 }, { opacity: 1 }], {
       duration: HEAD_MS,

@@ -12,7 +12,7 @@ const windowsUpdate = [
 
 export const drivers = {
   title: "Drivers em dia,",
-  soft: "e um backup na manga.",
+  soft: "e um backup quando precisar.",
   // "Windows Update" não se separa numa quebra de linha. Sem "Formatou?" nem "de uma vez": é
   // o título da seção logo abaixo (Instalar apps), e as duas frases ficariam repetidas.
   lead: "O de vídeo vem fresquinho, direto do site da NVIDIA. O resto chega pelo Windows Update. Se reinstalar o Windows, o backup devolve todos de uma tacada só.",
@@ -24,10 +24,13 @@ export const drivers = {
   },
   /** O que o Windows Update achou para as outras peças: drivers que a Microsoft testou. */
   windowsUpdate,
-  /** A linha embaixo de "Windows Update" em cada momento da cena; a última fica no fim. */
+  /**
+   * A linha embaixo de "Windows Update" em cada momento da cena. A última fica no fim e diz o
+   * que veio de onde, no mesmo formato da linha da placa de vídeo.
+   */
   status: {
     searching: "Procurando atualizações…",
-    found: `${windowsUpdate.length} drivers encontrados · instalando…`,
-    done: `${windowsUpdate.length} drivers testados pela Microsoft`,
+    found: `Instalando ${windowsUpdate.length} drivers…`,
+    done: "Outras peças · direto da Microsoft",
   },
 } as const;

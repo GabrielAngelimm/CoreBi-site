@@ -1,28 +1,35 @@
 /**
- * Instalar apps: o botão afunda sob o clique e vira a barra da fila, como no app. Depois, um app
- * de cada vez: ele dá um passo à frente, a cor sobe de baixo até cobrir o ícone e a barra anda a
- * parte dele no mesmo compasso, porque as duas leem o mesmo relógio. Quando a cor chega ao topo,
- * o app está instalado e o próximo começa. Os primeiros vão com calma, para ler; depois a fila
- * embala. O letreiro mostra o app da vez e a conta acompanha. No fim, o letreiro pousa em
- * quantos chegaram e o visto aparece.
+ * Instalar apps: o botão afunda sob o clique e se achata até a altura do trilho, no lugar dele,
+ * enquanto o rótulo sai; aí ele se apaga e o trilho aparece no mesmo lugar, com um trecho por
+ * app. Depois, um app de cada vez: ele dá um passo à frente, a cor sobe de baixo até cobrir o
+ * ícone e o trecho dele enche no mesmo compasso, porque os dois leem o mesmo relógio. Quando a cor
+ * chega ao topo, o app está instalado e o próximo começa. Os primeiros vão com calma, para ler;
+ * depois a fila embala. O letreiro mostra o app da vez e a conta acompanha. No fim, o letreiro
+ * pousa em quantos chegaram e o visto aparece.
  */
 import { required, scene, wait } from "@/scripts/motion";
 
 const pack = required(document, "[data-apps]");
 const tiles = [...pack.querySelectorAll<HTMLElement>("[data-tile]")];
 const colors = tiles.map((tile) => required(tile, ".color"));
-const fill = required(pack, "[data-fill]");
+const segs = [...pack.querySelectorAll<HTMLElement>("[data-seg]")];
 const reel = required(pack, "[data-reel]");
 const n = required(pack, "[data-n]");
 const count = required(pack, ".count");
 const finish = required(pack, "[data-finish]");
 const cta = required(pack, "[data-cta]");
+const label = required(cta, ".cta-label");
+const rail = required(pack, ".rail");
 const total = tiles.length;
 
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
+const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)";
+/** O botão se achatando até o trilho, e o tempo em que ele se apaga e o trilho aparece. */
+const FOLD_MS = 300;
+const SWAP_MS = 240;
 
-/** Quanto dura cada app: 480 ms o primeiro, para ler, encolhendo até 260 ms o último. */
-const slot = (i: number) => Math.round(260 + 220 * Math.pow(1 - i / Math.max(1, total - 1), 2));
+/** Quanto dura cada app: 380 ms o primeiro, para ler, encolhendo até 200 ms o último. */
+const slot = (i: number) => Math.round(200 + 180 * Math.pow(1 - i / Math.max(1, total - 1), 2));
 
 /**
  * O andamento dentro de um app, de 0 a 1: começa e termina mais devagar, sem parar. A barra
@@ -39,8 +46,10 @@ const starts = tiles.map((_, i) => {
 });
 const length = (starts.at(-1) ?? 0) + slot(total - 1);
 
-/** A barra até `share` (0 a 1) do pacote. */
-const bar = (share: number) => `inset(0 ${((1 - share) * 100).toFixed(2)}% 0 0 round 999px)`;
+/** O trecho de um app no trilho, cheio até `share` (0 a 1). */
+const fillTo = (seg: HTMLElement | undefined, share: number) => {
+  if (seg) seg.style.transform = `scaleX(${share.toFixed(4)})`;
+};
 
 /** A cor de um ícone até `share` (0 a 1) da altura, vindo de baixo. */
 const rise = (share: number) => `inset(${((1 - share) * 100).toFixed(2)}% 0 0 0)`;
@@ -108,9 +117,9 @@ function reset(): void {
     const color = colors[i];
     if (color) color.style.clipPath = "";
   });
-  for (const el of [cta, count, finish]) el.getAnimations().forEach((a) => a.cancel());
+  for (const el of [cta, label, count, finish]) el.getAnimations().forEach((a) => a.cancel());
   line.set(0);
-  fill.style.clipPath = bar(0);
+  for (const seg of segs) fillTo(seg, 0);
 }
 
 /** O app `i` começa: dá o passo à frente, e o letreiro e a conta passam para ele. */
@@ -119,16 +128,17 @@ function begin(i: number): void {
   line.to(i);
 }
 
-/** O app `i` termina: a cor cobre o ícone todo e ele fica instalado. */
+/** O app `i` termina: a cor cobre o ícone todo, o trecho dele enche e ele fica instalado. */
 function settle(i: number): void {
   const color = colors[i];
   if (color) color.style.clipPath = rise(1);
+  fillTo(segs[i], 1);
   tiles[i]?.classList.replace("now", "ok");
 }
 
 /**
  * A fila inteira num relógio só: a cada quadro, o tempo diz qual é o app da vez e quanto dele
- * já foi, e esse mesmo número sobe a cor do ícone e anda a barra.
+ * já foi, e esse mesmo número sobe a cor do ícone e enche o trecho dele no trilho.
  */
 function install(id: number): Promise<void> {
   return new Promise((resolve) => {
@@ -150,7 +160,7 @@ function install(id: number): Promise<void> {
       const q = pace(Math.min(1, (t - (starts[i] ?? 0)) / slot(i)));
       const color = colors[i];
       if (color) color.style.clipPath = rise(q);
-      fill.style.clipPath = bar((i + q) / total);
+      fillTo(segs[i], q);
 
       if (t < length) requestAnimationFrame(frame);
       else {
@@ -165,7 +175,7 @@ function install(id: number): Promise<void> {
 async function play(): Promise<void> {
   reset();
   const id = run;
-  await wait(450);
+  await wait(350);
   if (id !== run) return;
 
   // o clique: o botão afunda rápido e volta
@@ -181,9 +191,35 @@ async function play(): Promise<void> {
     .finished.catch(() => undefined);
   if (id !== run) return;
 
-  // o botão vira a barra: o rótulo sai, o fundo some, e a fila aparece com o primeiro nome
+  // o botão vira o trilho: o rótulo sai e ele se achata até a altura do trilho, no lugar dele
+  pack.dataset["state"] = "fold";
+  label.animate(
+    [
+      { opacity: 1, filter: "none" },
+      { opacity: 0, filter: "blur(2px)" },
+    ],
+    { duration: 140, easing: EASE_OUT, fill: "forwards" },
+  );
+  const flat = Math.max(0, cta.offsetHeight - rail.offsetHeight);
+  await cta
+    .animate(
+      [
+        { clipPath: "inset(0px 0px 0px 0px round 999px)" },
+        { clipPath: `inset(${flat}px 0px 0px 0px round 999px)` },
+      ],
+      { duration: FOLD_MS, easing: EASE_IN_OUT, fill: "forwards" },
+    )
+    .finished.catch(() => undefined);
+  if (id !== run) return;
+
+  // o trilho aparece no lugar do botão achatado, e a fila começa com o primeiro nome
   pack.dataset["state"] = "run";
-  await wait(220);
+  cta.animate([{ opacity: 1 }, { opacity: 0 }], {
+    duration: SWAP_MS,
+    easing: EASE_OUT,
+    fill: "forwards",
+  });
+  await wait(120);
   if (id !== run) return;
 
   await install(id);
@@ -208,10 +244,10 @@ async function play(): Promise<void> {
 
   // a cena acaba no estado do HTML: sem estado, o CSS mostra o fim
   line.set(total);
-  fill.style.clipPath = "";
+  for (const seg of segs) seg.style.transform = "";
   for (const color of colors) color.style.clipPath = "";
   delete pack.dataset["state"];
-  for (const el of [count, finish]) el.getAnimations().forEach((a) => a.cancel());
+  for (const el of [cta, label, count, finish]) el.getAnimations().forEach((a) => a.cancel());
 }
 
 scene(pack, { reset, play: () => void play() });

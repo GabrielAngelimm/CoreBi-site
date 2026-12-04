@@ -1,11 +1,11 @@
 ---
 /**
  * Instalar apps: o pacote de dez apps marcados, ainda cinza, e o botão do CoreBi embaixo. Um
- * clique e o botão vira a barra da fila, como no app. Depois, um app de cada vez: ele dá um passo
- * à frente, a cor sobe de baixo até cobrir o ícone e a barra anda a parte dele no mesmo
- * compasso. O letreiro mostra o app da vez, a conta "N de 10" acompanha e, no fim, o letreiro
- * pousa em quantos chegaram e o visto aparece. Sem JavaScript, ou com movimento reduzido, fica o
- * fim: tudo colorido e a barra cheia.
+ * clique e o botão se achata até virar um trilho fino, com um trecho para cada app. Depois, um app
+ * de cada vez: ele dá um passo à frente, a cor sobe de baixo até cobrir o ícone e o trecho dele
+ * no trilho enche no mesmo compasso. Em cima do trilho, o letreiro mostra o app da vez e a conta
+ * "N de 10" acompanha; no fim, o letreiro pousa em quantos chegaram e o visto aparece. Sem
+ * JavaScript, ou com movimento reduzido, fica o fim: tudo colorido e o trilho cheio.
  */
 import { Image } from "astro:assets";
 import Section from "@/components/layout/Section.astro";
@@ -32,7 +32,7 @@ const names = queue.map((a) => a.name);
       />
       <p class="lead">
         {tidy(
-          "Escolha entre 73 apps ou pegue um kit pronto. O CoreBi baixa cada um do site oficial e instala sem você clicar em Avançar. Pegue um café e deixe o resto com\u00a0ele.",
+          "Escolha seus apps preferidos e clique em Instalar. Cada\u00a0um vem do site oficial e se instala sozinho, sem nenhum\u00a0Avançar. Pegue um café, que o CoreBi cuida do\u00a0resto.",
         )}
       </p>
     </Fragment>
@@ -72,9 +72,11 @@ const names = queue.map((a) => a.name);
         ))}
       </ol>
 
-      <!-- a barra da fila; antes do clique, o botão Instalar por cima dela -->
+      <!--
+        a fila: a frase da vez e, embaixo, o trilho, com um trecho por app. Antes do clique, o botão
+        Instalar fica por cima de tudo
+      -->
       <div class="bar" aria-hidden="true">
-        <span class="fill" data-fill></span>
         <span class="line">
           <Logo class="bar-logo" />
           <!-- o letreiro: uma fita com uma frase por app e a do fim; a janela mostra uma só -->
@@ -97,6 +99,13 @@ const names = queue.map((a) => a.name);
               <Icon name="check" />
             </span>
           </span>
+        </span>
+        <span class="rail" style={`--n:${total}`}>
+          {queue.map(() => (
+            <span class="seg">
+              <span class="seg-fill" data-seg></span>
+            </span>
+          ))}
         </span>
         <span class="cta" data-cta>
           <span class="cta-label">
@@ -213,31 +222,45 @@ const names = queue.map((a) => a.name);
     transition: none;
   }
 
-  /* --- a barra da fila --- */
+  /* --- a fila: a frase da vez em cima e o trilho embaixo --- */
   .bar {
+    --rail: 4px;
     position: relative;
     height: var(--bar-h);
-    border-radius: var(--r-pill);
-    background: var(--fill-2);
-    box-shadow: inset 0 0 0 1px var(--edge);
   }
 
-  .fill {
+  /* um trecho por app, com uma fresta entre eles; cada um enche junto com a cor do ícone */
+  .rail {
     position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: color-mix(in oklab, var(--signal) 30%, var(--bg));
-    clip-path: inset(0 0 0 0 round var(--r-pill));
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: 6px;
+    height: var(--rail);
+    transition: opacity 240ms var(--ease-out);
   }
 
-  /* o que a barra diz; aparece quando o botão já saiu, para os dois textos não se cruzarem */
+  .seg {
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--edge-2);
+  }
+
+  .seg-fill {
+    display: block;
+    height: 100%;
+    background: var(--signal);
+    transform-origin: left center;
+  }
+
+  /* o que a fila diz, em cima do trilho; aparece quando o botão já virou trilho */
   .line {
-    position: relative;
+    position: absolute;
+    inset: 0 0 var(--rail);
     display: flex;
     gap: 12px;
     align-items: center;
-    height: 100%;
-    padding: 0 22px;
+    padding-bottom: 6px;
     transition: opacity 280ms var(--ease-out) 90ms;
   }
 
@@ -305,17 +328,13 @@ const names = queue.map((a) => a.name);
   .finish {
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: var(--signal);
-    color: var(--on-signal);
+    color: var(--signal);
   }
 
   .finish :global(.icon) {
-    width: 16px;
-    height: 16px;
-    stroke-width: 2.6;
+    width: 20px;
+    height: 20px;
+    stroke-width: 2.4;
   }
 
   .pack[data-state] .count {
@@ -327,20 +346,19 @@ const names = queue.map((a) => a.name);
     transform: scale(0.6);
   }
 
-  /* o botão Instalar, por cima da barra até o clique: o rótulo sai primeiro, depois o fundo */
+  /*
+   * o botão Instalar, por cima da fila até o clique. Depois do clique, o script o achata até a
+   * altura do trilho, no lugar dele, e o apaga enquanto o trilho aparece
+   */
   .cta {
     position: absolute;
     inset: 0;
     display: grid;
     place-items: center;
-    border-radius: inherit;
+    border-radius: var(--r-pill);
     background: var(--signal);
     color: var(--on-signal);
     visibility: hidden;
-    opacity: 0;
-    transition:
-      opacity 220ms var(--ease-out) 40ms,
-      visibility 0s linear 260ms;
   }
 
   .cta-label {
@@ -348,11 +366,6 @@ const names = queue.map((a) => a.name);
     gap: 10px;
     align-items: center;
     font: 500 var(--fs-base) / 1 var(--font-display);
-    opacity: 0;
-    filter: blur(2px);
-    transition:
-      opacity 120ms var(--ease-out),
-      filter 120ms var(--ease-out);
   }
 
   .cta-label :global(.icon) {
@@ -361,19 +374,15 @@ const names = queue.map((a) => a.name);
     stroke-width: 2.2;
   }
 
-  .pack[data-state="start"] .cta {
+  .pack[data-state="start"] .cta,
+  .pack[data-state="fold"] .cta {
     visibility: visible;
-    opacity: 1;
-    transition: none;
   }
 
-  .pack[data-state="start"] .cta-label {
-    opacity: 1;
-    filter: none;
-    transition: none;
-  }
-
-  .pack[data-state="start"] .line {
+  .pack[data-state="start"] .line,
+  .pack[data-state="fold"] .line,
+  .pack[data-state="start"] .rail,
+  .pack[data-state="fold"] .rail {
     opacity: 0;
     transition: none;
   }
@@ -404,7 +413,6 @@ const names = queue.map((a) => a.name);
 
     .line {
       gap: 10px;
-      padding: 0 16px;
     }
 
     .what {

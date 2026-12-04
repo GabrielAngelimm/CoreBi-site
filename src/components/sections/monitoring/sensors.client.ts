@@ -1,35 +1,47 @@
 /**
- * Sensores: a placa aparece quieta e as quatro peças acendem uma depois da outra, de cima para
- * baixo, como as leituras chegando ao app: o processador, a memória (pente a pente), o SSD e a
- * placa de vídeo. Cada peça ganha um tom leve da própria cor e o contorno; um ponto marca a peça,
- * o fio corre dele até a margem e a leitura aparece na ponta. Nada pisca e nada gira: o tom, o
- * ponto e a leitura entram e assentam (ease-out), e o fio corre em ease-in-out. Depois os números
- * ficam vivos por uns seis segundos, uma leitura por segundo como no app, e o tom de cada peça
- * acompanha o número. Então tudo descansa. O HTML já traz o estado final.
+ * Sensores: a placa aparece e um feixe de raio-x desce por ela, de ponta a ponta e em velocidade
+ * constante, como um scanner. Por onde ele passa, as peças lidas mostram o que têm por dentro, num
+ * tom leve da própria cor: a camada do raio-x se abre exatamente até o feixe. Quando o feixe cruza
+ * o ponto de onde sai o fio de uma peça, o ponto aparece na borda dela, o fio corre até a margem e
+ * a leitura surge na ponta: o processador e a memória juntos, depois o SSD e a placa de vídeo.
+ * Depois os números ficam vivos por uns seis segundos, uma leitura por segundo como no app, e o tom
+ * de cada peça acompanha o número. Então tudo descansa. O HTML já traz o estado final.
  */
 import { burst, random, required, scene, wait } from "@/scripts/motion";
 import { decimal, integer } from "@/lib/format";
 
 const board = required(document, "[data-sensors]");
 const drawing = required(board, ".draw");
+const xray = required<SVGSVGElement>(board, ".xray");
+const scan = required<SVGSVGElement>(board, ".scan");
+const beam = required<SVGElement>(scan, "[data-beam]");
+const leads = [...board.querySelectorAll<SVGGElement>("[data-lead]")];
 const reads = [...board.querySelectorAll<HTMLElement>("[data-read]")];
 const all = <T extends Element>(root: ParentNode, selector: string) => [
   ...root.querySelectorAll<T>(selector),
 ];
 
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
-const EASE_IN_OUT = "cubic-bezier(0.77, 0, 0.175, 1)";
+const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)";
 /** O tom de uma peça acesa: o mesmo `--heat` do CSS, para o fim da cena não dar salto. */
 const HEAT = 0.16;
-/** O peso do tom numa peça (`--k` no CSS): a placa de vídeo, grande, fica mais leve. */
-const weight = (el: Element) =>
-  Number.parseFloat(getComputedStyle(el).getPropertyValue("--k")) || 1;
-/** As peças, na ordem em que acendem, e o intervalo entre uma e a próxima. */
-const ORDER = ["cpu", "memory", "storage", "gpu"] as const;
-const STEP = 420;
-/** Quando a primeira peça acende (depois de a placa aparecer) e quanto dura cada uma. */
-const FIRST = 380;
-const PART = 1100;
+
+/** A placa aparece; o feixe entra logo depois e desce a placa toda neste tempo, sem frear. */
+const SHOW_MS = 360;
+const BEAM_AT = 280;
+const SWEEP = 1250;
+/** O feixe acende e apaga nas pontas da descida, rápido. */
+const BEAM_IN = 90;
+const BEAM_OUT = 160;
+
+/** A altura do quadro e onde a placa começa e termina, nas unidades do desenho. */
+const H = scan.viewBox.baseVal.height;
+const FROM = Number(scan.dataset["from"]);
+const TO = Number(scan.dataset["to"]);
+/** Quando o feixe passa pela altura `y` do desenho. */
+const crossing = (y: number) => BEAM_AT + (SWEEP * (y - FROM)) / (TO - FROM);
+/** A camada do raio-x aberta até a altura `y`: tudo acima dela, nada abaixo. */
+const openTo = (y: number) => `inset(0 0 ${((1 - y / H) * 100).toFixed(3)}% 0)`;
 
 /** Cada leitura: em volta de que valor ela oscila e como escrever o número e a linha de baixo. */
 const live = {
@@ -66,59 +78,54 @@ let run = 0;
 let running: Animation[] = [];
 const pulse = burst();
 
-/** Um elemento entra de `from` até `to` de opacidade e assenta (ease-out). */
-function fade(el: Element, delay: number, to: number, ms: number): void {
-  running.push(
-    el.animate([{ opacity: 0 }, { opacity: to }], {
-      duration: ms,
-      delay,
-      easing: EASE_OUT,
-      fill: "both",
-    }),
+function move(el: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): void {
+  running.push(el.animate(keyframes, options));
+}
+
+/** O feixe desce a placa e a camada do raio-x se abre junto, no mesmo passo. */
+function sweep(): void {
+  const timing = { duration: SWEEP, delay: BEAM_AT, easing: "linear", fill: "both" } as const;
+  move(xray, [{ clipPath: openTo(FROM) }, { clipPath: openTo(TO) }], timing);
+  move(
+    beam,
+    [
+      { transform: `translateY(${FROM}px)`, opacity: 0 },
+      { opacity: 1, offset: BEAM_IN / SWEEP },
+      { opacity: 1, offset: 1 - BEAM_OUT / SWEEP },
+      { transform: `translateY(${TO}px)`, opacity: 0 },
+    ],
+    timing,
   );
 }
 
 /**
- * Uma peça acende: o tom leve da cor dela e o contorno (os pentes de memória, um depois do
- * outro). O ponto aparece na peça, o fio corre dele até a margem e a leitura surge na ponta.
+ * O feixe cruzou o fio de uma peça: o ponto aparece na borda dela (na memória, um em cada pente),
+ * o fio corre até a margem e a leitura surge na ponta.
  */
-function lightUp(hook: Hook, at: number): void {
-  const pieces =
-    hook === "memory" ? all(board, "[data-stick]") : all(board, `[data-heat="${hook}"]`);
-  pieces.forEach((piece, i) => {
-    const t = at + i * 110;
-    for (const heat of all(piece, ".heat")) fade(heat, t, HEAT * weight(heat), 800);
-    for (const on of all(piece, ".on")) fade(on, t, 1, 600);
-  });
-
-  const lead = required(board, `[data-lead="${hook}"]`);
-  running.push(
-    required(lead, ".dot").animate(
+function callOut(lead: SVGGElement, at: number): void {
+  for (const dot of all(lead, ".dot"))
+    move(
+      dot,
       [
         { opacity: 0, transform: "scale(0.6)" },
-        { opacity: 1, transform: "scale(1)" },
-      ],
-      { duration: 320, delay: at + 140, easing: EASE_OUT, fill: "both" },
-    ),
-  );
-  for (const line of all(lead, ".halo, .lead"))
-    running.push(
-      line.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
-        duration: 620,
-        delay: at + 220,
-        easing: EASE_IN_OUT,
-        fill: "both",
-      }),
-    );
-
-  running.push(
-    required(board, `[data-read="${hook}"]`).animate(
-      [
-        { opacity: 0, transform: "translateY(6px)" },
         { opacity: 1, transform: "none" },
       ],
-      { duration: 460, delay: at + 640, easing: EASE_OUT, fill: "both" },
-    ),
+      { duration: 260, delay: at, easing: EASE_OUT, fill: "both" },
+    );
+  for (const line of all(lead, ".halo, .lead"))
+    move(line, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+      duration: 520,
+      delay: at + 60,
+      easing: EASE_IN_OUT,
+      fill: "both",
+    });
+  move(
+    required(board, `[data-read="${lead.dataset["lead"]}"]`),
+    [
+      { opacity: 0, transform: "translateY(6px)" },
+      { opacity: 1, transform: "none" },
+    ],
+    { duration: 420, delay: at + 320, easing: EASE_OUT, fill: "both" },
   );
 }
 
@@ -127,8 +134,10 @@ function heatOf(hook: Hook, value: number): void {
   const spec = live[hook];
   const level = HEAT + ((value - spec.base) / spec.spread) * 0.06;
   const clamped = Math.min(0.24, Math.max(0.1, level));
-  for (const part of all<SVGElement>(board, `[data-heat="${hook}"]`))
-    part.style.setProperty("--heat", clamped.toFixed(3));
+  required<SVGElement>(xray, `[data-heat="${hook}"]`).style.setProperty(
+    "--heat",
+    clamped.toFixed(3),
+  );
 }
 
 function reset(): void {
@@ -138,7 +147,7 @@ function reset(): void {
   pulse(() => {}, 1000, 0);
   delete board.dataset["live"];
   // o tom volta ao valor do HTML, o mesmo em que a cena termina
-  for (const part of all<SVGElement>(board, "[data-heat]")) part.style.removeProperty("--heat");
+  for (const part of all<SVGElement>(xray, "[data-heat]")) part.style.removeProperty("--heat");
   board.dataset["state"] = "start";
 }
 
@@ -158,13 +167,23 @@ async function play(): Promise<void> {
   reset();
   const id = run;
   // espera a rolagem assentar na seção antes de a placa aparecer
-  await wait(300);
+  await wait(260);
   if (id !== run) return;
 
-  fade(drawing, 0, 1, 600);
-  ORDER.forEach((hook, i) => lightUp(hook, FIRST + i * STEP));
+  move(drawing, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: SHOW_MS,
+    easing: EASE_OUT,
+    fill: "both",
+  });
+  sweep();
+  let end = BEAM_AT + SWEEP;
+  for (const lead of leads) {
+    const at = crossing(Number(lead.dataset["y"]));
+    callOut(lead, at);
+    end = Math.max(end, at + 320 + 420);
+  }
 
-  await wait(FIRST + (ORDER.length - 1) * STEP + PART);
+  await wait(end + 60);
   if (id !== run) return;
   // tudo chegou aos valores do HTML: o estado final assume sem nenhum salto
   delete board.dataset["state"];

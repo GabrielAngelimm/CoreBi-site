@@ -54,8 +54,8 @@ const lead = tidy(
       <SectionHead
         id="sobre-title"
         layout="stack"
-        title="Seis apps viraram um."
-        soft="Tchau, pilha de janelas."
+        title="Um app no lugar de seis."
+        soft="Chega de tanta janela."
       />
       <p class="lead">{lead}</p>
     </div>
@@ -202,8 +202,8 @@ const lead = tidy(
     max-width: none;
   }
 
-  /* cada frase na sua linha, quase do mesmo tamanho: "Seis apps viraram um." e, embaixo,
-     "Tchau, pilha de janelas." */
+  /* cada frase na sua linha, quase do mesmo tamanho: "Um app no lugar de seis." e, embaixo,
+     "Chega de tanta janela." */
   .text :global(.section-head .soft) {
     display: block;
   }
@@ -216,8 +216,9 @@ const lead = tidy(
 
   /*
    * O quadro da cena. As medidas de um item do menu ficam aqui, porque a barra de título de
-   * cada janela solta é esse mesmo item em escala menor (--k): ponto, nome e espaços na mesma
-   * proporção. É isso que deixa a barra pousar no item sem nenhum salto. Aqui fica também onde
+   * cada janela solta é esse mesmo item, no mesmo tamanho (--k = 1): ponto, nome e espaços
+   * iguais. A barra voa sem mudar de escala e pousa no item sem nenhum salto: o texto que chega
+   * é o mesmo, letra por letra, que fica. Aqui fica também onde
    * a janela do CoreBi está no quadro (--app-x, --app-y).
    */
   .desk {
@@ -228,7 +229,7 @@ const lead = tidy(
     --row-font: var(--fs-sm);
     --row-space: 2px;
     --rows-y: 12px;
-    --k: 0.88;
+    --k: 1;
     --app-x: 7%;
     --app-y: 6%;
     position: relative;
@@ -238,8 +239,14 @@ const lead = tidy(
     container-type: inline-size;
   }
 
-  /* --- a janela do CoreBi --- */
+  /*
+   * --- a janela do CoreBi ---
+   * Fica numa camada própria o tempo todo (will-change): as animações de dentro começam e
+   * terminam sem o texto mudar de suavização no meio do caminho, o que no Windows aparece como
+   * uma piscada das letras quando a cena acaba.
+   */
   .app {
+    will-change: transform;
     position: absolute;
     inset: var(--app-y) var(--app-x);
     display: flex;
@@ -477,7 +484,6 @@ const lead = tidy(
 
   .desk[data-state="pile"] .app {
     opacity: 0;
-    transform: scale(0.985);
   }
 
   /* no começo as seções e as linhas ainda não chegaram: cada uma aparece quando a sua janela

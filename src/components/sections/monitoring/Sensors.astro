@@ -1,9 +1,9 @@
 ---
 /**
  * Sensores: a placa-mãe de um PC comum, vista de cima e desenhada em escala, com as quatro peças
- * que o CoreBi lê. Ao entrar, a placa aparece quieta e as peças acendem uma depois da outra, de
- * cima para baixo: o processador, a memória, o SSD e a placa de vídeo. Cada uma ganha um tom leve
- * da própria cor, um fio sai dela até a margem e a leitura aparece na ponta do fio. Depois os
+ * que o CoreBi lê. Ao entrar, a placa aparece e um feixe de raio-x desce por ela: por onde ele
+ * passa, as peças lidas mostram o que têm por dentro, num tom leve da própria cor, e, quando ele
+ * cruza uma peça, o fio sai da borda dela até a margem e a leitura aparece na ponta. Depois os
  * números ficam vivos por uns segundos, como no app, e o tom de cada peça acompanha o número.
  */
 import Section from "@/components/layout/Section.astro";
@@ -49,9 +49,11 @@ const range = (from: number, to: number, step: number) =>
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
 
 /*
- * As leituras, de cima para baixo (a ordem em que acendem). `at` é o ponto na peça de onde sai o
- * fio, em mm; o fio corre reto até a margem, onde sublinha o nome. `over` é até onde o fio passa
- * por cima da placa (ali ele ganha um contorno escuro, para não se misturar às peças).
+ * As leituras, de cima para baixo (a ordem em que o feixe as cruza). `at` é onde o fio sai da
+ * peça, em mm: na borda dela virada para a leitura, ou no meio de um pente de memória, que é
+ * estreito. `taps` são as outras peças da mesma leitura que o fio toca no caminho (o segundo
+ * pente). O fio corre reto até a margem, onde sublinha o nome. `over` é até onde o fio passa por
+ * cima da placa (ali ele ganha um contorno escuro, para não se misturar às peças).
  */
 const reads = [
   {
@@ -62,7 +64,8 @@ const reads = [
     unit: "°C",
     sub: "4.630 MHz",
     side: "left",
-    at: [104, 64],
+    at: [85.5, 64],
+    taps: [],
     over: 0,
   },
   {
@@ -73,7 +76,8 @@ const reads = [
     unit: "%",
     sub: "19,6 de 32 GB",
     side: "right",
-    at: [187.5, 64],
+    at: [168.5, 64],
+    taps: [187.5],
     over: 244,
   },
   {
@@ -84,7 +88,8 @@ const reads = [
     unit: "°C",
     sub: "1,2 GB/s",
     side: "left",
-    at: [62, 144],
+    at: [51.5, 139],
+    taps: [],
     over: 0,
   },
   {
@@ -95,7 +100,8 @@ const reads = [
     unit: "°C",
     sub: "81 W",
     side: "right",
-    at: [228, 187],
+    at: [241, 180],
+    taps: [],
     over: 244,
   },
 ] as const;
@@ -178,10 +184,16 @@ const sata = [238, 249, 260, 271];
 <Section id="monitoramento" label="sensores-title">
   <Split>
     <Fragment slot="text">
-      <SectionHead id="sensores-title" layout="stack" title="Seu PC sem a tampa." soft="Ao vivo." />
+      <SectionHead
+        id="sensores-title"
+        class="sensors-head"
+        layout="stack"
+        title="Veja cada peça ao vivo."
+        soft="Antes que vire problema."
+      />
       <p class="lead">
         {tidy(
-          "Temperatura, clock, consumo e uso, lidos direto do hardware a cada\u00a0segundo. Se algo esquentar, você vê antes de o jogo\u00a0travar.",
+          "Temperatura, clock, consumo e uso de cada peça, lidos direto do hardware a cada\u00a0segundo. Se algo esquentar, você vê na\u00a0hora.",
         )}
       </p>
     </Fragment>
@@ -328,41 +340,31 @@ const sata = [238, 249, 260, 271];
               <circle cx={px(100)} cy={py(285)} r={size(8.2)} class="line"></circle>
             </g>
 
-            <!-- processador: o soquete AM4 com a alavanca, o processador e os chips sob a tampa -->
-            <g data-part="processador" data-heat="cpu" style="--c:var(--cpu)">
+            <!-- processador: o soquete AM4 com a alavanca e o processador, tampado -->
+            <g data-part="processador">
               <rect {...box(81, 51, 127, 97, 2.5)} class="part"></rect>
               <path d={`M${px(130.5)} ${py(96)} V${py(52)} H${px(134)}`} class="lever"></path>
               <rect {...box(84, 54, 124, 94, 1)} class="base"></rect>
               <rect {...box(85.5, 55.5, 122.5, 92.5, 2.5)} class="lid"></rect>
-              <rect {...box(85.5, 55.5, 122.5, 92.5, 2.5)} class="heat"></rect>
-              <rect {...box(85.5, 55.5, 122.5, 92.5, 2.5)} class="edge on"></rect>
-              <rect {...box(91, 61, 101.3, 68.9, 0.8)} class="die"></rect>
-              <rect {...box(97.8, 78, 110.2, 88, 0.8)} class="die"></rect>
-              <rect {...box(91, 61, 101.3, 68.9, 0.8)} class="die on"></rect>
-              <rect {...box(97.8, 78, 110.2, 88, 0.8)} class="die on"></rect>
             </g>
 
             <!-- memória: os quatro slots com as travas, e um pente em A2 e outro em B2 -->
-            <g data-heat="memory" style="--c:var(--memory)">
-              {slots.map((c) => (
-                <g data-part="slot">
-                  <rect {...box(c - 3, 10, c + 3, 148, 0.8)} class="base" />
-                  <rect {...box(c - 3.2, 6, c + 3.2, 10, 0.6)} class="latch" />
-                  <rect {...box(c - 3.2, 148, c + 3.2, 152, 0.6)} class="latch" />
-                  {sticks.includes(c) && (
-                    <g data-stick>
-                      <rect {...box(c - 2.2, 12.3, c + 2.2, 145.7, 0.8)} class="lid" />
-                      <rect {...box(c - 2.2, 12.3, c + 2.2, 145.7, 0.8)} class="heat" />
-                      <rect {...box(c - 2.2, 12.3, c + 2.2, 145.7, 0.8)} class="edge on" />
-                      <path d={`M${px(c)} ${py(18)} V${py(140)}`} class="seam" />
-                    </g>
-                  )}
-                </g>
-              ))}
-            </g>
+            {slots.map((c) => (
+              <g data-part="slot">
+                <rect {...box(c - 3, 10, c + 3, 148, 0.8)} class="base" />
+                <rect {...box(c - 3.2, 6, c + 3.2, 10, 0.6)} class="latch" />
+                <rect {...box(c - 3.2, 148, c + 3.2, 152, 0.6)} class="latch" />
+                {sticks.includes(c) && (
+                  <>
+                    <rect {...box(c - 2.2, 12.3, c + 2.2, 145.7, 0.8)} class="lid" />
+                    <path d={`M${px(c)} ${py(18)} V${py(140)}`} class="seam" />
+                  </>
+                )}
+              </g>
+            ))}
 
             <!-- placa de vídeo no slot x16 de cima, vista de lado: suporte, capa, aletas e força -->
-            <g data-part="placa-de-video" data-heat="gpu" style="--c:var(--gpu);--k:0.6">
+            <g data-part="placa-de-video">
               <rect {...box(-4, 159, -1.5, 201, 0.6)} class="part"></rect>
               <rect {...box(0, 160, 241, 200, 2)} class="lid"></rect>
               <path d={`M${px(1)} ${py(164.5)} H${px(240)}`} class="line"></path>
@@ -371,35 +373,69 @@ const sata = [238, 249, 260, 271];
               {gpuPins.map(([x, y]) => (
                 <rect {...box(x - 1.2, y - 1.2, x + 1.2, y + 1.2, 0.3)} class="pin" />
               ))}
-              <rect {...box(0, 160, 241, 200, 2)} class="heat"></rect>
-              <rect {...box(0, 160, 241, 200, 2)} class="edge on"></rect>
             </g>
 
             <!-- SSD no M.2 de cima, logo abaixo do processador: o encaixe, a placa com os chips e o
                  parafuso na ponta -->
-            <g data-part="ssd" data-heat="storage" style="--c:var(--storage)">
+            <g data-part="ssd">
               <rect {...box(45.5, 127, 51.5, 151, 0.8)} class="part"></rect>
               <rect {...box(51.5, 128, 131.5, 150, 1)} class="lid"></rect>
-              <rect {...box(51.5, 128, 131.5, 150, 1)} class="heat"></rect>
-              <rect {...box(51.5, 128, 131.5, 150, 1)} class="edge on"></rect>
               {ssdChips.map(([x0, y0, x1, y1]) => (
                 <rect {...box(x0, y0, x1, y1, 0.8)} class="base" />
-              ))}
-              {ssdChips.map(([x0, y0, x1, y1]) => (
-                <rect {...box(x0, y0, x1, y1, 0.8)} class="tint on" data-chip />
               ))}
               <circle cx={px(131.5)} cy={py(139)} r={size(2.2)} class="screw"></circle>
               <circle cx={px(131.5)} cy={py(139)} r={size(0.8)} class="line"></circle>
             </g>
           </svg>
 
+          <!--
+            o raio-x: o que o CoreBi lê em cada peça, num tom leve da cor dela, com o contorno e o
+            que fica por dentro (os chips sob a tampa do processador, as memórias do SSD). O feixe
+            revela esta camada por onde passa; o HTML já a traz inteira
+          -->
+          <svg viewBox={`0 0 ${W} ${H}`} class="layer xray">
+            <g data-heat="cpu" style="--c:var(--cpu)">
+              <rect {...box(85.5, 55.5, 122.5, 92.5, 2.5)} class="heat"></rect>
+              <rect {...box(85.5, 55.5, 122.5, 92.5, 2.5)} class="edge"></rect>
+              <rect {...box(91, 61, 101.3, 68.9, 0.8)} class="die"></rect>
+              <rect {...box(97.8, 78, 110.2, 88, 0.8)} class="die"></rect>
+            </g>
+            <g data-heat="memory" style="--c:var(--memory)">
+              {sticks.map((c) => (
+                <>
+                  <rect {...box(c - 2.2, 12.3, c + 2.2, 145.7, 0.8)} class="heat" />
+                  <rect {...box(c - 2.2, 12.3, c + 2.2, 145.7, 0.8)} class="edge" />
+                </>
+              ))}
+            </g>
+            <g data-heat="gpu" style="--c:var(--gpu);--k:0.6">
+              <rect {...box(0, 160, 241, 200, 2)} class="heat"></rect>
+              <rect {...box(0, 160, 241, 200, 2)} class="edge"></rect>
+            </g>
+            <g data-heat="storage" style="--c:var(--storage)">
+              <rect {...box(51.5, 128, 131.5, 150, 1)} class="heat"></rect>
+              <rect {...box(51.5, 128, 131.5, 150, 1)} class="edge"></rect>
+              {ssdChips.map(([x0, y0, x1, y1]) => (
+                <rect {...box(x0, y0, x1, y1, 0.8)} class="chip" />
+              ))}
+            </g>
+          </svg>
+
+          <!-- o feixe: uma linha que atravessa a placa e desce de uma ponta à outra -->
+          <svg viewBox={`0 0 ${W} ${H}`} class="layer scan" data-from={py(0)} data-to={py(305)}>
+            <path d={`M${px(-8)} 0 H${px(252)}`} class="beam" data-beam></path>
+          </svg>
+
           <!-- os fios de cada peça até a leitura, por cima de tudo -->
           <svg viewBox={`0 0 ${W} ${H}`} class="layer leads">
             {leads.map((l) => (
-              <g data-lead={l.hook} style={{ "--c": l.part }}>
+              <g data-lead={l.hook} data-y={l.y} style={{ "--c": l.part }}>
                 <path d={l.halo} pathLength="1" class="halo" />
                 <path d={l.path} pathLength="1" class="lead" />
                 <circle cx={l.x} cy={l.y} r="4" class="dot" />
+                {l.taps.map((t) => (
+                  <circle cx={px(t)} cy={l.y} r="4" class="dot" />
+                ))}
               </g>
             ))}
           </svg>
@@ -435,6 +471,12 @@ const sata = [238, 249, 260, 271];
 <style>
   /* o texto quebra em linhas do mesmo tamanho, sem uma palavra sobrando no fim */
   .lead {
+    text-wrap: balance;
+  }
+
+  /* a segunda frase começa na sua linha e quebra ao meio: "Antes que / vire problema." */
+  :global(.sensors-head .soft) {
+    display: block;
     text-wrap: balance;
   }
 
@@ -543,16 +585,10 @@ const sata = [238, 249, 260, 271];
     opacity: 0.6;
   }
 
-  /* os chips sob a tampa do processador, vistos como num raio-x */
-  .die {
-    fill: none;
-    stroke: var(--draw-line);
-    stroke-dasharray: 2.5 2.5;
-  }
-
   /*
-   * --- cada peça lida, levemente acesa: um tom da cor dela e o contorno ---
-   * `--heat` é o tom (o script muda com o número); `--k` o deixa mais leve numa peça grande
+   * --- o raio-x: cada peça lida, levemente acesa, com um tom da cor dela, o contorno e o que fica
+   * por dentro. `--heat` é o tom (o script muda com o número); `--k` o deixa mais leve numa peça
+   * grande ---
    */
   .heat {
     fill: var(--c);
@@ -570,13 +606,26 @@ const sata = [238, 249, 260, 271];
     stroke-width: 1.25;
   }
 
-  .die.on {
+  /* os chips sob a tampa do processador, que só o raio-x mostra */
+  .die {
+    fill: none;
     stroke: color-mix(in oklab, color-mix(in oklab, var(--c) 60%, var(--ink)) 60%, transparent);
+    stroke-dasharray: 2.5 2.5;
   }
 
-  .tint {
+  /* as memórias do SSD, na cor dele */
+  .chip {
     fill: color-mix(in oklab, var(--c) 18%, var(--draw-fill));
     stroke: color-mix(in oklab, var(--c) 50%, var(--draw-line));
+  }
+
+  /* o feixe só existe enquanto desce: no fim da cena (e no HTML) ele não está lá */
+  .beam {
+    fill: none;
+    stroke: var(--signal);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    opacity: 0;
   }
 
   /* --- os fios: um traço na cor da peça, com um ponto nela e um contorno escuro sobre a placa --- */
@@ -656,13 +705,15 @@ const sata = [238, 249, 260, 271];
     white-space: nowrap;
   }
 
-  /* começo da cena: a placa ainda não apareceu; peças apagadas, fios e leituras fechados */
+  /* começo da cena: a placa ainda não apareceu, o raio-x está fechado e os fios e as leituras também */
   .board[data-state="start"] .draw,
-  .board[data-state="start"] .on,
-  .board[data-state="start"] .heat,
   .board[data-state="start"] .dot,
   .board[data-state="start"] .read {
     opacity: 0;
+  }
+
+  .board[data-state="start"] .xray {
+    clip-path: inset(0 0 100% 0);
   }
 
   .board[data-state="start"] .halo,

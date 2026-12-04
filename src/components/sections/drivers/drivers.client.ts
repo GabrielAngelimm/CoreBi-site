@@ -1,16 +1,18 @@
 /**
- * Drivers, em uns quatro segundos:
- * 1. nvidia.com: o fio embaixo da versão enche (o download) e some; a versão gira para a nova
- *    como um hodômetro, um algarismo um tico depois do outro, e ganha a cor de pronto.
+ * Drivers, em uns três segundos, numa linha do tempo só, montada de uma vez:
+ * 1. nvidia.com: o fio do download entra embaixo da versão, desenhando-se da esquerda, enche e
+ *    sai pela direita, como se o driver passasse para a versão; ela gira para a nova como um
+ *    hodômetro, um algarismo um tico depois do outro, e ganha a cor de pronto.
  * 2. Windows Update, no mesmo padrão: a linha de estado procura; quando a placa de vídeo está
- *    pousando, ele acha os três drivers, que aparecem com a versão instalada. Um depois do outro,
- *    cada um baixa no seu fio e a versão gira para a nova, com a mesma cor de pronto. A linha
- *    termina dizendo de onde eles vêm.
+ *    pousando, ele acha os três drivers, que aparecem com a versão instalada. Um logo depois do
+ *    outro, cada um baixa no seu fio, do mesmo jeito, e a versão gira para a nova, com a mesma cor
+ *    de pronto. A linha termina dizendo o que veio de onde, como a da placa de vídeo.
  * Cada algarismo que muda sobe pela fita até o novo, passando pelos do meio (o 9 vira 1 passando
  * pelo 0). Os que não mudam ficam parados. As fitas e as frases andam só com transform e
- * opacity (a frase que troca desfoca 2 px); a cor de pronto é uma transição de cor no CSS.
+ * opacity (a frase que troca desfoca 2 px), o fio com um recorte; a cor de pronto é uma transição
+ * de cor no CSS.
  */
-import { required, scene, tween, wait } from "@/scripts/motion";
+import { required, scene, wait } from "@/scripts/motion";
 
 const feed = required(document, "[data-drivers]");
 const big = required(feed, ".big[data-ver]");
@@ -36,16 +38,26 @@ const CELL = 1.2;
  */
 const ROLL = "cubic-bezier(0.77, 0, 0.175, 1)";
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
-/** Começa e termina sem tranco: o fio do download. */
-const inOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
+const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)";
+/** Começa e termina sem tranco: o fio enchendo. */
 const IN_OUT_SINE = "cubic-bezier(0.37, 0, 0.63, 1)";
-/** O download de cada driver do Windows Update, e o intervalo entre um e o próximo. */
-const ROW_LOAD_MS = 560;
-const ROW_GAP = 200;
+
+/**
+ * O fio de um download: entra desenhando-se da esquerda, enche (`load`) e sai pela direita,
+ * recolhendo-se atrás do que encheu. A versão começa a girar quando ele começa a sair.
+ */
+const WIRE = { in: 260, fillAfter: 40, out: 360 };
+const BIG_LOAD = 720;
+const ROW_LOAD = 440;
+/** Quando o Windows Update acha os drivers, depois de a versão grande começar a girar; e o
+ * intervalo entre um driver e o próximo. */
+const FOUND_AFTER = 360;
+const ROWS_AFTER = 260;
+const ROW_GAP = 140;
 
 /** O giro da versão grande e o das linhas do Windows Update: mesma curva, escalas diferentes. */
-const BIG = { ms: 640, perStep: 90, stagger: 60 };
-const ROW = { ms: 520, perStep: 60, stagger: 40 };
+const BIG = { ms: 600, perStep: 80, stagger: 50 };
+const ROW = { ms: 480, perStep: 55, stagger: 35 };
 
 let run = 0;
 let running: Animation[] = [];
@@ -104,33 +116,72 @@ function settle(ver: HTMLElement): void {
   ver.classList.remove("old");
 }
 
-/** Gira as fitas da versão até a nova, da esquerda para a direita; resolve quando todas param. */
-function spin(ver: HTMLElement, t: typeof BIG): Promise<void> {
-  ver.classList.remove("old");
-  const moves: Animation[] = [];
+/** Faz `then` no instante `at` da cena, se ela ainda for a mesma. */
+function later(id: number, at: number, then: () => void): void {
+  void wait(at).then(() => {
+    if (id === run) then();
+  });
+}
+
+/**
+ * Gira as fitas da versão até a nova, da esquerda para a direita, a partir do instante `at`; a
+ * cor de pronto vem junto. Diz quando a última fita para.
+ */
+function spin(id: number, ver: HTMLElement, t: typeof BIG, at: number): number {
+  later(id, at, () => ver.classList.remove("old"));
+  let end = at;
+  let moving = 0;
   for (const strip of strips(ver)) {
     const steps = strip.children.length - 1;
     if (steps < 1) continue;
-    moves.push(
+    const duration = t.ms + t.perStep * (steps - 1);
+    const delay = at + moving++ * t.stagger;
+    running.push(
       strip.animate(
         [
           { transform: "translateY(0)" },
           { transform: `translateY(${(-steps * CELL).toFixed(2)}em)` },
         ],
-        {
-          duration: t.ms + t.perStep * (steps - 1),
-          delay: moves.length * t.stagger,
-          easing: ROLL,
-          fill: "forwards",
-        },
+        { duration, delay, easing: ROLL, fill: "forwards" },
       ),
     );
+    end = Math.max(end, delay + duration);
   }
-  running.push(...moves);
-  return Promise.all(moves.map((m) => m.finished)).then(
-    () => undefined,
-    () => undefined,
+  return end;
+}
+
+/**
+ * Um download a partir do instante `at`: o fio entra desenhando-se da esquerda, enche e sai pela
+ * direita, recolhendo-se atrás do que encheu. Diz quando ele acaba de encher.
+ */
+function download(track: HTMLElement, fill: HTMLElement, at: number, load: number): number {
+  running.push(
+    track.animate(
+      [
+        { opacity: 0, clipPath: "inset(0 100% 0 0)" },
+        { opacity: 1, clipPath: "inset(0 0% 0 0)" },
+      ],
+      { duration: WIRE.in, delay: at, easing: EASE_OUT, fill: "both" },
+    ),
   );
+  const full = at + WIRE.fillAfter + load;
+  running.push(
+    fill.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
+      duration: load,
+      delay: at + WIRE.fillAfter,
+      easing: IN_OUT_SINE,
+      fill: "both",
+    }),
+  );
+  running.push(
+    track.animate([{ clipPath: "inset(0 0 0 0%)" }, { clipPath: "inset(0 0 0 100%)" }], {
+      duration: WIRE.out,
+      delay: full,
+      easing: EASE_IN_OUT,
+      fill: "forwards",
+    }),
+  );
+  return full;
 }
 
 /**
@@ -179,105 +230,53 @@ function reset(): void {
   for (const r of rows) {
     arm(r.ver);
     r.row.classList.remove("found");
-    r.wire.style.opacity = "";
-    r.fill.style.transform = "scaleX(0)";
   }
-  wire.style.opacity = "";
-  wireFill.style.transform = "scaleX(0)";
   sayNow(status.searching);
 }
 
 async function play(): Promise<void> {
   reset();
   const id = run;
-  await wait(300);
+  await wait(260);
   if (id !== run) return;
   feed.dataset["state"] = "run";
 
-  // 1. o download: o fio aparece e enche
-  running.push(wire.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: "forwards" }));
-  await tween(
-    950,
-    (p) => {
-      if (id === run) wireFill.style.transform = `scaleX(${p.toFixed(4)})`;
-    },
-    inOutSine,
-  );
-  if (id !== run) return;
+  // 1. a placa de vídeo: o download, e a versão gira enquanto o fio sai
+  const gpuLoaded = download(wire, wireFill, 0, BIG_LOAD);
+  let end = spin(id, big, BIG, gpuLoaded + 20);
 
-  // baixou: o fio some e a versão gira para a nova, ganhando a cor de pronto
-  running.push(
-    wire.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 240,
-      easing: EASE_OUT,
-      fill: "forwards",
-    }),
-  );
-  const gpuDone = spin(big, BIG);
-
-  // 2. o Windows Update acha os drivers enquanto a versão grande ainda pousa
-  await wait(560);
-  if (id !== run) return;
-  say(status.found);
+  // 2. o Windows Update acha os três enquanto a versão grande ainda pousa; cada um baixa e gira
+  // do mesmo jeito, um logo depois do outro
+  const found = gpuLoaded + FOUND_AFTER;
   rows.forEach((r, i) => {
-    r.row.classList.add("found");
     running.push(
       r.row.animate(
         [
           { opacity: 0, transform: "translateY(6px)" },
           { opacity: 1, transform: "none" },
         ],
-        { duration: 440, delay: i * 70, easing: EASE_OUT, fill: "backwards" },
+        { duration: 400, delay: found + i * 60, easing: EASE_OUT, fill: "both" },
       ),
     );
+    const loaded = download(r.wire, r.fill, found + ROWS_AFTER + i * ROW_GAP, ROW_LOAD);
+    end = Math.max(end, spin(id, r.ver, ROW, loaded + 20));
+  });
+  later(id, found, () => {
+    say(status.found);
+    for (const r of rows) r.row.classList.add("found");
   });
 
-  // cada driver instala como a placa de vídeo: o fio enche, some, e a versão gira para a nova
-  await wait(420);
+  // pronto: a linha diz o que veio de onde, e a cena fica igual ao HTML
+  await wait(end + 40);
   if (id !== run) return;
-  await Promise.all(
-    rows.map(async (r, i) => {
-      await wait(i * ROW_GAP);
-      if (id !== run) return;
-      running.push(
-        r.wire.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: "forwards" }),
-      );
-      const load = r.fill.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
-        duration: ROW_LOAD_MS,
-        easing: IN_OUT_SINE,
-        fill: "forwards",
-      });
-      running.push(load);
-      await load.finished.catch(() => undefined);
-      if (id !== run) return;
-      running.push(
-        r.wire.animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: 240,
-          easing: EASE_OUT,
-          fill: "forwards",
-        }),
-      );
-      await spin(r.ver, ROW);
-    }),
-  );
-  await gpuDone;
-  if (id !== run) return;
-
-  // pronto: a linha diz de onde eles vêm, e a cena fica igual ao HTML
   say(status.done);
-  await wait(520);
+  await wait(420);
   if (id !== run) return;
   settle(big);
   for (const r of rows) settle(r.ver);
   for (const a of running) a.cancel();
   running = [];
   sayNow(status.done);
-  wire.style.opacity = "";
-  wireFill.style.transform = "";
-  for (const r of rows) {
-    r.wire.style.opacity = "";
-    r.fill.style.transform = "";
-  }
   delete feed.dataset["state"];
 }
 

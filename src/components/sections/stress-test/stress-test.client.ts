@@ -4,7 +4,7 @@
  * cada listra nasce do pé quando a ponta passa por ela e assenta na sua altura, e a temperatura
  * ao lado acompanha. O PC de cooler fraco encosta no teto aos 3:10: a faixa dele para ali e a
  * frase aparece embaixo. O de cooler bom segue até os 10 minutos. Os 10 minutos do teste passam
- * em 6,4 s, com a largada e a chegada macias.
+ * em 5 s, com a largada e a chegada macias.
  */
 import { sample, scenarios, series, stress } from "@/data/stress";
 import { clock, decimal } from "@/lib/format";
@@ -29,7 +29,7 @@ const rows = scenarios.map((s) => {
 type Row = (typeof rows)[number];
 
 const { steps, stripe } = stress;
-const RUN_MS = 6400;
+const RUN_MS = 5000;
 /** Quantos passos do teste cabem numa listra, e quantos ela leva para crescer até a altura. */
 const PER = stripe / 5;
 const GROW = 5;
@@ -84,7 +84,7 @@ function reset(): void {
 }
 
 async function play(id: number): Promise<void> {
-  await wait(400);
+  await wait(300);
   if (id !== token) return;
   await tween(
     RUN_MS,
