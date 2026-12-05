@@ -9,7 +9,7 @@
  * As animações de cada tela são CSS e recomeçam quando a tela volta (classe "playing").
  */
 import { decimal } from "@/lib/format";
-import { prefersReducedMotion, required, tween, wait } from "@/scripts/motion";
+import { prefersReducedMotion, required, scene, tween, wait } from "@/scripts/motion";
 import { along, curve, STEP, TRACE_H, yOf } from "./trace";
 
 const root = required(document, "[data-install]");
@@ -17,6 +17,8 @@ const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-tab]")];
 const panels = [...root.querySelectorAll<HTMLElement>("[data-panel]")];
 const last = tabs.length - 1;
 const row = matchMedia("(max-width: 1100px)");
+// no celular os passos viram uma lista parada (veja o fim do arquivo): sem passeio nem gráfico
+const phone = matchMedia("(max-width: 639px)");
 const fine = matchMedia("(hover: hover) and (pointer: fine)");
 const still = prefersReducedMotion();
 
@@ -284,7 +286,7 @@ let away = true;
 let started = false;
 new IntersectionObserver(
   ([entry]) => {
-    if (!entry) return;
+    if (!entry || phone.matches) return;
     inView = entry.isIntersecting && entry.intersectionRatio >= 0.35;
     if (!entry.isIntersecting) {
       away = true;
@@ -302,3 +304,34 @@ new IntersectionObserver(
 ).observe(root);
 
 show(0);
+
+/*
+ * No celular: a lista dos passos. Quando ela aparece, os pontos acendem um depois do outro e a
+ * linha enche entre eles, no mesmo compasso, como o trajeto do computador andando sozinho. Toca
+ * uma vez e termina com tudo aceso, que é o que o HTML traz.
+ */
+const list = document.querySelector<HTMLElement>("[data-install-phone]");
+if (list) {
+  const steps = [...list.querySelectorAll<HTMLElement>("[data-step]")];
+  const LIGHT_MS = 280;
+  let pass = 0;
+  scene(list, {
+    threshold: 0.6,
+    reset: () => {
+      pass++;
+      for (const step of steps) delete step.dataset["lit"];
+      list.dataset["state"] = "start";
+    },
+    play: async () => {
+      const id = ++pass;
+      for (const step of steps) {
+        if (id !== pass) return;
+        step.dataset["lit"] = "";
+        await wait(LIGHT_MS);
+      }
+      if (id !== pass) return;
+      delete list.dataset["state"];
+      for (const step of steps) delete step.dataset["lit"];
+    },
+  });
+}

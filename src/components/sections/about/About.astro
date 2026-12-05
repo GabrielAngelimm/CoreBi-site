@@ -173,6 +173,35 @@ const lead = tidy(
         </div>
       ))}
     </div>
+
+    <!-- no celular: a mesma janela do CoreBi numa coluna só, cada programa com o seu número -->
+    <div
+      class="phone-app"
+      data-about-phone
+      role="img"
+      aria-label={`O CoreBi reúne ${replacedTools.map((t) => t.label).join(", ")} numa janela só`}
+    >
+      <div class="bar" aria-hidden="true">
+        <Logo class="bar-logo" />
+        <b>CoreBi</b>
+        <svg class="ctl" viewBox="0 0 44 10">
+          <path d="M3 5h7M19 1.5h6v6h-6zM34 1.5l6 6M40 1.5l-6 6" />
+        </svg>
+      </div>
+      <ul class="phone-list" aria-hidden="true">
+        {tools.map((t, i) => {
+          const o = overview[i];
+          return (
+            <li style={`--c:${t.color}`} data-item>
+              <i />
+              <span class="name">{t.label}</span>
+              {o && o.label !== t.label && <span class="what">{o.label}</span>}
+              <b class="num">{o?.value}</b>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   </div>
 
   <dl class="facts">
@@ -620,6 +649,88 @@ const lead = tidy(
 
     .win-body {
       padding: 6px 8px 8px;
+    }
+  }
+
+  /* --- no celular, a janela numa coluna só (fica de fora no computador) --- */
+  .phone-app {
+    display: none;
+  }
+
+  @media (max-width: 639px) {
+    .desk {
+      display: none;
+    }
+
+    .phone-app {
+      display: block;
+      overflow: hidden;
+      border-radius: var(--r-lg);
+      background: var(--panel);
+      box-shadow:
+        inset 0 0 0 1px var(--edge-2),
+        var(--highlight),
+        var(--shadow-md);
+    }
+
+    .phone-list {
+      margin: 0;
+      padding: 4px 0;
+      list-style: none;
+    }
+
+    /* cada linha: a luz do programa, o nome e, do outro lado, o que ele mostra na visão geral */
+    .phone-list li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 44px;
+      margin-inline: 16px;
+      font-size: var(--fs-md);
+      color: var(--text);
+    }
+
+    .phone-list li + li {
+      border-top: 1px solid var(--edge);
+    }
+
+    .phone-list i {
+      flex: none;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--c);
+    }
+
+    .phone-list .what {
+      margin-left: auto;
+      font-size: var(--fs-sm);
+      color: var(--faint);
+    }
+
+    .phone-list b {
+      min-width: 4.6em;
+      font: 600 var(--fs-base) / 1 var(--font-num);
+      color: var(--ink);
+      text-align: right;
+    }
+
+    .phone-list .name + b {
+      margin-left: auto;
+    }
+
+    /* os números do app, mais juntos: cada um cabe em três linhas */
+    .facts {
+      margin-top: 40px;
+    }
+
+    .facts dd {
+      font-size: var(--fs-sm);
+    }
+
+    /* começo da cena: as linhas ainda não chegaram (about.client.ts) */
+    .phone-app[data-state="start"] [data-item] {
+      opacity: 0;
     }
   }
 

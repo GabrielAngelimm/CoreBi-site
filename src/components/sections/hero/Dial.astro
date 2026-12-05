@@ -12,7 +12,7 @@
  * 2. a mesma luz, mais fraca e num ritmo diferente, com pontos cinza em cima
  * 3. linha cinza com marcas finas cruzando, como uma régua
  *
- * No celular o mostrador fica em volta do ícone do app, no topo (veja Hero.astro).
+ * No celular o mostrador não aparece: a abertura fica só com o símbolo e o texto.
  */
 import Bubble from "@/components/ui/Bubble.astro";
 import { orbit, rings, type OrbitItem, type RingId } from "@/data/hero";
@@ -26,29 +26,28 @@ const layers = ids.map((id) => ({
   items: orbit.filter((item) => item.ring === id),
 }));
 
-// raio de cada anel no computador (-d) e no celular (-m); o CSS escolhe qual vale em --rN
-const radius = (id: RingId) => ({
-  [`--r${id}-d`]: `calc(${rings[id].radius} * var(--u))`,
-  [`--r${id}-m`]: `${rings[id].mobile}px`,
-});
+// o raio de cada anel, em --u (veja o estilo do .dial)
+const radius = (id: RingId) => ({ [`--r${id}`]: `calc(${rings[id].radius} * var(--u))` });
 const vars = { ...radius(1), ...radius(2), ...radius(3) };
 
 const mod = (n: number) => ((n % 360) + 360) % 360;
 
 /** As peças de um anel, com a cor de cada uma, para o rastro de cor (lib/dial.ts). */
-const glowsOf = (items: readonly OrbitItem[], key: "angle" | "mobileAngle"): Glow[] =>
-  items.flatMap((item) => (item.part ? [{ angle: item[key], color: parts[item.part].color }] : []));
+const glowsOf = (items: readonly OrbitItem[]): Glow[] =>
+  items.flatMap((item) =>
+    item.part ? [{ angle: item.angle, color: parts[item.part].color }] : [],
+  );
 
 /**
  * Marcas do anel 1, de 15 em 15°, cruzando a linha. As que cairiam a menos de 8° de uma bolha
  * não são desenhadas, então cada bolha ocupa o lugar de uma marca, com folga dos dois lados.
  * Em unidades do viewBox (o raio do anel é 100); `half` é meio comprimento da marca.
  */
-function hourMarks(items: readonly OrbitItem[], key: "angle" | "mobileAngle", half: number) {
+function hourMarks(items: readonly OrbitItem[], half: number) {
   const marks: string[] = [];
   for (let a = 0; a < 360; a += 15) {
     const near = items.some((item) => {
-      const d = mod(item[key] - a);
+      const d = mod(item.angle - a);
       return Math.min(d, 360 - d) < 8;
     });
     if (near) continue;
@@ -66,17 +65,11 @@ function hourMarks(items: readonly OrbitItem[], key: "angle" | "mobileAngle", ha
 const ring1 = layers[0]?.items ?? [];
 const ring2 = layers[1]?.items ?? [];
 const track = {
-  1: {
-    "--track-d": trackGradient(glowsOf(ring1, "angle"), 56),
-    "--track-m": trackGradient(glowsOf(ring1, "mobileAngle"), 56),
-  },
-  2: {
-    "--track-d": trackGradient(glowsOf(ring2, "angle"), 44),
-    "--track-m": trackGradient(glowsOf(ring2, "mobileAngle"), 44),
-  },
+  1: { "--track": trackGradient(glowsOf(ring1), 56) },
+  2: { "--track": trackGradient(glowsOf(ring2), 44) },
   3: {},
 };
-const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAngle", 3) };
+const hours = hourMarks(ring1, 1.2);
 ---
 
 <div class="dial" aria-hidden="true" data-dial style={vars}>
@@ -86,8 +79,7 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
       style={{
         "--r": `var(--r${layer.id})`,
         "--t": `${layer.seconds}s`,
-        "--b-d": `calc(${layer.bubble} * var(--u))`,
-        "--b-m": `${layer.bubbleMobile}px`,
+        "--b": `calc(${layer.bubble} * var(--u))`,
         ...track[layer.id],
       }}
     >
@@ -96,8 +88,7 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
         <>
           <span class="ring track vivid" />
           <svg class="ticks" viewBox="-100 -100 200 200">
-            <path class="hours hours-d" d={hours.d} />
-            <path class="hours hours-m" d={hours.m} />
+            <path class="hours" d={hours} />
           </svg>
         </>
       )}
@@ -119,7 +110,6 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
           class="sat"
           style={{
             "--angle": `${item.angle}deg`,
-            "--angle-m": `${item.mobileAngle}deg`,
             "--pop": `${300 + layer.id * 90 + i * 60}ms`,
           }}
         >
@@ -144,9 +134,6 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
     --arc: color-mix(in srgb, var(--dial-line) 62%, var(--dial-major));
     --u: min(100vw / 1920, 100vh / 900);
     --cy: 50%;
-    --r1: var(--r1-d);
-    --r2: var(--r2-d);
-    --r3: var(--r3-d);
     position: absolute;
     inset: 0;
     z-index: -1;
@@ -158,8 +145,6 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
    * dentro para fora, um anel 60 ms depois do outro; depois a volta é constante (linear).
    */
   .layer {
-    --b: var(--b-d);
-    --track: var(--track-d);
     position: absolute;
     left: 50%;
     top: var(--cy);
@@ -261,10 +246,6 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
     stroke-linecap: round;
   }
 
-  .hours-m {
-    display: none;
-  }
-
   /* anel 2: pontos redondos em cima da linha */
   .dots {
     stroke: color-mix(in srgb, var(--dial-major) 75%, transparent);
@@ -282,13 +263,12 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
 
   /* peças: do centro do anel, girar até o ângulo, andar o raio e desgirar */
   .sat {
-    --a: var(--angle);
     position: absolute;
     left: 50%;
     top: 50%;
     width: 0;
     height: 0;
-    transform: rotate(var(--a)) translateX(var(--r)) rotate(calc(-1 * var(--a)));
+    transform: rotate(var(--angle)) translateX(var(--r)) rotate(calc(-1 * var(--angle)));
   }
 
   /*
@@ -366,46 +346,10 @@ const hours = { d: hourMarks(ring1, "angle", 1.2), m: hourMarks(ring1, "mobileAn
     }
   }
 
-  /* celular: a órbita envolve o ícone do app, no topo, e some antes do título */
+  /* celular: a abertura fica limpa, só o símbolo e o texto (Hero.astro) */
   @media (max-width: 639px) {
     .dial {
-      --cy: var(--dial-cy);
-      --r1: var(--r1-m);
-      --r2: var(--r2-m);
-      --r3: var(--r3-m);
-      mask-image: linear-gradient(
-        #000 0 calc(var(--dial-cy) + 92px),
-        transparent calc(var(--dial-cy) + 184px)
-      );
-    }
-
-    .layer {
-      --b: var(--b-m);
-      --track: var(--track-m);
-    }
-
-    .hours {
-      stroke-width: 1.5;
-    }
-
-    .hours-d {
       display: none;
-    }
-
-    .hours-m {
-      display: inline;
-    }
-
-    .dots {
-      stroke-width: 2.4;
-    }
-
-    .rule {
-      stroke-width: 4;
-    }
-
-    .sat {
-      --a: var(--angle-m);
     }
   }
 

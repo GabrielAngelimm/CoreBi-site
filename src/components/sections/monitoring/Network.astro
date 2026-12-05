@@ -375,4 +375,16 @@ const verdict = tidy(t.verdict)
       --cell: 76px;
     }
   }
+
+  /* celular: o título e o texto alinham à esquerda, como nas outras seções */
+  @media (max-width: 639px) {
+    #rede :global(.section-head.center) {
+      justify-items: start;
+      text-align: left;
+    }
+
+    #rede :global(.section-head.center .lead) {
+      margin-inline: 0;
+    }
+  }
 </style>

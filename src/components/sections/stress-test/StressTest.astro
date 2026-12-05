@@ -326,4 +326,14 @@ const lead = tidy(
       font-size: var(--num-sm);
     }
   }
+
+  /*
+   * celular: na faixa baixa, as listras do cooler bom chegam à altura do rótulo do teto. O
+   * rótulo fica só na faixa do cooler fraco, onde o canto está livre (o teste parou antes)
+   */
+  @media (max-width: 639px) {
+    .run[data-state="done"] .ceiling small {
+      display: none;
+    }
+  }
 </style>

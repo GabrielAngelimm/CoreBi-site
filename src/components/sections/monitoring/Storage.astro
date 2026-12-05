@@ -469,11 +469,21 @@ const ticks = range(0, 100, 10);
     }
   }
 
-  @media (max-width: 560px) {
-    /* no celular o SSD encosta nas margens, para as células terem tamanho */
+  /*
+   * celular: o SSD visto de perto, de uma ponta à outra da tela, com as duas memórias flash no
+   * meio e as células grandes o bastante para ver a gravação passar
+   */
+  @media (max-width: 639px) {
     .stick {
-      width: calc(100% + 16px);
-      margin-left: -8px;
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      overflow: hidden;
+    }
+
+    .stick svg {
+      width: 180%;
+      max-width: none;
+      margin-left: -65.6%;
     }
   }
 </style>

@@ -414,4 +414,46 @@ const rows = [
       height: 9px;
     }
   }
+
+  /*
+   * celular: a tela do jogo fica mais alta (4:3, a cena cortada dos lados) e sem o pé do
+   * monitor, e o OverlayBi cresce até dar para ler, como ele aparece de verdade no canto
+   */
+  @media (max-width: 639px) {
+    .screen {
+      aspect-ratio: 4 / 3;
+      border-width: 6px;
+      border-radius: var(--r-md);
+    }
+
+    .neck,
+    .foot {
+      display: none;
+    }
+
+    .hud {
+      top: 5%;
+      left: 4%;
+      gap: 3px;
+      padding: 10px 12px 12px;
+      font-size: var(--fs-xs);
+    }
+
+    .fps b {
+      font-size: var(--fs-2xl);
+    }
+
+    .row {
+      grid-template-columns: 3px 4ch 4.6ch 4.6ch;
+      gap: 7px;
+    }
+
+    .row .n {
+      display: none;
+    }
+
+    .row i {
+      height: 10px;
+    }
+  }
 </style>

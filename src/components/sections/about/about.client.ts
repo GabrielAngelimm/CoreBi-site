@@ -344,3 +344,32 @@ async function play(): Promise<void> {
 }
 
 scene(desk, { reset, play: () => void play() });
+
+/*
+ * No celular a mesa não aparece: a janela do CoreBi vem numa coluna só, e cada programa chega
+ * na sua linha, um logo depois do outro, de cima para baixo.
+ */
+const phone = document.querySelector<HTMLElement>("[data-about-phone]");
+if (phone) {
+  const items = [...phone.querySelectorAll<HTMLElement>("[data-item]")];
+  let arrivals: Animation[] = [];
+  scene(phone, {
+    reset: () => {
+      for (const a of arrivals) a.cancel();
+      arrivals = [];
+      phone.dataset["state"] = "start";
+    },
+    play: () => {
+      delete phone.dataset["state"];
+      arrivals = items.map((item, i) =>
+        item.animate(
+          [
+            { opacity: 0, transform: "translateY(8px)" },
+            { opacity: 1, transform: "none" },
+          ],
+          { duration: 420, delay: 120 + i * 70, easing: EASE_OUT, fill: "backwards" },
+        ),
+      );
+    },
+  });
+}

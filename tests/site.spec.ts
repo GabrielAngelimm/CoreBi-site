@@ -133,7 +133,8 @@ test.describe("página inicial", () => {
     expect(copied).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  test("os passos da instalação trocam ao clicar", async ({ page }) => {
+  test("os passos da instalação trocam ao clicar", async ({ page, isMobile }) => {
+    test.skip(isMobile, "no celular os passos são uma lista, sem abas");
     await page.goto("/");
     await page.locator("#instalar").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
     const tab = page.getByRole("tab", { name: /Passe pelo aviso/ });
@@ -425,6 +426,50 @@ test.describe("computador", () => {
 
 test.describe("celular", () => {
   test.skip(({ isMobile }) => !isMobile, "só no celular");
+
+  test("a abertura cabe na primeira tela, sem o mostrador", async ({ page }) => {
+    await page.goto("/");
+    const hero = page.locator("#abertura");
+    // no celular a abertura é só o símbolo, o título e os botões: os anéis e os ícones ficam no PC
+    await expect(hero.locator("[data-dial]")).toBeHidden();
+    const height = page.viewportSize()?.height ?? 0;
+    for (const button of await hero.locator(".actions > *").all()) {
+      await expect(button).toBeVisible();
+      await expect
+        .poll(() => button.evaluate((el) => el.getBoundingClientRect().bottom))
+        .toBeLessThanOrEqual(height);
+    }
+  });
+
+  test("o Sobre mostra o CoreBi como uma lista que chega item por item", async ({ page }) => {
+    await page.goto("/");
+    const about = page.locator("#sobre");
+    const app = about.locator("[data-about-phone]");
+    await expect(about.locator("[data-about]")).toBeHidden();
+    await about.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    await expect(app).toBeVisible();
+    await expect(app).not.toHaveAttribute("data-state", "start", { timeout: 5_000 });
+    const items = app.locator("[data-item]");
+    expect(await items.count()).toBeGreaterThan(4);
+    for (const item of await items.all()) await expect(item).toHaveCSS("opacity", "1");
+  });
+
+  test("na instalação, os passos viram uma lista que acende até o app conferir", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const section = page.locator("#instalar");
+    const list = section.locator("[data-install-phone]");
+    await expect(section.getByRole("tablist")).toBeHidden();
+    await section.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    await expect(list).toBeVisible();
+    await expect(list.locator("[data-step]")).toHaveCount(4);
+    // a cena acende os passos um depois do outro e termina no mesmo estado que o HTML traz
+    await expect(list).not.toHaveAttribute("data-state", "start", { timeout: 5_000 });
+    await expect(list.locator("[data-lit]")).toHaveCount(0);
+    await expect(section.locator("#panel-conferir")).toBeVisible();
+    await expect(section.locator("#panel-aviso")).toBeHidden();
+  });
 
   test("o cabeçalho abre as seções e leva até a escolhida", async ({ page }) => {
     await page.goto("/");

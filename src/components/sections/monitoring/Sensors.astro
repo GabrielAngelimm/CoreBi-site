@@ -330,4 +330,35 @@ const reads = [
       gap: 24px 16px;
     }
   }
+
+  /*
+   * celular: a placa vem logo depois do texto, menor, e as leituras embaixo dela, onde cada
+   * uma chega quando a sua peça assenta (o texto vira parte da coluna para poder trocar a ordem)
+   */
+  @media (max-width: 639px) {
+    #monitoramento :global(.split) {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+
+    #monitoramento :global(.split > .text) {
+      display: contents;
+    }
+
+    #monitoramento :global(.split > .demo) {
+      order: 1;
+      margin-top: 32px;
+    }
+
+    .board {
+      width: min(84%, 320px);
+    }
+
+    .reads {
+      order: 2;
+      margin-top: 32px;
+    }
+  }
 </style>

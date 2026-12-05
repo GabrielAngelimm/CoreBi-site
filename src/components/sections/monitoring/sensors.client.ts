@@ -187,9 +187,14 @@ async function play(): Promise<void> {
   pulse(tick, 1000, 6);
 }
 
-scene(board, {
+// no celular a placa vem antes das leituras e a seção é mais alta que a tela: a cena espera a
+// placa estar quase toda à vista
+const phone = matchMedia("(max-width: 639px)").matches;
+
+scene(phone ? model : board, {
   reset,
   play: () => void play(),
+  ...(phone ? { threshold: 0.7 } : {}),
   // de volta à seção, com a placa já montada: só as leituras ficam vivas de novo
   again: () => {
     if ("live" in board.dataset) pulse(tick, 1000, 6);

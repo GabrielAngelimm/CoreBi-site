@@ -195,6 +195,13 @@
   }
 }
 
+/* celular: as seções respiram menos, para cada uma caber perto de uma tela */
+@media (max-width: 639px) {
+  :root {
+    --section-y: 64px;
+  }
+}
+
 /* mais contraste: fios mais fortes e o texto de apoio um degrau mais claro */
 @media (prefers-contrast: more) {
   :root {

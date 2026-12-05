@@ -71,6 +71,25 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
       ))}
     </div>
 
+    <!--
+      no celular: os passos numa lista parada, com o texto de cada um à vista; o código para
+      conferir vem embaixo (a tela do passo 1 sem o PowerShell)
+    -->
+    <ol class="phone-steps" data-install-phone>
+      {installSteps.map((step, i) => (
+        <li class="p-step" data-step>
+          <span class="p-marker num" aria-hidden="true">
+            {i === installSteps.length - 1 ? <Icon name="check" /> : i + 1}
+          </span>
+          <span class="p-text">
+            <b>{step.title}</b>
+            <span class="p-desc">{step.text}</span>
+          </span>
+          {i < installSteps.length - 1 && <span class="p-seg" aria-hidden="true" />}
+        </li>
+      ))}
+    </ol>
+
     <div class="stage">
       <!-- 1. conferir o arquivo -->
       <div
@@ -1361,6 +1380,135 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
 
     .main {
       padding: 16px;
+    }
+  }
+
+  /* --- no celular, os passos em lista (fica de fora no computador) --- */
+  .phone-steps {
+    display: none;
+  }
+
+  @media (max-width: 639px) {
+    .layout {
+      display: block;
+      margin-top: 32px;
+    }
+
+    .tabs {
+      display: none;
+    }
+
+    .phone-steps {
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    /* o mesmo trajeto do computador: cada passo é um ponto numa linha que desce */
+    .p-step {
+      position: relative;
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr);
+      gap: 16px;
+      padding-bottom: 24px;
+    }
+
+    .p-step:last-child {
+      padding-bottom: 0;
+    }
+
+    .p-step:not(:last-child)::before,
+    .p-seg {
+      content: "";
+      position: absolute;
+      left: 15px;
+      top: 38px;
+      bottom: 6px;
+      width: 2px;
+      border-radius: 2px;
+    }
+
+    .p-step:not(:last-child)::before {
+      background: var(--panel-3);
+    }
+
+    .p-seg {
+      background: var(--signal-hi);
+      transform-origin: top;
+      transition: transform 280ms linear;
+    }
+
+    .p-marker {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--signal);
+      color: var(--on-signal);
+      font: 600 var(--fs-md) / 1 var(--font-num);
+      transition:
+        background-color 200ms ease,
+        box-shadow 200ms ease,
+        color 200ms ease;
+    }
+
+    .p-marker :global(.icon) {
+      width: 16px;
+      height: 16px;
+      stroke-width: 2.4;
+    }
+
+    .p-text {
+      padding-top: 5px;
+    }
+
+    .p-text b {
+      display: block;
+      font: 500 var(--fs-lg) / 1.25 var(--font-display);
+      color: var(--ink);
+    }
+
+    .p-desc {
+      display: block;
+      padding-top: 4px;
+      font-size: var(--fs-md);
+      line-height: 1.5;
+      color: var(--muted);
+      text-wrap: pretty;
+    }
+
+    /*
+     * começo da cena (install-steps.client.ts): os pontos são aros vazios e a linha está
+     * apagada; cada passo acende na sua vez (data-lit). O texto fica sempre à vista
+     */
+    [data-install-phone][data-state="start"] .p-step:not([data-lit]) .p-marker {
+      background: var(--bg);
+      box-shadow: inset 0 0 0 2px var(--panel-3);
+      color: var(--faint);
+    }
+
+    [data-install-phone][data-state="start"] .p-step:not([data-lit]) .p-seg {
+      transform: scaleY(0);
+    }
+
+    /* do palco, só o código para conferir: sem o PowerShell e sem as outras telas */
+    .stage {
+      display: block;
+      margin-top: 28px;
+    }
+
+    .panel:not(#panel-conferir),
+    #panel-conferir :global(.win) {
+      display: none;
+    }
+
+    #panel-conferir .check {
+      margin-top: 0;
     }
   }
 
