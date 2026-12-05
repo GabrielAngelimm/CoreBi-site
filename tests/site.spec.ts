@@ -244,6 +244,43 @@ test.describe("página inicial", () => {
       await expect(seg).toHaveCSS("transform", "none");
   });
 
+  test("cada cena toca uma vez: quem volta encontra a seção como ela terminou", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const apps = page.locator("#apps");
+    const pack = apps.locator("[data-apps]");
+    const board = page.locator("#monitoramento");
+    const visit = (id: string) =>
+      page
+        .locator(`#${id}`)
+        .evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    const leave = async () => {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(apps).not.toBeInViewport();
+    };
+    // a primeira visita toca a cena até o fim
+    await visit("monitoramento");
+    await expect(board).not.toHaveAttribute("data-state", "start", { timeout: 8_000 });
+    await visit("apps");
+    await expect(pack).toHaveAttribute("data-state", "run", { timeout: 5_000 });
+    await expect(pack).not.toHaveAttribute("data-state", /./, { timeout: 8_000 });
+    // na volta, nada recomeça: a fila segue instalada e as peças da placa ficam paradas no lugar
+    await leave();
+    await visit("apps");
+    await page.waitForTimeout(600);
+    await expect(pack).not.toHaveAttribute("data-state", /./);
+    await expect(pack.locator("[data-cta]")).toBeHidden();
+    await expect(pack.locator("[data-n]")).toHaveText("10");
+    expect(await apps.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+    await visit("monitoramento");
+    await page.waitForTimeout(600);
+    const moving = await board
+      .locator("[data-piece]")
+      .evaluateAll((els) => els.filter((el) => el.getAnimations().length > 0).length);
+    expect(moving).toBe(0);
+  });
+
   test("todo número usa algarismos de largura fixa", async ({ page }) => {
     await page.goto("/");
     // o atalho `font:` de um componente zera o font-variant-numeric; `.num` tem de vencer sempre

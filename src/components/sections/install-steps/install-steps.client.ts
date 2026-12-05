@@ -4,6 +4,8 @@
  * próximo; o trecho da linha até o ponto seguinte enche nesse tempo. O mouse ou o foco nos passos
  * seguram o tempo; um clique leva ao passo e o passeio segue dali. Termina em "Pronto para usar",
  * com o gráfico do processador andando ao vivo por alguns segundos.
+ * O passeio toca uma vez por visita: ao sair, o tempo para onde estava, e ao voltar segue dali;
+ * se já chegou ao fim, só o gráfico volta a andar ao vivo, sem se desenhar de novo.
  * As animações de cada tela são CSS e recomeçam quando a tela volta (classe "playing").
  */
 import { decimal } from "@/lib/format";
@@ -97,6 +99,7 @@ const chart = (() => {
 
   let temps = [...first];
   let id = 0;
+  let drawn = false;
   let slide: Animation | undefined;
   let rideHead: Animation | undefined;
 
@@ -120,15 +123,38 @@ const chart = (() => {
     return Math.round(Math.min(55, Math.max(49, v)) * 10) / 10;
   }
 
+  /** Volta à curva do começo, parada (outro passo na tela, ou antes de a entrada terminar). */
   function stop(): void {
     id++;
+    drawn = false;
     slide?.cancel();
     rideHead?.cancel();
     svg.style.clipPath = "";
+    head.style.right = "";
     temps = [...first];
     draw(temps);
     place(px(temps.at(-1) ?? 0));
     read(temps.at(-1) ?? 0);
+  }
+
+  /** A seção saiu da tela: a curva fica como está, só sem a leitura que vinha chegando. */
+  function pause(): void {
+    if (!drawn) return stop();
+    id++;
+    slide?.cancel();
+    rideHead?.cancel();
+    if (temps.length > first.length) temps.shift();
+    draw(temps);
+    place(px(temps.at(-1) ?? 0));
+    read(temps.at(-1) ?? 0);
+  }
+
+  /** De volta à seção no último passo: só o ao vivo, ou tudo, se a entrada não terminou. */
+  function resume(): void {
+    if (still) return;
+    if (!drawn) return void play();
+    id++;
+    void live(id);
   }
 
   async function play(): Promise<void> {
@@ -165,8 +191,13 @@ const chart = (() => {
     svg.style.clipPath = "";
     place(px(temps[end] ?? 0));
     read(temps[end] ?? 0);
+    drawn = true;
+    await live(run);
+  }
 
-    // ao vivo: uma leitura por segundo, por alguns segundos
+  /** Ao vivo: uma leitura por segundo, por alguns segundos, e para. */
+  async function live(run: number): Promise<void> {
+    const H = plot.clientHeight;
     for (let n = 0; n < LIVE; n++) {
       temps.push(next(temps.at(-1) ?? 52));
       draw(temps);
@@ -201,7 +232,7 @@ const chart = (() => {
     }
   }
 
-  return { play: () => void play(), stop };
+  return { play: () => void play(), stop, pause, resume };
 })();
 
 tabs.forEach((tab, i) => {
@@ -247,18 +278,23 @@ row.addEventListener("change", () => {
   }
 });
 
-// o passeio recomeça do primeiro passo a cada vez que a seção entra na tela
+// o passeio começa do primeiro passo na primeira vez que a seção aparece; nas outras, segue
+// de onde parou, e no fim só o gráfico volta a andar
 let away = true;
+let started = false;
 new IntersectionObserver(
   ([entry]) => {
     if (!entry) return;
     inView = entry.isIntersecting && entry.intersectionRatio >= 0.35;
     if (!entry.isIntersecting) {
       away = true;
-      chart.stop();
+      chart.pause();
     } else if (inView && away) {
       away = false;
-      if (!still) show(0);
+      if (!started) {
+        started = true;
+        if (!still) show(0);
+      } else if (current === last) chart.resume();
     }
     hold();
   },

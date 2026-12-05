@@ -4,7 +4,7 @@
  */
 export const features = {
   overlay: {
-    text: "FPS, CPU, GPU, VRAM e RAM num canto da tela. Lido\u00a0pelo\u00a0Windows, sem injetar nada no jogo.",
+    text: "FPS, CPU, GPU, VRAM e RAM num canto da tela. Tudo lido pelo\u00a0Windows, sem injetar nada no jogo.",
   },
   benchmark: {
     text: "Rode o benchmark antes e depois da troca. O histórico guarda os dois e mostra quanto o\u00a0PC\u00a0ganhou.",

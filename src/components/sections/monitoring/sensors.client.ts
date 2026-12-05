@@ -4,7 +4,8 @@
  * deslizando até o encaixe e a placa de vídeo no slot de cima. Quando cada peça assenta, a
  * leitura dela chega embaixo e o medidor enche até o valor. Depois os números ficam vivos por
  * uns seis segundos, uma leitura por segundo como no app, e o tom de cada peça acompanha o
- * número. Então tudo descansa. O HTML já traz o estado final.
+ * número. Então tudo descansa. A montagem toca uma vez por visita: ao voltar, a placa já está
+ * montada e só os números mexem de novo por uns segundos. O HTML já traz o estado final.
  */
 import { burst, random, required, scene, wait } from "@/scripts/motion";
 import { decimal, integer } from "@/lib/format";
@@ -186,4 +187,11 @@ async function play(): Promise<void> {
   pulse(tick, 1000, 6);
 }
 
-scene(board, { reset, play: () => void play() });
+scene(board, {
+  reset,
+  play: () => void play(),
+  // de volta à seção, com a placa já montada: só as leituras ficam vivas de novo
+  again: () => {
+    if ("live" in board.dataset) pulse(tick, 1000, 6);
+  },
+});

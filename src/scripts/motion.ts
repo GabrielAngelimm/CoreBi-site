@@ -4,50 +4,6 @@ export const prefersReducedMotion = (): boolean =>
   matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Repete `tick` a cada `ms` só enquanto `el` está na tela e a aba está aberta.
- * Assim nenhuma animação gasta CPU fora da vista.
- */
-export function loopWhileVisible(el: Element, tick: () => void, ms: number): void {
-  if (prefersReducedMotion()) return;
-  let timer: number | undefined;
-  let visible = false;
-  const sync = () => {
-    const run = visible && document.visibilityState === "visible";
-    if (run && timer === undefined) timer = window.setInterval(tick, ms);
-    if (!run && timer !== undefined) {
-      window.clearInterval(timer);
-      timer = undefined;
-    }
-  };
-  new IntersectionObserver((entries) => {
-    visible = entries.some((e) => e.isIntersecting);
-    sync();
-  }).observe(el);
-  document.addEventListener("visibilitychange", sync);
-}
-
-/**
- * Chama `play` quando `el` aparece na tela (pelo menos `threshold` dele à vista) e de novo
- * cada vez que volta depois de ter saído por completo. Com movimento reduzido, nunca chama.
- */
-export function onEachEntry(el: Element, play: () => void, threshold = 0.4): void {
-  if (prefersReducedMotion()) return;
-  let away = true;
-  new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) away = true;
-        else if (away && entry.intersectionRatio >= threshold) {
-          away = false;
-          play();
-        }
-      }
-    },
-    { threshold: [0, threshold] },
-  ).observe(el);
-}
-
-/**
  * Repete `tick` a cada `ms`, `times` vezes, e para. Chamar de novo cancela a rodada anterior.
  * Serve para uma animação ficar viva por alguns segundos e depois descansar.
  */
@@ -120,56 +76,49 @@ export function required<T extends Element = HTMLElement>(root: ParentNode, sele
 
 export const random = (min: number, max: number) => min + Math.random() * (max - min);
 
-/** Resolve quando `el` está na tela e a aba está aberta; serve para pausar laços longos. */
-export function whenVisible(el: Element): Promise<void> {
-  return new Promise((resolve) => {
-    const check = (visible: boolean) => {
-      if (!visible || document.visibilityState !== "visible") return false;
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", onTab);
-      resolve();
-      return true;
-    };
-    let inView = false;
-    const observer = new IntersectionObserver((entries) => {
-      inView = entries.some((e) => e.isIntersecting);
-      check(inView);
-    });
-    const onTab = () => check(inView);
-    document.addEventListener("visibilitychange", onTab);
-    observer.observe(el);
-  });
-}
-
 /**
  * Uma cena que toca quando aparece: `reset` põe o começo (sem animar) e `play` conta a
- * história. O começo é posto antes de a pessoa ver: no carregamento, se a cena ainda está fora
- * da tela, e sempre que ela sai por completo. Assim nunca se vê o fim pular para o começo.
+ * história. Ela toca uma vez por visita, na primeira vez que a seção aparece; ao voltar, a seção
+ * já está como terminou, e só recarregar a página toca de novo. É o que a Nielsen Norman Group
+ * recomenda para animação de rolagem, e o padrão do GSAP. O começo é posto antes de a pessoa ver,
+ * no carregamento, enquanto a cena ainda não está à vista. `again`, se houver, roda a cada volta
+ * depois da primeira: serve para as leituras ao vivo mexerem de novo, sem refazer a entrada.
  * Sem JavaScript, ou com movimento reduzido, fica o estado final que veio no HTML.
  */
 export function scene(
   el: Element,
-  { reset, play, threshold = 0.45 }: { reset: () => void; play: () => void; threshold?: number },
+  {
+    reset,
+    play,
+    again,
+    threshold = 0.45,
+  }: { reset: () => void; play: () => void; again?: () => void; threshold?: number },
 ): void {
   if (prefersReducedMotion()) return;
-  let away = true;
   let first = true;
-  new IntersectionObserver(
+  let played = false;
+  let away = true;
+  const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
+        const seen = entry.isIntersecting && entry.intersectionRatio >= threshold;
         if (first) {
           first = false;
-          if (!entry.isIntersecting) reset();
+          if (!seen) reset();
         }
-        if (!entry.isIntersecting) {
-          if (!away) reset();
-          away = true;
-        } else if (away && entry.intersectionRatio >= threshold) {
+        if (!entry.isIntersecting) away = true;
+        else if (seen && away) {
           away = false;
-          play();
+          if (played) again?.();
+          else {
+            played = true;
+            play();
+            if (!again) observer.disconnect();
+          }
         }
       }
     },
     { threshold: [0, threshold] },
-  ).observe(el);
+  );
+  observer.observe(el);
 }

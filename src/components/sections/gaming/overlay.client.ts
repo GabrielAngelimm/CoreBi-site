@@ -2,7 +2,8 @@
  * OverlayBi: primeiro o atalho. Ctrl, Shift e O descem um depois do outro e acendem na cor do
  * CoreBi; quando o O chega ao fundo, o overlay abre de cima para baixo (clip-path, como um painel
  * que desce) e as teclas voltam juntas. Depois o FPS e o tempo de quadro variam como numa partida
- * por uns dez segundos, e param.
+ * por uns dez segundos, e param. O atalho toca uma vez por visita: ao voltar, o overlay já está
+ * aberto e só o FPS volta a variar.
  */
 import { decimal } from "@/lib/format";
 import { burst, random, required, scene, wait } from "@/scripts/motion";
@@ -88,4 +89,5 @@ scene(monitor, {
     );
     live(frame, 900, 10);
   },
+  again: () => live(frame, 900, 10),
 });
