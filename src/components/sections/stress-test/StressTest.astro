@@ -1,135 +1,124 @@
 ---
 /**
- * Teste de carga: um gráfico da temperatura ao longo dos 10 minutos, com a linha de corte.
- * A demonstração alterna sozinha entre dois PCs: um com cooler bom, que passa, e um com
- * cooler fraco, que bate no limite e para. Ninguém precisa clicar para ver as duas.
+ * Teste de carga: as listras do calor. Dois PCs rodam o mesmo teste de 10 minutos ao mesmo
+ * tempo, cada um na sua faixa. Cada listra resume 10 s do teste: a altura é a temperatura do
+ * processador naquele trecho, do pé da faixa até o teto tracejado, que é o corte (90 °C, o
+ * padrão do app), e o brilho sobe junto, sempre na mesma cor. As marquinhas no pé são o teste
+ * inteiro, então o que fica só em marquinha é o que o PC não aguentou.
+ *
+ * O de cooler fraco sobe rápido, encosta no teto aos 3:10 e o teste para sozinho; o de cooler
+ * bom assenta bem abaixo dele e vai até o fim. O HTML já traz esse fim (o estado sem JavaScript
+ * e com movimento reduzido); a cena começa as duas faixas vazias e levanta as listras das duas
+ * juntas, no mesmo relógio.
  */
 import Section from "@/components/layout/Section.astro";
-import { decimal } from "@/lib/format";
-import { scenarios, stress } from "@/data/stress";
+import Split from "@/components/layout/Split.astro";
+import Icon from "@/components/ui/Icon.astro";
+import SectionHead from "@/components/ui/SectionHead.astro";
+import { clock, decimal, tidy } from "@/lib/format";
+import { captions, elapsed, level, scenarios, series, stress, stripes, tone } from "@/data/stress";
 
-const { min, max, cut, steps } = stress;
-const W = 600;
-const H = 220;
-const x = (step: number) => (step / steps) * W;
-const y = (t: number) => H - ((t - min) / (max - min)) * H;
+const { cut, steps, stripe } = stress;
+const seconds = steps * 5;
+const count = seconds / stripe;
 
-// Estado sem JavaScript (e com movimento reduzido): o PC com cooler bom, teste completo.
-const good = scenarios[0];
-const curve = (top: number, k: number) =>
-  Array.from({ length: steps + 1 }, (_, i) => top - (top - stress.start) * Math.exp(-k * i));
-const line = (values: number[]) =>
-  values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
-const cpu = curve(good.cpu, good.k);
-const gpu = curve(good.gpu, good.k * 0.8);
-const cpuLine = line(cpu);
-const gpuLine = line(gpu);
-const peak = decimal(Math.max(...cpu));
+const runs = scenarios.map((s) => {
+  const data = series(s);
+  const last = data.cpu.at(-1) ?? stress.start;
+  return { ...s, ...data, last, bands: stripes(data.cpu), reach: (data.stop ?? steps) / steps };
+});
+const [weak, good] = runs;
+if (!weak || !good || weak.stop === null || good.stop !== null) {
+  throw new Error("Cenários do teste de carga trocados");
+}
+const peak = Math.round(Math.max(...good.cpu));
 
-const grid = [40, 60, 80].map((t) => ({ t, y: y(t) }));
-const cutY = (y(cut) / H) * 100;
+/** A régua do tempo, de 2 em 2 minutos. */
+const marks = [0, 2, 4, 6, 8, 10];
+
+const lead = tidy(
+  "Processador, placa de vídeo e memória a 100\u00a0% por 10\u00a0minutos, para ver se o " +
+    "cooler dá conta. Se esquentar demais, o teste para\u00a0sozinho.",
+);
 ---
 
 <Section id="teste" label="teste-title">
-  <div class="wrap layout">
-    <div>
-      <h2 id="teste-title" class="h2">
-        Teste o seu PC até o limite.
-      </h2>
-      <p class="lead">
-        O CoreBi deixa o PC no máximo por alguns minutos e mostra se ele fica estável e se a
-        refrigeração dá conta.
-      </p>
-      <p class="lead">Esquentou demais? O teste para sozinho.</p>
-    </div>
+  <Split>
+    <Fragment slot="text">
+      <SectionHead
+        id="teste-title"
+        layout="stack"
+        title="Leve o PC ao limite."
+        soft={"Sem passar do\u00a0ponto."}
+      />
+      <p class="lead">{lead}</p>
+    </Fragment>
 
-    <div
-      class="card"
+    <figure
+      class="heat"
       data-stress
-      role="group"
-      aria-label="Exemplo do teste de carga: temperatura do processador e da placa de vídeo"
+      style={{ "--cells": count }}
+      role="img"
+      aria-label={`Exemplo do teste de carga com dois PCs ao mesmo tempo. No de cooler fraco, o processador chega a ${cut} °C aos ${elapsed(weak.stop)} e o teste para sozinho. No de cooler bom, ele aguenta os 10 minutos sem passar de ${peak} °C.`}
     >
-      <header>
-        <div>
-          <b>Teste de carga</b>
-          <span>CPU, GPU e RAM em 100 % por 10 min</span>
-        </div>
-        <div class="pcs" role="group" aria-label="Escolha o PC do exemplo">
-          {scenarios.map((s, i) => (
-            <button type="button" aria-pressed={i === 0 ? "true" : "false"} data-scenario={i}>
-              {s.label}
-            </button>
-          ))}
-        </div>
-      </header>
-
-      <div class="chart">
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-          {grid.map((g) => (
-            <path class="grid" d={`M0 ${g.y}H${W}`} />
-          ))}
-          <path class="area" d={`${cpuLine}L${W} ${H}L0 ${H}Z`} data-area></path>
-          <path class="gpu" d={gpuLine} data-gpu-line></path>
-          <path class="cpu" d={cpuLine} data-cpu-line></path>
-          <path class="cut" d={`M0 ${y(cut)}H${W}`}></path>
-        </svg>
-        <div class="y-labels" aria-hidden="true">
-          {grid.map((g) => (
-            <span style={`top:${(g.y / H) * 100}%`}>{g.t}°</span>
-          ))}
-        </div>
-        <span class="cut-label" style={`top:${cutY}%`}>
-          limite {cut} °C, o teste para aqui
+      <div class="top" aria-hidden="true">
+        <span class="name">
+          <Icon name="cpu" />
+          Teste de carga
         </span>
-        <i class="tip cpu-tip" data-cpu-tip style={`left:100%;top:${(y(good.cpu) / H) * 100}%`}></i>
-        <i class="tip gpu-tip" data-gpu-tip style={`left:100%;top:${(y(good.gpu) / H) * 100}%`}></i>
-        <div class="x-labels" aria-hidden="true">
-          <span>0</span>
-          <span>5 min</span>
-          <span>10 min</span>
-        </div>
+        <span class="clock num" data-clock>
+          {clock(seconds)}
+        </span>
       </div>
 
-      <dl class="reads">
-        <div>
-          <dt style="--c:var(--cpu)">
-            <i></i>Processador
-          </dt>
-          <dd>
-            <span class="num" data-cpu>
-              {decimal(cpu.at(-1) ?? good.cpu)}
+      {runs.map((r) => (
+        <div
+          class="run"
+          data-run={r.key}
+          data-state={r.stop === null ? "done" : "stop"}
+          style={{ "--reach": r.reach }}
+          aria-hidden="true"
+        >
+          <div class="line">
+            <span class="who">{r.label}</span>
+            <span class="temp">
+              <span class="num" data-temp>
+                {decimal(r.last)}
+              </span>
+              <small>°C</small>
             </span>
-            <small>°C</small>
-          </dd>
-        </div>
-        <div>
-          <dt style="--c:var(--gpu)">
-            <i></i>Placa de vídeo
-          </dt>
-          <dd>
-            <span class="num" data-gpu>
-              {decimal(gpu.at(-1) ?? good.gpu)}
+          </div>
+          <div class="ribbon">
+            <span class="ceiling">
+              <small>{cut}&nbsp;°C</small>
             </span>
-            <small>°C</small>
-          </dd>
+            <div class="bars dots">
+              {Array.from({ length: count }, () => (
+                <i />
+              ))}
+            </div>
+            <div class="bars">
+              {r.bands.map((t) => (
+                <i style={{ "--h": level(t).toFixed(3), "--o": tone(t).toFixed(3) }} data-bar />
+              ))}
+            </div>
+            <div class="now" data-head>
+              <i />
+            </div>
+          </div>
+          <p class="note" data-note>
+            {r.stop === null ? captions.done(peak) : captions.stopped(r.stop)}
+          </p>
         </div>
-        <div>
-          <dt>Tempo</dt>
-          <dd>
-            <span class="num" data-clock>
-              10:00
-            </span>
-            <small>de 10:00</small>
-          </dd>
-        </div>
-      </dl>
+      ))}
 
-      <p class="message ok" data-message aria-live="polite">
-        <i></i>
-        <span>Aprovado: estável por 10 min, sem erros. Máxima de {peak} °C.</span>
-      </p>
-    </div>
-  </div>
+      <div class="axis" aria-hidden="true">
+        {marks.map((m) => (
+          <span style={{ "--at": m / 10 }}>{m === 10 ? "10 min" : m}</span>
+        ))}
+      </div>
+    </figure>
+  </Split>
 </Section>
 
 <script>
@@ -137,293 +126,214 @@ const cutY = (y(cut) / H) * 100;
 </script>
 
 <style>
-  .layout {
+  .lead {
+    text-wrap: balance;
+  }
+
+  .heat {
+    --ribbon-h: clamp(52px, 9.6svh, 104px);
     display: grid;
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    gap: 96px;
-    align-items: center;
+    gap: clamp(20px, 3svh, 32px);
+    width: min(100%, 680px);
+    margin: 0 auto;
   }
 
-  .card {
-    overflow: hidden;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: var(--paper);
-    box-shadow: var(--shadow-md);
-  }
-
-  header {
+  /* --- o nome do teste e o relógio dele --- */
+  .top {
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 24px 32px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  header b {
-    display: block;
-    margin-bottom: 4px;
-    font: 500 var(--text-xl)/1.1 var(--font-display);
-    color: var(--ink);
-  }
-
-  header span {
-    font-size: var(--text-sm);
-    color: var(--faint);
-  }
-
-  /* qual PC está no exemplo; troca sozinho, mas também dá para escolher */
-  .pcs {
-    display: flex;
-    gap: 4px;
-    margin-left: auto;
-    padding: 4px;
-    border-radius: var(--radius-pill);
-    background: var(--tint);
-  }
-
-  .pcs button {
-    height: 32px;
-    padding: 0 14px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    font: 500 var(--text-sm)/1 var(--font-display);
-    color: var(--muted);
-    cursor: pointer;
-    transition:
-      background-color 0.2s,
-      color 0.2s;
-  }
-
-  .pcs button[aria-pressed="true"] {
-    background: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent-line);
-    color: var(--on-accent);
-  }
-
-  .chart {
-    position: relative;
-    height: 240px;
-    margin: 32px 32px 0 64px;
-  }
-
-  .chart svg {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-
-  .chart path {
-    fill: none;
-    vector-effect: non-scaling-stroke;
-  }
-
-  .grid {
-    stroke: var(--line);
-    stroke-dasharray: 3 4;
-  }
-
-  .area {
-    fill: var(--cpu-soft) !important;
-    transition: fill 0.4s;
-  }
-
-  .cpu {
-    stroke: var(--cpu);
-    stroke-width: 2.5;
-    stroke-linejoin: round;
-    transition: stroke 0.4s;
-  }
-
-  .gpu {
-    stroke: var(--gpu);
-    stroke-width: 2;
-    stroke-linejoin: round;
-  }
-
-  .cut {
-    stroke: var(--danger);
-    stroke-width: 1.5;
-    stroke-dasharray: 6 5;
-  }
-
-  /* quando o teste para no limite, a linha do processador fica vermelha */
-  [data-state="stop"] .cpu {
-    stroke: var(--danger);
-  }
-
-  [data-state="stop"] .area {
-    fill: var(--danger-soft) !important;
-  }
-
-  [data-state="stop"] .cpu-tip {
-    background: var(--danger);
-  }
-
-  .y-labels span {
-    position: absolute;
-    left: -40px;
-    translate: 0 -50%;
-    font: 500 var(--text-xs)/1 var(--font-readout);
-    color: var(--faint);
-  }
-
-  .cut-label {
-    position: absolute;
-    right: 0;
-    translate: 0 calc(-100% - 6px);
-    font: 500 var(--text-xs)/1 var(--font-display);
-    color: var(--danger-text);
-  }
-
-  .tip {
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    border: 2px solid var(--paper);
-    border-radius: 50%;
-    translate: -50% -50%;
-  }
-
-  .cpu-tip {
-    background: var(--cpu);
-  }
-
-  .gpu-tip {
-    background: var(--gpu);
-  }
-
-  .x-labels {
-    display: flex;
     justify-content: space-between;
-    margin-top: 8px;
-    font: 500 var(--text-xs)/1 var(--font-readout);
-    color: var(--faint);
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--edge);
   }
 
-  .reads {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin: 32px 32px 0;
-    padding-top: 20px;
-    border-top: 1px solid var(--line);
-  }
-
-  .reads div + div {
-    padding-left: 24px;
-    border-left: 1px solid var(--line);
-  }
-
-  dt {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-    font: 500 var(--text-sm)/1 var(--font-display);
-    color: var(--faint);
-  }
-
-  dt i {
-    width: 10px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--c);
-  }
-
-  dd {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    margin: 0;
-  }
-
-  dd .num {
-    font: 600 var(--num-md)/1 var(--font-readout);
-    color: var(--ink);
-  }
-
-  small {
-    font: 500 var(--text-md)/1 var(--font-display);
-    color: var(--faint);
-  }
-
-  /* altura fixa: trocar a mensagem nunca empurra o cartão */
-  .message {
+  .name {
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 48px;
-    margin: 24px 32px 32px;
-    padding: 12px 16px;
-    border-radius: var(--radius-sm);
-    background: var(--tint);
-    font: 500 var(--text-md)/1.35 var(--font-display);
+    font: 500 var(--fs-lg) / 1.2 var(--font-display);
+    color: var(--ink);
+  }
+
+  .name :global(.icon) {
+    width: 22px;
+    height: 22px;
+    color: var(--signal);
+  }
+
+  .clock {
+    font: 600 var(--fs-2xl) / 1 var(--font-num);
+    letter-spacing: 0.01em;
+    color: var(--muted);
+  }
+
+  /* --- cada PC: o nome, a temperatura agora, a faixa e o resultado --- */
+  .run {
+    display: grid;
+    gap: 12px;
+  }
+
+  .line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .who {
+    font: 500 var(--fs-md) / 1.2 var(--font-display);
     color: var(--text);
   }
 
-  .message i {
-    flex: none;
-    width: 8px;
-    height: 8px;
+  .temp {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    font: 600 var(--num-md) / 1 var(--font-num);
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .temp > .num {
+    transition: color var(--dur-ui) ease;
+  }
+
+  .temp small {
+    font: 400 var(--fs-sm) / 1 var(--font-text);
+    letter-spacing: 0;
+    color: var(--faint);
+  }
+
+  /*
+   * A faixa: as listras ficam em pé sobre a mesma linha, cada uma da altura da temperatura, e o
+   * teto tracejado em cima é o corte. Embaixo de tudo, uma marquinha por listra mostra o teste
+   * inteiro. A ponta passa um pouco da faixa em cima e embaixo.
+   */
+  /* o cursor do tempo anda por translate; o clip na horizontal não deixa ele alargar a página */
+  .ribbon {
+    position: relative;
+    height: var(--ribbon-h);
+    overflow-x: clip;
+  }
+
+  .ceiling {
+    position: absolute;
+    inset: 0 0 auto;
+    border-top: 1px dashed var(--edge-2);
+  }
+
+  /* o rótulo do teto, no canto: as listras do cooler bom nunca chegam tão alto */
+  .ceiling small {
+    position: absolute;
+    top: 6px;
+    right: 0;
+    font: 400 var(--fs-2xs) / 1 var(--font-text);
+    color: var(--faint);
+  }
+
+  .bars {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--cells), minmax(0, 1fr));
+    justify-items: center;
+    align-items: end;
+  }
+
+  /* cada listra é um traço fino de ponta redonda, no meio do seu trecho */
+  .bars i {
+    width: min(6px, 52%);
+    height: calc(var(--h) * 100%);
+    border-radius: 999px;
+    background: var(--signal);
+    opacity: var(--o);
+    transform-origin: 50% 100%;
+  }
+
+  /* o pé: um ponto por trecho, o teste inteiro, embaixo das listras */
+  .dots i {
+    width: 3px;
+    height: 3px;
     border-radius: 50%;
-    background: var(--signal-hi);
+    background: var(--edge-2);
+    opacity: 1;
   }
 
-  .message.ok i {
-    background: var(--success);
+  /* a ponta: onde o teste está agora. Anda inteira, como um carrinho, por transform */
+  .now {
+    position: absolute;
+    inset: -6px 0;
+    transform: translateX(calc(var(--reach) * 100%));
+    transition: opacity 400ms ease;
+    pointer-events: none;
   }
 
-  .message.stop {
-    background: var(--danger-soft);
-    color: var(--danger-text);
+  .now i {
+    position: absolute;
+    inset-block: 0;
+    left: -1px;
+    width: 1.5px;
+    border-radius: 1px;
+    background: var(--ink);
   }
 
-  .message.stop i {
-    background: var(--danger);
+  .run:is([data-state="done"], [data-state="stop"]) .now {
+    opacity: 0;
   }
 
-  @media (max-width: 900px) {
-    .layout {
-      grid-template-columns: 1fr;
-      gap: 48px;
-    }
+  .note {
+    min-height: 1.4em;
+    margin: 0;
+    font: 400 var(--fs-sm) / 1.4 var(--font-text);
+    color: var(--muted);
   }
 
-  @media (max-width: 600px) {
-    header {
-      flex-wrap: wrap;
-      padding: 20px;
+  .run[data-state="run"] .note {
+    opacity: 0;
+  }
+
+  /* --- a régua do tempo, embaixo das duas faixas --- */
+  .axis {
+    position: relative;
+    height: 14px;
+    margin-top: -8px;
+    font: 400 var(--fs-2xs) / 1 var(--font-text);
+    color: var(--faint);
+  }
+
+  .axis span {
+    position: absolute;
+    left: calc(var(--at) * 100%);
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .axis span:first-child {
+    transform: none;
+  }
+
+  .axis span:last-child {
+    transform: translateX(-100%);
+  }
+
+  @media (max-width: 560px) {
+    .heat {
+      --ribbon-h: 56px;
     }
 
-    .pcs {
-      margin-left: 0;
-    }
-
-    .chart {
-      height: 180px;
-      margin: 24px 20px 0 52px;
-    }
-
-    .cut-label {
-      display: none;
-    }
-
-    .reads {
-      margin: 24px 20px 0;
-    }
-
-    .reads div + div {
-      padding-left: 12px;
-    }
-
-    dd .num {
+    .temp {
       font-size: var(--num-sm);
     }
+  }
 
-    .message {
-      min-height: 66px;
-      margin: 20px;
+  /*
+   * celular: na faixa baixa, as listras do cooler bom chegam à altura do rótulo do teto. O
+   * rótulo fica só na faixa do cooler fraco, onde o canto está livre (o teste parou antes)
+   */
+  @media (max-width: 639px) {
+    .run[data-state="done"] .ceiling small {
+      display: none;
     }
   }
 </style>

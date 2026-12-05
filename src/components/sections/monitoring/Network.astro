@@ -1,0 +1,390 @@
+---
+/**
+ * Rede: o teste do CoreBi numa versão calma, na ordem do app. O fio acende do PC até o roteador
+ * e o tempo de resposta aparece embaixo dele; depois, do roteador até a internet. Com o caminho
+ * medido, a velocidade sobe: primeiro o download, depois o upload. No fim, uma frase curta diz
+ * como foi. O HTML já traz esse fim (o estado sem JavaScript e com movimento reduzido).
+ */
+import Section from "@/components/layout/Section.astro";
+import SectionHead from "@/components/ui/SectionHead.astro";
+import { networkTest as t } from "@/data/network";
+import { tidy } from "@/lib/format";
+
+/** Cada frase do veredito fica inteira: se a linha quebrar, quebra entre as duas. */
+const verdict = tidy(t.verdict)
+  .split(". ")
+  .map((sentence) => sentence.replaceAll(" ", " "))
+  .join(". ");
+---
+
+<Section id="rede" label="rede-title">
+  <SectionHead
+    id="rede-title"
+    layout="center"
+    title="Ache o culpado do lag."
+    soft="Na sua casa ou fora dela."
+    lead="O CoreBi mede o ping até o roteador e até a internet, depois testa download e upload. Tudo em meio minuto."
+  />
+
+  <div
+    class="test"
+    data-network
+    role="img"
+    aria-label={`Exemplo do teste de rede: ${t.ping.router} ms até o roteador, ${t.ping.internet} ms até a internet, download de ${t.speed.download} Mbps e upload de ${t.speed.upload} Mbps. ${t.verdict}`}
+  >
+    <!-- o caminho: o PC, o roteador e a internet, ligados por um fio que acende trecho a trecho -->
+    <div class="path" aria-hidden="true">
+      <span class="track"></span>
+      <span class="seg to-router">
+        <span class="fill" data-fill="router"></span>
+      </span>
+      <span class="seg to-net">
+        <span class="fill" data-fill="net"></span>
+      </span>
+
+      <span class="node" data-node="pc">
+        <span class="dot">
+          <i class="halo"></i>
+          <svg viewBox="0 0 24 24">
+            <rect x="3.5" y="5" width="17" height="11" rx="1.5"></rect>
+            <path d="M9.5 19.5h5M12 16v3.5"></path>
+          </svg>
+        </span>
+        <b>Seu PC</b>
+      </span>
+
+      <span class="node" data-node="router">
+        <span class="dot">
+          <i class="halo"></i>
+          <i class="wave" data-wave></i>
+          <svg viewBox="0 0 24 24">
+            <rect x="4" y="12" width="16" height="6" rx="1.5"></rect>
+            <path d="M7.5 12 6 6M16.5 12 18 6"></path>
+          </svg>
+        </span>
+        <b>Roteador</b>
+        <span class="ms">
+          <span class="num" data-ms>
+            {t.ping.router}
+          </span>
+          <small>ms</small>
+        </span>
+      </span>
+
+      <span class="node" data-node="net">
+        <span class="dot">
+          <i class="halo"></i>
+          <i class="wave" data-wave></i>
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="7.5"></circle>
+            <path d="M4.5 12h15M12 4.5c-3 3.5-3 11.5 0 15M12 4.5c3 3.5 3 11.5 0 15"></path>
+          </svg>
+        </span>
+        <b>Internet</b>
+        <span class="ms">
+          <span class="num" data-ms>
+            {t.ping.internet}
+          </span>
+          <small>ms</small>
+        </span>
+      </span>
+    </div>
+
+    <!-- a velocidade, nos dois sentidos -->
+    <div class="speeds" aria-hidden="true">
+      <div class="speed down">
+        <span class="label">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"></path>
+          </svg>
+          Download
+        </span>
+        <span class="value">
+          <b class="num" data-speed="down">
+            {t.speed.download}
+          </b>
+          <small>Mbps</small>
+        </span>
+      </div>
+      <div class="speed up">
+        <span class="label">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"></path>
+          </svg>
+          Upload
+        </span>
+        <span class="value">
+          <b class="num" data-speed="up">
+            {t.speed.upload}
+          </b>
+          <small>Mbps</small>
+        </span>
+      </div>
+    </div>
+
+    <p class="verdict" data-verdict aria-hidden="true">
+      {verdict}
+    </p>
+  </div>
+</Section>
+
+<script>
+  import "./network.client";
+</script>
+
+<style>
+  /* o texto de apoio em duas linhas iguais, sem palavra sobrando na segunda */
+  :global(#rede .lead) {
+    text-wrap: balance;
+  }
+
+  /* a segunda frase do título começa na própria linha: no celular não sobra "Na sua" pendurado */
+  :global(#rede .soft) {
+    display: block;
+  }
+
+  .test {
+    --node: 72px;
+    --cell: 132px;
+    /* o que já foi medido: o fio e o contorno dos pontos ficam um tom mais claros */
+    --lit: color-mix(in srgb, var(--ink) 50%, transparent);
+    display: grid;
+    justify-items: center;
+    max-width: 880px;
+    margin: clamp(36px, 7svh, 80px) auto 0;
+  }
+
+  /* --- o caminho: três pontos ligados por um fio --- */
+  .path {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  /* o fio apagado vai do centro do PC ao centro da internet, por baixo dos pontos */
+  .track,
+  .seg {
+    position: absolute;
+    top: calc(var(--node) / 2 - 1px);
+    height: 2px;
+  }
+
+  .track {
+    right: calc(var(--cell) / 2);
+    left: calc(var(--cell) / 2);
+    background: var(--edge-2);
+  }
+
+  /* os dois trechos que acendem vão de borda a borda dos pontos: chegar é encostar no próximo */
+  .seg {
+    overflow: hidden;
+  }
+
+  .to-router {
+    right: calc(50% + var(--node) / 2);
+    left: calc(var(--cell) / 2 + var(--node) / 2);
+  }
+
+  .to-net {
+    right: calc(var(--cell) / 2 + var(--node) / 2);
+    left: calc(50% + var(--node) / 2);
+  }
+
+  /*
+   * A luz que corre no fio: uma faixa um pouco maior que o trecho, com a ponta da frente
+   * esmaecida. Ela entra pela esquerda (translateX) e, parada no fim, a ponta suave fica escondida
+   * além do trecho, embaixo do próximo ponto.
+   */
+  .fill {
+    --front: 64px;
+    display: block;
+    width: calc(100% + var(--front));
+    height: 100%;
+    background: linear-gradient(90deg, var(--lit) calc(100% - var(--front)), transparent);
+  }
+
+  .node {
+    position: relative;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    width: var(--cell);
+  }
+
+  .dot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--node);
+    height: var(--node);
+    border-radius: 50%;
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--edge-2);
+  }
+
+  /* o contorno aceso de quem já respondeu, e a onda que sai dele quando a resposta chega */
+  .halo,
+  .wave {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--lit);
+    pointer-events: none;
+  }
+
+  .halo {
+    transition: opacity 400ms ease;
+  }
+
+  .wave {
+    opacity: 0;
+  }
+
+  .dot svg {
+    width: 44%;
+    height: 44%;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .node b {
+    margin-top: 14px;
+    font: 500 var(--fs-sm) / 1.2 var(--font-display);
+    color: var(--text);
+  }
+
+  .ms {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    margin-top: 6px;
+    color: var(--ink);
+  }
+
+  .ms .num {
+    font: 600 var(--fs-xl) / 1 var(--font-num);
+    text-align: right;
+  }
+
+  .ms small {
+    font-size: var(--fs-xs);
+    color: var(--faint);
+  }
+
+  /* --- a velocidade --- */
+  .speeds {
+    display: flex;
+    gap: clamp(48px, 8vw, 120px);
+    margin-top: clamp(28px, 5svh, 56px);
+  }
+
+  .speed {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+  }
+
+  .label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-sm);
+    color: var(--muted);
+  }
+
+  .label svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--net);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .value {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .value b {
+    font: 600 var(--num-lg) / 1 var(--font-num);
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    text-align: right;
+    transition: color 300ms ease;
+  }
+
+  .value small {
+    font-size: var(--fs-base);
+    color: var(--faint);
+  }
+
+  /* --- o veredito: uma frase, no fim --- */
+  .verdict {
+    margin: clamp(24px, 4.5svh, 48px) 0 0;
+    font: 400 var(--fs-base) / 1.5 var(--font-text);
+    color: var(--muted);
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /*
+   * O começo do teste (o script põe `data-state` enquanto a cena roda): o fio apagado, os
+   * pontos sem resposta, o ping num traço e a velocidade em zero, tudo um tom abaixo. Sem o
+   * atributo vale o fim, que é o que o HTML traz.
+   */
+  .test[data-state] .fill {
+    transform: translateX(-100%);
+  }
+
+  .test[data-state] .node:not([data-lit]) .halo,
+  .test[data-state] .verdict {
+    opacity: 0;
+  }
+
+  .ms .num[data-empty],
+  .test:is([data-state="start"], [data-state="ping"]) .value b,
+  .test[data-state="down"] .up b {
+    color: var(--faint);
+  }
+
+  @media (max-width: 560px) {
+    .test {
+      --node: 56px;
+      --cell: 88px;
+    }
+
+    .value b {
+      font-size: var(--num-md);
+    }
+
+    .value small {
+      font-size: var(--fs-sm);
+    }
+  }
+
+  @media (max-width: 400px) {
+    .test {
+      --node: 48px;
+      --cell: 76px;
+    }
+  }
+
+  /* celular: o título e o texto alinham à esquerda, como nas outras seções */
+  @media (max-width: 639px) {
+    #rede :global(.section-head.center) {
+      justify-items: start;
+      text-align: left;
+    }
+
+    #rede :global(.section-head.center .lead) {
+      margin-inline: 0;
+    }
+  }
+</style>

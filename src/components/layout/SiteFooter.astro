@@ -1,100 +1,153 @@
 ---
 import Logo from "@/components/ui/Logo.astro";
-import { footerLinks } from "@/config/site";
+import { footerColumns, site } from "@/config/site";
+import type { Release } from "@/lib/release";
 
 interface Props {
-  tone?: "light" | "dark";
+  release: Release;
 }
 
-const { tone = "light" } = Astro.props;
+const { release } = Astro.props;
 const year = new Date().getFullYear();
 ---
 
-<footer class:list={["footer", tone]}>
+<footer class="footer">
   <div class="wrap">
-    <a class="brand" href="#inicio">
-      <Logo />
-      CoreBi
-    </a>
-    <nav aria-label="Links">
-      {footerLinks.map((link) => (
-        <a href={link.href} target="_blank" rel="noopener">
-          {link.label}
+    <div class="top">
+      <div class="about">
+        <a class="brand" href="#inicio">
+          <Logo />
+          CoreBi
         </a>
+        <p>Monitore, teste e cuide do PC num app só. Grátis e de código aberto.</p>
+      </div>
+      {footerColumns.map((col) => (
+        <nav class="col" aria-label={col.title}>
+          <h2>{col.title}</h2>
+          <ul>
+            {col.links.map((link) => (
+              <li>
+                <a
+                  href={link.href}
+                  target={link.external ? "_blank" : undefined}
+                  rel={link.external ? "noopener" : undefined}
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
       ))}
-    </nav>
-    <span class="credit">Feito por Gabriel · {year}</span>
+    </div>
+    <div class="bottom">
+      <span>Feito por Gabriel · {year}</span>
+      <a href={release.pageUrl} target="_blank" rel="noopener">
+        Versão {release.version}, para {site.systems}
+      </a>
+    </div>
   </div>
 </footer>
 
 <style>
+  /* o rodapé continua o palco do fim da página */
   .footer {
-    padding-block: 48px 64px;
+    position: relative;
+    padding-block: 64px 40px;
+    border-top: 1px solid var(--edge);
+    background: var(--stage);
+    /* a última parada da rolagem: o rodapé encosta no pé da tela */
+    scroll-snap-align: end;
   }
 
-  .wrap {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 16px 32px;
-    font: 500 var(--text-md)/1.4 var(--font-display);
-    color: var(--faint);
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+    gap: 40px 32px;
   }
 
   .brand {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 10px;
-    font: 500 var(--text-lg)/1 var(--font-display);
+    font: 500 var(--fs-lg) / 1 var(--font-display);
+    letter-spacing: -0.01em;
     color: var(--ink);
     text-decoration: none;
   }
 
   .brand :global(.logo) {
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
   }
 
-  nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 32px;
+  .about p {
+    max-width: 30ch;
+    margin: 16px 0 0;
+    font-size: var(--fs-md);
+    line-height: 1.55;
+    color: var(--faint);
   }
 
-  nav a {
-    color: var(--muted);
-    text-decoration: none;
-  }
-
-  nav a:hover {
+  h2 {
+    margin: 0 0 16px;
+    font: 500 var(--fs-sm) / 1 var(--font-display);
+    letter-spacing: 0.01em;
     color: var(--ink);
   }
 
-  .credit {
-    margin-left: auto;
+  ul {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .dark .wrap {
-    color: var(--night-faint);
+  .col a,
+  .bottom a {
+    font: 500 var(--fs-md) / 1.3 var(--font-display);
+    color: var(--faint);
+    text-decoration: none;
+    transition: color var(--dur-hover) ease;
   }
 
-  .dark .brand {
-    --logo-frame: var(--night-fg);
-    color: var(--night-fg);
+  .bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 24px;
+    margin-top: 56px;
+    padding-top: 24px;
+    border-top: 1px solid var(--edge);
+    font: 500 var(--fs-sm) / 1.3 var(--font-display);
+    color: var(--faint);
   }
 
-  .dark nav a {
-    color: var(--night-muted);
+  .bottom a {
+    font-size: var(--fs-sm);
   }
 
-  .dark nav a:hover {
-    color: var(--night-fg);
+  @media (hover: hover) and (pointer: fine) {
+    .col a:hover,
+    .bottom a:hover {
+      color: var(--ink);
+    }
   }
 
-  @media (max-width: 700px) {
-    .credit {
-      width: 100%;
-      margin-left: 0;
+  @media (max-width: 900px) {
+    .top {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .about {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .top {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>

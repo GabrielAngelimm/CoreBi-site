@@ -12,6 +12,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "og": "node scripts/og-image.mjs",
     "check": "astro check",
     "lint": "eslint .",
     "format": "prettier --write .",

@@ -12,37 +12,29 @@ export type RingId = 1 | 2 | 3;
  */
 export interface Ring {
   readonly radius: number;
-  readonly mobile: number;
   readonly turn: "left" | "right";
   readonly seconds: number;
   readonly bubble: number;
-  readonly bubbleMobile: number;
 }
 
 export const rings: Readonly<Record<RingId, Ring>> = {
   1: {
     radius: 500,
-    mobile: 100,
     turn: "left",
     seconds: 260,
     bubble: 62,
-    bubbleMobile: 40,
   },
   2: {
     radius: 700,
-    mobile: 134,
     turn: "right",
     seconds: 360,
     bubble: 54,
-    bubbleMobile: 36,
   },
   3: {
     radius: 900,
-    mobile: 166,
     turn: "left",
     seconds: 470,
     bubble: 46,
-    bubbleMobile: 32,
   },
 };
 
@@ -55,8 +47,6 @@ export interface OrbitItem {
   readonly icon?: IconName;
   readonly ring: RingId;
   readonly angle: number;
-  /** No celular a órbita fica em volta do ícone do app, então cada peça ganha outro ângulo. */
-  readonly mobileAngle: number;
 }
 
 /**
@@ -65,13 +55,13 @@ export interface OrbitItem {
  * As posições de partida põem duas de cada anel à vista, entrando na tela, e uma escondida.
  */
 export const orbit: readonly OrbitItem[] = [
-  { part: "cpu", ring: 1, angle: -150, mobileAngle: -150 },
-  { part: "gpu", ring: 1, angle: 25, mobileAngle: -30 },
-  { part: "memory", ring: 1, angle: 100, mobileAngle: 90 },
-  { part: "storage", ring: 2, angle: -25, mobileAngle: -64 },
-  { part: "board", ring: 2, angle: 150, mobileAngle: -116 },
-  { part: "net", ring: 2, angle: -105, mobileAngle: 150 },
-  { icon: "gauge", ring: 3, angle: 2, mobileAngle: -10 },
-  { icon: "overlay", ring: 3, angle: 186, mobileAngle: 190 },
-  { icon: "bag", ring: 3, angle: 95, mobileAngle: -90 },
+  { part: "cpu", ring: 1, angle: -150 },
+  { part: "gpu", ring: 1, angle: 25 },
+  { part: "memory", ring: 1, angle: 100 },
+  { part: "storage", ring: 2, angle: -25 },
+  { part: "board", ring: 2, angle: 150 },
+  { part: "net", ring: 2, angle: -105 },
+  { icon: "gauge", ring: 3, angle: 2 },
+  { icon: "overlay", ring: 3, angle: 186 },
+  { icon: "bag", ring: 3, angle: 95 },
 ];

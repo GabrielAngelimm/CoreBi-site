@@ -26,6 +26,26 @@ const fallback: Release = {
   },
 };
 
+/**
+ * Releases de pior caso, para testar o layout com dados ruins mas plausíveis. Só no build e só
+ * quando pedido: `RELEASE_FIXTURE=pior npm run build` (versão e nome longos, instalador grande)
+ * ou `RELEASE_FIXTURE=sem-hash npm run build` (o GitHub sem o SHA256 do arquivo).
+ */
+const fixtures: Readonly<Record<string, Release>> = {
+  pior: {
+    version: "10.12.3-beta.2",
+    pageUrl: `${site.links.releases}/tag/v10.12.3-beta.2`,
+    publishedAt: "2026-11-23T21:38:51Z",
+    installer: {
+      name: "CoreBi-10.12.3-beta.2-win-x64-setup.exe",
+      url: `${site.links.releases}/download/v10.12.3-beta.2/CoreBi-10.12.3-beta.2-win-x64-setup.exe`,
+      sizeBytes: 1_288_490_189,
+      sha256: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    },
+  },
+  "sem-hash": { ...fallback, installer: { ...fallback.installer, sha256: null } },
+};
+
 interface GitHubAsset {
   name: string;
   size: number;
@@ -66,20 +86,33 @@ let cached: Promise<Release> | undefined;
  * Uma release nova do app dispara um novo deploy (deploy hook da Vercel), então o site nunca fica para trás.
  */
 export function getLatestRelease(): Promise<Release> {
+  const fixture = fixtures[process.env["RELEASE_FIXTURE"] ?? ""];
+  if (fixture) return Promise.resolve(fixture);
   cached ??= (async () => {
     const { owner, name } = site.repo;
-    const headers: Record<string, string> = { Accept: "application/vnd.github+json" };
-    const token = process.env["GITHUB_TOKEN"];
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    try {
-      const res = await fetch(`https://api.github.com/repos/${owner}/${name}/releases/latest`, {
-        headers,
+    const url = `https://api.github.com/repos/${owner}/${name}/releases/latest`;
+    const ask = (token?: string) =>
+      fetch(url, {
+        headers: {
+          Accept: "application/vnd.github+json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         signal: AbortSignal.timeout(8000),
       });
+    try {
+      const token = process.env["GITHUB_TOKEN"];
+      let res = await ask(token);
+      // o token é opcional: vencido ou revogado, a release é pública e dá para ler sem ele
+      if (token && res.status === 401) {
+        console.warn("[release] o GitHub recusou o GITHUB_TOKEN; lendo a release sem ele");
+        res = await ask();
+      }
       if (!res.ok) throw new Error(`GitHub respondeu ${res.status}`);
       return parse((await res.json()) as GitHubRelease) ?? fallback;
     } catch (error) {
-      console.warn(`[release] usando a versão de reserva ${fallback.version}:`, error);
+      // a reserva é um caminho previsto, não uma falha do build: basta o motivo, sem a pilha
+      const reason = error instanceof Error ? error.message : String(error);
+      console.warn(`[release] usando a versão de reserva ${fallback.version}: ${reason}`);
       return fallback;
     }
   })();

@@ -1,4 +1,4 @@
-/* Base do site: reset curto, tipografia e utilitários de layout usados por todas as seções. */
+/* Base do site: reset curto, tipografia e utilitários usados por todas as seções. */
 @import "./tokens.css";
 @import "./motion.css";
 
@@ -10,43 +10,22 @@
 
 html {
   scroll-behavior: smooth;
+  /* a barra de rolagem tem lugar fixo: abrir uma folha (que trava a rolagem) não empurra nada */
+  scrollbar-gutter: stable;
+  /* sem inflar a fonte ao deitar o celular, e sem o clarão cinza ao tocar */
   -webkit-text-size-adjust: 100%;
-}
-
-/*
- * A página traz duas versões do site: a do computador (.desk-site) e a feita para celular
- * (.phone-site). Só uma aparece. A outra fica com display: none, então não ocupa a tela,
- * não entra na leitura de tela e as animações dela não rodam.
- * Celular: tela estreita, ou um celular deitado (baixo e com toque).
- */
-.phone-site {
-  display: none;
-}
-
-@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
-  .desk-site {
-    display: none;
-  }
-
-  .phone-site {
-    display: block;
-  }
-}
-
-/* no desktop, a rolagem para em cada seção, e cada seção é uma tela inteira */
-@media (min-width: 901px) and (min-height: 540px) {
-  html {
-    scroll-snap-type: y mandatory;
-  }
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 400 var(--text-base)/1.6 var(--font-text);
+  font: 400 var(--fs-base) / 1.6 var(--font-text);
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
 }
 
 img,
@@ -61,33 +40,78 @@ a {
 
 button {
   font: inherit;
+  color: inherit;
+}
+
+/*
+ * Controles: o toque responde na hora (sem a espera do duplo toque) e segurar o dedo não
+ * seleciona o rótulo. Texto de conteúdo continua selecionável.
+ */
+a,
+button,
+summary,
+[role="tab"] {
+  touch-action: manipulation;
+}
+
+button,
+summary,
+[role="tab"] {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 ::selection {
-  background: var(--accent-hover);
+  background: var(--signal-soft);
   color: var(--ink);
 }
 
+/* o contorno segue o raio de cada elemento: o botão em pílula continua pílula ao receber foco */
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
-  border-radius: 10px;
 }
 
 [hidden] {
   display: none !important;
 }
 
+/* quem chega pelo menu vê o título da seção logo abaixo do cabeçalho fixo */
+section[id] {
+  scroll-margin-top: var(--header-space);
+}
+
+/*
+ * Telas de computador: uma seção por tela, e a rolagem assenta em cada uma (scroll snap). Cada
+ * seção ocupa a altura da janela e centra o conteúdo, então parar nela já é parar no lugar
+ * certo. Em telas baixas ou estreitas a rolagem fica livre e cada seção tem a própria altura.
+ */
+@media (min-width: 1024px) and (min-height: 720px) {
+  html {
+    scroll-snap-type: y mandatory;
+  }
+
+  section[id] {
+    scroll-margin-top: 0;
+  }
+}
+
 .wrap {
   width: 100%;
-  max-width: var(--wrap);
+  max-width: calc(var(--wrap) + 2 * var(--gutter));
   margin-inline: auto;
   padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px))
     max(var(--gutter), env(safe-area-inset-right, 0px));
 }
 
-.num {
-  font-variant-numeric: tabular-nums;
+/*
+ * Números que mudam não podem mudar de largura. !important porque o atalho `font:` dos
+ * componentes zera o font-variant-numeric: sem ele, "59,2" ficava mais largo que "61,1" e a
+ * unidade ao lado tremia a cada leitura. Vale também para os filhos, que têm o próprio atalho.
+ */
+.num,
+.num * {
+  font-variant-numeric: tabular-nums !important;
 }
 
 .visually-hidden {
@@ -102,7 +126,7 @@ button {
   border: 0;
 }
 
-/* texto corrido sem palavra sozinha na última linha */
+/* texto corrido sem palavra sozinha na última linha; títulos com linhas equilibradas */
 p,
 li,
 dd,
@@ -110,34 +134,37 @@ summary {
   text-wrap: pretty;
 }
 
-/* títulos e textos de seção */
-.h2 {
-  margin: 0;
-  font: 500 var(--display-md) / 1 var(--font-display);
-  letter-spacing: -0.03em;
-  color: var(--ink);
+h1,
+h2,
+h3 {
   text-wrap: balance;
 }
 
+/* títulos de seção */
+.h2 {
+  margin: 0;
+  font: 500 var(--display-md) / 1.02 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+/* a segunda frase do título, um tom abaixo: o complemento da primeira */
 .soft {
   color: var(--soft);
 }
 
 .lead {
-  max-width: 58ch;
-  margin: 24px 0 0;
-  font-size: var(--text-xl);
+  max-width: 52ch;
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: 1.6;
   color: var(--muted);
-  text-wrap: pretty;
+  /* subtítulo em linhas do mesmo tamanho, sem duas palavras sobrando na última */
+  text-wrap: balance;
 }
 
-.center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.center .lead {
-  margin-inline: auto;
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

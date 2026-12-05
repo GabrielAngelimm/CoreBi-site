@@ -1,55 +1,64 @@
 ---
+/**
+ * A abertura: o símbolo do CoreBi, grande, o título e os dois botões, dentro do mostrador.
+ * O símbolo é a marca, então é o primeiro objeto da tela e se monta ao abrir; o título vem
+ * logo atrás. Nada de linha de versão: a abertura só diz o que o app é e onde baixar.
+ */
 import Button from "@/components/ui/Button.astro";
-import Icon from "@/components/ui/Icon.astro";
 import Logo from "@/components/ui/Logo.astro";
 import { site } from "@/config/site";
+import { formatSize, tidy } from "@/lib/format";
 import type { Release } from "@/lib/release";
-import Orbit from "./Orbit.astro";
+import Dial from "./Dial.astro";
 
 interface Props {
   release: Release;
 }
 
 const { release } = Astro.props;
+const { installer } = release;
+const size = formatSize(installer.sizeBytes);
 ---
 
 <section id="abertura" class="hero" aria-labelledby="hero-title" data-hero>
-  <Orbit />
   <div class="wrap content">
-    <Logo class="mark" enter />
-    <h1 id="hero-title" class="enter">
-      <span>Monitore, teste</span>
-      <span>e cuide do PC.</span>
-      <span class="soft">Num app só.</span>
+    <div class="badge">
+      <Dial />
+      <Logo class="mark" enter />
+    </div>
+    <h1 id="hero-title">
+      <span class="line" style="--d: 200ms">
+        <span>Monitore, teste</span>
+      </span>
+      <span class="line" style="--d: 290ms">
+        <span>e cuide do PC.</span>
+      </span>
+      <span class="line soft" style="--d: 400ms">
+        <span>Num app só.</span>
+      </span>
     </h1>
-    <p class="lead enter">
-      <span class="long">
-        <span class="row">
-          Sensores ao vivo, teste de carga, FPS no jogo, drivers e apps instalados num clique.
-        </span>
-        <span class="row">Grátis, de código aberto e sem conta.</span>
-      </span>
-      <span class="short">
-        Sensores ao vivo, FPS, teste de carga, drivers e apps. Grátis e de código aberto.
-      </span>
+    <p class="lead">
+      {tidy(
+        "Sensores ao vivo, teste de carga, FPS no jogo, drivers e apps instalados num clique. Grátis, de código aberto e sem conta.",
+      )}
     </p>
-    <div class="actions enter">
-      <Button href={release.installer.url} icon="download" size="lg">
+    <div class="actions">
+      <Button
+        href={installer.url}
+        size="lg"
+        icon="download"
+        class="get"
+        data-download
+        aria-label={`Baixar para Windows, ${size}`}
+      >
         Baixar para Windows
       </Button>
-      <Button href={site.links.code} variant="line" icon="githubSolid" size="lg" external>
-        Ver no GitHub
+      <Button href={site.links.code} size="lg" variant="secondary" icon="githubSolid" external>
+        <span class="long">Ver no </span>GitHub
       </Button>
     </div>
   </div>
-  <a class="cue" href="#sobre" aria-label="Ir para as seções">
-    <Icon name="chevronDown" />
-  </a>
 </section>
-
-<script>
-  import "./hero.client";
-</script>
 
 <style>
   .hero {
@@ -61,14 +70,14 @@ const { release } = Astro.props;
     min-height: 100vh;
     min-height: 100svh;
     /* o bloco fica um pouco acima do meio, mais perto do cabeçalho */
-    padding: var(--header-space) 0 calc(136px * var(--fit));
+    padding: var(--header-space) 0 72px;
     overflow: hidden;
     scroll-snap-align: start;
   }
 
   /*
    * pontinhos bem leves, centrados no mostrador e sumindo para fora, como a tela de um radar;
-   * ficam fixos enquanto os anéis giram por cima
+   * ficam parados enquanto os anéis giram por cima
    */
   .hero::before {
     content: "";
@@ -80,42 +89,53 @@ const { release } = Astro.props;
     background-size: 24px 24px;
     mask-image: radial-gradient(
       circle at 50% 50%,
-      #000 0 28%,
-      rgb(0 0 0 / 50%) 62%,
-      transparent 96%
+      #000 0 26%,
+      rgb(0 0 0 / 45%) 60%,
+      transparent 92%
     );
   }
 
-  /* fade para a próxima seção */
+  /* a passagem para a próxima seção, num degradê com paradas em curva: sem borda visível */
   .hero::after {
     content: "";
     position: absolute;
     inset: auto 0 0;
     z-index: -1;
-    height: 140px;
-    background: linear-gradient(transparent, var(--bg));
+    height: 160px;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      color-mix(in srgb, var(--bg) 19%, transparent) 25%,
+      color-mix(in srgb, var(--bg) 50%, transparent) 50%,
+      color-mix(in srgb, var(--bg) 81%, transparent) 75%,
+      var(--bg)
+    );
     pointer-events: none;
   }
 
-  /* a abertura encolhe e cresce junto com as outras seções (veja --fit) */
   .content {
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    zoom: var(--fit);
   }
 
-  /* o símbolo sozinho, estampado no fundo, sem azulejo em volta */
-  .content :global(.mark) {
-    width: 200px;
-    height: 200px;
-    margin-bottom: 32px;
+  .badge {
+    display: grid;
+    place-items: center;
+    margin-bottom: clamp(20px, 3.5svh, 36px);
+  }
+
+  /* o símbolo sem azulejo, do tamanho de um título de duas linhas: é ele que fica na memória */
+  .badge :global(.mark) {
+    width: clamp(120px, 19svh, 184px);
+    height: auto;
+    aspect-ratio: 1;
   }
 
   h1 {
     margin: 0;
-    font: 500 var(--display-hero) / 0.97 var(--font-display);
+    font: 500 var(--display-lg) / 0.96 var(--font-display);
     letter-spacing: -0.035em;
     color: var(--ink);
   }
@@ -127,25 +147,16 @@ const { release } = Astro.props;
 
   /* a terceira linha é a conclusão: um degrau menor, para as duas primeiras mandarem */
   h1 .soft {
-    margin-top: 0.08em;
+    margin-top: 0.1em;
     font-size: 0.8em;
     letter-spacing: -0.03em;
   }
 
-  /* o subtítulo: uma linha do que o app faz e outra de para quem ele é, sem quebra */
   .lead {
-    margin-top: 24px;
-    font-size: var(--text-lead);
-    line-height: 1.6;
-  }
-
-  .row {
-    display: block;
-    white-space: nowrap;
-  }
-
-  .short {
-    display: none;
+    max-width: 36em;
+    margin-top: 28px;
+    font-size: var(--fs-lg);
+    text-wrap: balance;
   }
 
   .actions {
@@ -153,101 +164,175 @@ const { release } = Astro.props;
     flex-wrap: wrap;
     justify-content: center;
     gap: 12px;
-    margin-top: 36px;
+    margin-top: 40px;
   }
 
-  /* entrada em cascata ao abrir */
-  .enter {
-    animation: rise 0.9s var(--ease-out) both;
+  /*
+   * Entrada, uma vez por visita, numa onda só com o símbolo e os anéis (Logo.astro e
+   * Dial.astro, que começam no 0):
+   *   200 ms  o C e o B do símbolo quase se encaixando: a 1ª linha do título começa a subir
+   *   290 ms  2ª linha · 400 ms  "Num app só.", a conclusão, com um respiro a mais
+   *   560 ms  o texto, quando o ponto do "i" acende · 680 e 740 ms  os dois botões
+   *   ~1,35 s tudo assentado; o rastro de cor dos anéis termina logo depois
+   * Cada linha do título sobe de trás da própria base, como se saísse de uma fresta: a linha
+   * é a janela (clip-path parado) e só o texto dentro dela anda. O texto e os botões só sobem
+   * um pouco. Os intervalos crescem no título (90, 110 ms) e encurtam no fim (120, 60 ms), para
+   * ler como uma onda. O cabeçalho não anima: é moldura.
+   * `both`, e não `backwards`: cada um espera a vez já escondido e termina parado no lugar,
+   * sem ser repintado. Se voltasse ao estilo de origem no fim, o Chrome repintaria o texto e
+   * só então o contaria como o maior conteúdo da tela (o LCP subiria mais de 1 s). E o que
+   * fica parado no fim não pode mudar o desenho: nada de `blur()`, que terminaria como
+   * `blur(0)`, um filtro sobre o texto, nem de `scale`, que engrossa o rótulo do botão de vidro.
+   */
+
+  /* a janela de cada linha: folga em cima para acentos e embaixo para a perna do "p" */
+  h1 .line {
+    clip-path: inset(-0.14em -0.5em -0.24em);
   }
 
-  h1.enter {
-    animation-delay: 0.14s;
+  h1 .line > span {
+    animation: hero-line 900ms var(--ease-out) var(--d) both;
   }
 
-  .lead.enter {
-    animation-delay: 0.2s;
+  .lead {
+    animation: hero-rise 700ms var(--ease-out) 560ms both;
   }
 
-  .actions.enter {
-    animation-delay: 0.26s;
+  .actions :global(.btn) {
+    animation: hero-rise 600ms var(--ease-out) 680ms both;
   }
 
-  /* a seta para as seções: um aro fino como os botões do cabeçalho, parada, só aparece */
-  .cue {
-    position: absolute;
-    left: 50%;
-    bottom: 28px;
-    translate: -50% 0;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-    border-radius: 50%;
-    color: var(--muted);
-    transition:
-      background-color 0.2s,
-      border-color 0.2s,
-      color 0.2s;
-    animation: cue-in 0.8s var(--ease-out) 0.9s both;
+  .actions :global(.btn + .btn) {
+    animation-delay: 740ms;
   }
 
-  .cue:hover {
-    border-color: color-mix(in srgb, var(--ink) 24%, transparent);
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
-    color: var(--ink);
+  /*
+   * os pontinhos do fundo são enfeite: só acendem, junto com os anéis; como não são texto,
+   * podem voltar ao próprio estilo no fim
+   */
+  .hero::before {
+    animation: fade-in 1200ms var(--ease-out) backwards;
   }
 
-  .cue :global(.icon) {
-    width: 18px;
-    height: 18px;
-    stroke-width: 1.6;
-  }
-
-  @keyframes cue-in {
+  /*
+   * `translate` à parte do `transform`: o botão continua afundando ao toque
+   * (transform: scale(0.97) em Button.astro) durante a entrada e depois dela
+   */
+  @keyframes hero-line {
     from {
       opacity: 0;
+      translate: 0 125%;
     }
   }
 
-  @media (max-width: 560px) {
+  @keyframes hero-rise {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+
+  /* janelas baixas (notebook de 768 px): ícone menor, para o bloco respirar sob o cabeçalho */
+  @media (min-width: 640px) and (max-height: 820px) {
+    .badge {
+      margin-bottom: 24px;
+    }
+
+    .actions {
+      margin-top: 32px;
+    }
+  }
+
+  /*
+   * Celular: a abertura limpa. Sem o mostrador, sem os pontinhos e sem ícones girando: o
+   * símbolo se monta, o título sobe e os botões chegam, tudo na primeira tela, com o bloco
+   * no meio do espaço abaixo do cabeçalho (o respiro de baixo é maior, para o olho achar o
+   * meio um pouco acima, como no computador).
+   */
+  @media (max-width: 639px) {
     .hero {
-      justify-content: flex-start;
-      padding: 186px 0 120px;
+      padding: calc(env(safe-area-inset-top, 0px) + var(--header-space)) 0 96px;
+    }
+
+    .hero::before {
+      display: none;
+    }
+
+    .badge {
+      margin-bottom: 28px;
+    }
+
+    .badge :global(.mark) {
+      width: 88px;
+    }
+
+    h1 {
+      font-size: clamp(40px, 11.6vw, 52px);
     }
 
     .lead {
-      margin-top: 24px;
-      font-size: var(--text-lg);
+      max-width: 30em;
+      margin-top: 18px;
+      font-size: var(--fs-base);
+    }
+
+    /* baixar ocupa o espaço; o GitHub fica do tamanho do nome */
+    .actions {
+      flex-wrap: nowrap;
+      width: 100%;
+      margin-top: 28px;
+      gap: 10px;
+    }
+
+    .actions :global(.btn) {
+      padding-inline: 18px;
+    }
+
+    .actions :global(.get) {
+      flex: 1 1 auto;
     }
 
     .long {
       display: none;
     }
+  }
 
-    .short {
-      display: inline;
+  /* telas baixas de celular (iPhone SE, navegador com barras): o bloco aperta um pouco */
+  @media (max-width: 639px) and (max-height: 600px) {
+    .hero {
+      padding-bottom: 56px;
+    }
+
+    .badge {
+      margin-bottom: 20px;
+    }
+
+    .badge :global(.mark) {
+      width: 72px;
+    }
+
+    .actions {
+      margin-top: 24px;
+    }
+  }
+
+  @media (max-width: 359px) {
+    h1 span {
+      white-space: normal;
     }
 
     .actions {
       flex-direction: column;
-      align-items: stretch;
-      width: 100%;
-      max-width: 320px;
-      margin-top: 32px;
-    }
-
-    .cue {
-      bottom: 22px;
-      width: 40px;
-      height: 40px;
     }
   }
 
-  @media (max-width: 380px) {
-    h1 span {
-      white-space: normal;
+  /* menos movimento: tudo aparece junto, sem subir e sem esperar a vez */
+  @media (prefers-reduced-motion: reduce) {
+    h1 .line > span,
+    .lead,
+    .actions :global(.btn),
+    .actions :global(.btn + .btn) {
+      animation: fade-in 400ms ease both;
     }
   }
 </style>

@@ -1,64 +1,90 @@
 ---
+/**
+ * Drivers: as duas fontes de um driver novo.
+ * Em cima, a placa de vídeo baixa do site da NVIDIA: um fio fino enche enquanto o driver
+ * chega, e a versão gira para a nova como um hodômetro, só nos algarismos que mudam, ganhando a
+ * cor de pronto. Embaixo, o Windows Update no mesmo padrão: procura, acha três drivers e
+ * instala um depois do outro, cada um com o seu fio de download e a versão girando para a nova,
+ * na mesma cor de pronto. Sem ícones de visto: a versão nova é o aviso de pronto. O backup e a
+ * restauração ficam no texto. Sem JavaScript, tudo já vem atualizado.
+ */
 import Section from "@/components/layout/Section.astro";
-import Bubble from "@/components/ui/Bubble.astro";
+import Split from "@/components/layout/Split.astro";
 import Icon from "@/components/ui/Icon.astro";
-import { driverExample as d } from "@/data/drivers";
+import SectionHead from "@/components/ui/SectionHead.astro";
+import { drivers as d } from "@/data/drivers";
+import { parts } from "@/data/parts";
+import { tidy } from "@/lib/format";
+import Version from "./Version.astro";
+
+const gpu = d.gpu;
+const updates = d.windowsUpdate;
 ---
 
 <Section id="drivers" label="drivers-title">
-  <div class="wrap duo">
-    <div class="text">
-      <h2 id="drivers-title" class="h2">
-        Driver novo, <span class="soft">sem medo de quebrar.</span>
-      </h2>
-      <p class="lead">
-        Faça backup de todos os drivers do PC e restaure tudo depois de formatar, sem caçar driver
-        na internet. E o de vídeo vem novinho, direto do site da NVIDIA.
-      </p>
-    </div>
+  <Split reverse>
+    <Fragment slot="text">
+      <SectionHead id="drivers-title" layout="stack" title={d.title} soft={d.soft} />
+      <p class="lead">{tidy(d.lead)}</p>
+    </Fragment>
 
     <div
-      class="demo done"
+      class="feed"
       data-drivers
-      role="group"
-      aria-label="Exemplo de atualização do driver da placa de vídeo"
+      data-status={JSON.stringify(d.status)}
+      role="img"
+      aria-label={`Exemplo: o driver da ${gpu.device} atualizado de ${gpu.installed} para ${gpu.latest}, baixado de ${gpu.source}, e ${updates.length} drivers atualizados pelo Windows Update`}
     >
-      <div class="device">
-        <Bubble part="gpu" class="device-icon" />
-        <div>
-          <b>{d.device}</b>
-          <span>Placa de vídeo · {d.vendor}</span>
+      <!-- a placa de vídeo: o download que vem do site da NVIDIA -->
+      <div class="source nv" aria-hidden="true">
+        <div class="head">
+          <span class="ico" style={`--c:${parts.gpu.color}`}>
+            <Icon name={parts.gpu.icon} />
+          </span>
+          <b class="name">{gpu.device}</b>
+          <span class="sub">
+            {parts.gpu.label} · direto de {gpu.source}
+          </span>
+        </div>
+
+        <!-- a versão e, embaixo, o fio do download, da largura dela -->
+        <div class="version">
+          <Version class="big" from={gpu.installed} to={gpu.latest} />
+          <span class="wire" data-wire>
+            <span class="wire-fill" data-wire-fill></span>
+          </span>
         </div>
       </div>
-      <div class="versions">
-        <div class="old">
-          <span>Instalado</span>
-          <b class="num">{d.installed}</b>
+
+      <!-- o resto do PC: o que o Windows Update achou -->
+      <div class="source wu" aria-hidden="true">
+        <div class="head">
+          <span class="ico" style="--c:var(--text)">
+            <Icon name="download" />
+          </span>
+          <b class="name">Windows Update</b>
+          <span class="sub ticker" data-wu>
+            <span>{d.status.done}</span>
+          </span>
         </div>
-        <Icon name="arrowRight" class="arrow" />
-        <div class="new">
-          <span>Mais recente</span>
-          <b class="num">{d.latest}</b>
-        </div>
+
+        <!-- um driver por coluna, cada um como a placa de vídeo em escala menor: a versão e o fio -->
+        <ul class="tiles">
+          {updates.map((u) => (
+            <li data-row>
+              <span class="dev">{u.device}</span>
+              <span class="version">
+                <Version class="mid" from={u.installed} to={u.latest} />
+                <span class="wire" data-wire>
+                  <span class="wire-fill" data-wire-fill></span>
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <ol class="steps" data-rail style="--progress: 1">
-        {d.steps.map((s) => (
-          <li class="done" data-ms={s.ms} data-count={"count" in s ? s.count : undefined}>
-            <span class="mark">
-              <Icon name="check" />
-            </span>
-            <div>
-              <b>{s.title}</b>
-              <em data-detail>{s.detail}</em>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <button type="button" class="update" data-run>
-        Atualizar driver
-      </button>
     </div>
-  </div>
+  </Split>
 </Section>
 
 <script>
@@ -66,276 +92,221 @@ import { driverExample as d } from "@/data/drivers";
 </script>
 
 <style>
-  .duo {
+  .lead {
+    text-wrap: pretty;
+  }
+
+  .feed {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 96px;
-    align-items: center;
+    gap: clamp(24px, 4svh, 40px);
+    width: min(100%, 560px);
+    margin-inline: auto;
   }
 
-  .text {
-    order: 2;
+  /* --- o cabeçalho de cada fonte: ícone, nome e de onde vem --- */
+  .head {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    grid-template-areas:
+      "ico name"
+      "ico sub";
+    column-gap: 14px;
+    row-gap: 2px;
+    align-items: baseline;
   }
 
-  .text .lead {
-    max-width: 44ch;
+  .ico {
+    grid-area: ico;
+    align-self: center;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    color: var(--c);
   }
 
-  .demo {
-    justify-self: center;
-    width: 100%;
-    max-width: 600px;
+  .ico :global(.icon) {
+    width: 26px;
+    height: 26px;
   }
 
-  .device {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .device :global(.device-icon) {
-    --s: 52px;
-  }
-
-  .device b {
-    display: block;
-    font: 500 var(--text-xl)/1.2 var(--font-display);
+  .name {
+    grid-area: name;
+    font: 500 var(--fs-lg) / 1.25 var(--font-display);
     color: var(--ink);
   }
 
-  .device span {
-    font: 500 var(--text-md)/1.3 var(--font-display);
+  .sub {
+    grid-area: sub;
+    font-size: var(--fs-sm);
     color: var(--faint);
   }
 
-  .versions {
-    display: flex;
-    align-items: flex-end;
-    gap: 24px;
-    margin: 32px 0 32px;
+  /* um texto que troca: as frases ocupam o mesmo lugar, a velha saindo e a nova chegando */
+  .ticker {
+    display: inline-grid;
+    justify-self: start;
   }
 
-  .versions span {
+  .ticker > :global(span) {
+    grid-area: 1 / 1;
+    white-space: nowrap;
+  }
+
+  /* --- a versão da placa de vídeo, grande, e o fio do download embaixo dela --- */
+  .version {
+    display: inline-grid;
+    justify-items: stretch;
+    row-gap: 6px;
+    margin-top: clamp(10px, 2svh, 20px);
+  }
+
+  .version :global(.big) {
+    font: 600 clamp(64px, 10.5svh, 112px) / 1 var(--font-num);
+    letter-spacing: -0.02em;
+    color: var(--signal-hi);
+    transition: color 700ms var(--ease-out);
+  }
+
+  .wire {
     display: block;
-    margin-bottom: 8px;
-    font: 500 var(--text-sm)/1 var(--font-display);
-    color: var(--faint);
+    height: 2px;
+    overflow: hidden;
+    border-radius: 1px;
+    background: var(--edge-2);
+    opacity: 0;
   }
 
-  .versions b {
-    position: relative;
-    font: 600 var(--num-2xl)/1 var(--font-readout);
-    letter-spacing: -0.01em;
-    transition: color 0.5s;
+  .wire-fill {
+    display: block;
+    height: 100%;
+    background: var(--signal);
+    transform-origin: left center;
   }
 
-  .versions :global(.arrow) {
-    width: 48px;
-    height: 24px;
-    margin-bottom: 14px;
-    stroke-width: 1.6;
-    color: var(--tick);
+  /* --- o Windows Update: um driver por coluna, no padrão da placa de vídeo --- */
+  .wu {
+    padding-top: clamp(24px, 4svh, 40px);
+    border-top: 1px solid var(--edge-2);
   }
 
-  /* ao terminar: a versão antiga é riscada e a nova acende em verde */
-  .old b {
-    color: var(--ink);
-  }
-
-  .old b::after {
-    content: "";
-    position: absolute;
-    inset: 52% -2px auto;
-    height: 3px;
-    border-radius: 2px;
-    background: currentColor;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.5s var(--ease-in-out);
-  }
-
-  .new b {
-    color: var(--soft);
-  }
-
-  .done .old b {
-    color: var(--soft);
-  }
-
-  .done .old b::after {
-    transform: none;
-  }
-
-  .done .new b {
-    color: var(--signal);
-  }
-
-  /* uma linha liga os passos e enche de verde conforme eles terminam */
-  .steps {
-    --step-ms: 0ms;
-    position: relative;
-    margin: 0 0 32px;
-    padding: 0;
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: clamp(16px, 2vw, 28px);
+    margin: clamp(14px, 2.4svh, 24px) 0 0;
+    padding: 0 0 0 46px;
     list-style: none;
   }
 
-  .steps::before,
-  .steps::after {
-    content: "";
-    position: absolute;
-    top: 33px;
-    bottom: 33px;
-    left: 21px;
-    width: 2px;
-    border-radius: 2px;
-  }
-
-  .steps::before {
-    background: var(--dial-ring);
-  }
-
-  .steps::after {
-    background: var(--signal-hi);
-    transform: scaleY(var(--progress));
-    transform-origin: top;
-    transition: transform var(--step-ms) linear;
-  }
-
-  li {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 12px 0;
-  }
-
-  .mark {
-    position: relative;
+  .tiles li {
     display: grid;
-    place-items: center;
-    flex: none;
-    z-index: 1;
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--line);
-    border-radius: 50%;
-    background: var(--paper);
-    color: var(--on-signal);
-    transition:
-      background-color 0.2s,
-      border-color 0.2s;
+    align-content: start;
+    row-gap: 8px;
+    min-width: 0;
   }
 
-  .mark :global(.icon) {
-    width: 18px;
-    height: 18px;
-    stroke-width: 2.2;
+  .dev {
+    overflow: hidden;
+    font-size: var(--fs-sm);
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* o fio da largura da versão, como na placa de vídeo, e não da coluna toda */
+  .tiles .version {
+    justify-self: start;
+    margin-top: 0;
+  }
+
+  .tiles :global(.mid) {
+    font: 600 clamp(22px, 3.3svh, 30px) / 1 var(--font-num);
+    letter-spacing: -0.01em;
+    color: var(--signal-hi);
+    transition: color 600ms var(--ease-out);
+  }
+
+  /* --- o começo da cena, montado fora da tela: as versões instaladas, ainda sem cor --- */
+  .feed[data-state] .version :global(.big.old) {
+    color: var(--muted);
+  }
+
+  .feed[data-state] .tiles :global(.mid.old) {
+    color: var(--muted);
+  }
+
+  .feed[data-state="start"] :global(.ver) {
+    transition: none;
+  }
+
+  /* a cor de pronto chega com os algarismos novos: começa quando a fita já está andando */
+  .feed[data-state="run"] .version :global(.big) {
+    transition-delay: 220ms;
+  }
+
+  .feed[data-state="run"] .tiles :global(.mid) {
+    transition-delay: 160ms;
+  }
+
+  /* os drivers que o Windows Update ainda não achou: o lugar fica guardado, nada anda */
+  .feed[data-state] .tiles li:not(.found) {
     opacity: 0;
-    transform: scale(0.4) rotate(-20deg);
-    transition:
-      opacity 0.2s,
-      transform 0.35s var(--ease-out);
-  }
-
-  li.done .mark {
-    border-color: var(--signal);
-    background: var(--signal);
-  }
-
-  li.done .mark :global(.icon) {
-    opacity: 1;
-    transform: none;
-  }
-
-  /* o arco que gira fica em cima da borda do círculo, como os anéis dos apps */
-  li.busy .mark::after {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border: 2px solid transparent;
-    border-top-color: var(--signal-hi);
-    border-radius: 50%;
-    animation: spin 0.6s linear infinite;
-  }
-
-  li b {
-    display: block;
-    font: 500 var(--text-lg)/1.25 var(--font-display);
-    color: var(--muted);
-    transition: color 0.2s;
-  }
-
-  li.done b,
-  li.busy b {
-    color: var(--ink);
-  }
-
-  li em {
-    font: 500 var(--text-md)/1.3 var(--font-display);
-    font-style: normal;
-    font-variant-numeric: tabular-nums;
-    color: var(--faint);
-  }
-
-  .update {
-    height: 46px;
-    padding: 0 24px;
-    border: 1px solid var(--accent-line);
-    border-radius: var(--radius-pill);
-    background: var(--accent);
-    color: var(--on-accent);
-    font: 500 var(--text-md)/1 var(--font-display);
-    cursor: pointer;
-    transition:
-      background-color 0.2s,
-      color 0.2s;
-  }
-
-  .update:hover:not(:disabled) {
-    background: var(--accent-hover);
-  }
-
-  .update:disabled {
-    border-color: var(--line-2);
-    background: var(--line-2);
-    color: var(--muted);
-    cursor: default;
-  }
-
-  .done .update:disabled {
-    background: color-mix(in srgb, var(--signal) 10%, transparent);
-    color: var(--signal);
-  }
-
-  @media (max-width: 980px) {
-    .duo {
-      grid-template-columns: 1fr;
-      gap: 48px;
-    }
-
-    .text {
-      order: 0;
-    }
-  }
-
-  @media (max-width: 700px) {
-    .duo {
-      gap: 48px;
-    }
   }
 
   @media (max-width: 560px) {
-    .versions {
-      gap: 14px;
-      margin: 24px 0 24px;
+    .feed {
+      gap: 28px;
     }
 
-    .versions b {
-      font-size: var(--num-lg);
+    .name {
+      font-size: var(--fs-base);
     }
 
-    .versions :global(.arrow) {
-      width: 34px;
+    .ico {
+      width: 28px;
+      height: 28px;
+    }
+
+    .ico :global(.icon) {
+      width: 22px;
+      height: 22px;
+    }
+
+    .head {
+      grid-template-columns: 28px minmax(0, 1fr);
+      column-gap: 12px;
+    }
+
+    .version :global(.big) {
+      font-size: 64px;
+    }
+
+    /* no celular, um driver por linha: o nome à esquerda e a versão à direita */
+    .tiles {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 14px;
+      padding-left: 0;
+    }
+
+    .tiles li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 14px;
+      align-items: center;
+    }
+
+    .tiles :global(.mid) {
+      font-size: var(--fs-lg);
+    }
+
+    .wu {
+      padding-top: 28px;
+    }
+  }
+
+  @media (max-width: 400px) {
+    .version :global(.big) {
+      font-size: 56px;
     }
   }
 </style>

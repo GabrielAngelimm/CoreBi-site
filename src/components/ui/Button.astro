@@ -4,47 +4,48 @@ import Icon from "./Icon.astro";
 import type { IconName } from "./icons";
 
 type Props = HTMLAttributes<"a"> & {
-  /**
-   * ink é a ação principal (o azul do B do logo) e line a secundária, sobre a página;
-   * light e ghost são as mesmas duas sobre as seções mais escuras.
-   */
-  variant?: "ink" | "line" | "light" | "ghost";
+  /** primary é a ação principal (baixar), clara para ser a coisa mais visível da tela. */
+  variant?: "primary" | "secondary";
   size?: "lg" | "md" | "sm";
   icon?: IconName;
   external?: boolean;
 };
 
-const { variant = "ink", size = "md", icon, external, class: className, ...rest } = Astro.props;
+const { variant = "primary", size = "md", icon, external, class: className, ...rest } = Astro.props;
 const target = external ? { target: "_blank", rel: "noopener" } : {};
 ---
 
 <a class:list={["btn", variant, size, className]} {...target} {...rest}>
   {icon && <Icon name={icon} />}
-  <slot />
+  <span>
+    <slot />
+  </span>
 </a>
 
 <style>
   .btn {
+    --h: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
-    height: 52px;
-    padding: 0 24px;
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    font: 500 var(--text-base)/1 var(--font-display);
+    height: var(--h);
+    padding: 0 20px;
+    border-radius: var(--r-pill);
+    font: 500 var(--fs-base) / 1 var(--font-display);
+    letter-spacing: 0.005em;
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
     transition:
-      background-color 0.15s ease-out,
-      border-color 0.15s ease-out,
-      transform 0.15s ease-out;
+      transform var(--dur-press) var(--ease-out),
+      background-color var(--dur-hover) ease,
+      box-shadow var(--dur-hover) ease;
   }
 
+  /* afunda sob o dedo: a resposta vem no toque, não quando ele sai */
   .btn:active {
-    transform: scale(0.98);
+    transform: scale(0.97);
   }
 
   .btn :global(.icon) {
@@ -52,45 +53,37 @@ const target = external ? { target: "_blank", rel: "noopener" } : {};
     height: 18px;
   }
 
-  .ink,
-  .light {
-    border-color: var(--accent-line);
-    background: var(--accent);
-    color: var(--on-accent);
+  .primary {
+    background: var(--ink);
+    color: var(--on-ink);
     box-shadow: var(--shadow-sm);
   }
 
-  .ink:hover,
-  .light:hover {
-    background: var(--accent-hover);
+  .primary :global(.icon) {
+    stroke-width: 1.8;
   }
 
-  .line {
-    background: var(--paper);
+  .secondary {
+    background: var(--fill);
     color: var(--ink);
-    border-color: var(--line-2);
-    box-shadow: var(--shadow-sm);
+    box-shadow: inset 0 0 0 1px var(--edge-2);
   }
 
-  .line:hover {
-    border-color: var(--faint);
+  @media (hover: hover) and (pointer: fine) {
+    .primary:hover {
+      background: var(--ink-hi);
+    }
+
+    .secondary:hover {
+      background: var(--fill-2);
+      box-shadow: inset 0 0 0 1px var(--edge-3);
+    }
   }
 
-  .ghost {
-    border-color: color-mix(in srgb, var(--night-fg) 18%, transparent);
-    background: color-mix(in srgb, var(--night-fg) 4%, transparent);
-    color: var(--night-fg);
-  }
-
-  .ghost:hover {
-    border-color: color-mix(in srgb, var(--night-fg) 36%, transparent);
-  }
-
-  /* o par de botões da abertura: um passo maior que o normal */
   .lg {
-    height: 56px;
-    padding: 0 28px;
-    font-size: var(--text-lg);
+    --h: 52px;
+    gap: 12px;
+    padding: 0 26px;
   }
 
   .lg :global(.icon) {
@@ -99,8 +92,14 @@ const target = external ? { target: "_blank", rel: "noopener" } : {};
   }
 
   .sm {
-    height: 40px;
-    padding: 0 16px;
-    font-size: var(--text-md);
+    --h: 36px;
+    gap: 8px;
+    padding: 0 14px;
+    font-size: var(--fs-md);
+  }
+
+  .sm :global(.icon) {
+    width: 16px;
+    height: 16px;
   }
 </style>
