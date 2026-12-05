@@ -1,11 +1,12 @@
 ---
 /**
  * Instalar apps: o pacote de dez apps marcados, ainda cinza, e o botão do CoreBi embaixo. Um
- * clique e o botão se achata até virar um trilho fino, com um trecho para cada app. Depois, um app
- * de cada vez: ele dá um passo à frente, a cor sobe de baixo até cobrir o ícone e o trecho dele
- * no trilho enche no mesmo compasso. Em cima do trilho, o letreiro mostra o app da vez e a conta
- * "N de 10" acompanha; no fim, o letreiro pousa em quantos chegaram e o visto aparece. Sem
- * JavaScript, ou com movimento reduzido, fica o fim: tudo colorido e o trilho cheio.
+ * clique e o botão se achata até virar o trilho vazio, com a frase da fila aparecendo por trás
+ * dele, e o trilho se abre em um trecho para cada app. Depois, um app de cada vez: ele dá um passo
+ * à frente, a cor sobe de baixo até cobrir o ícone e o trecho dele no trilho enche no mesmo
+ * compasso. Em cima do trilho, o letreiro mostra o app da vez e a conta "N de 10" acompanha; no
+ * fim, o letreiro pousa em quantos chegaram e o visto aparece. Sem JavaScript, ou com movimento
+ * reduzido, fica o fim: tudo colorido e o trilho cheio.
  */
 import { Image } from "astro:assets";
 import Section from "@/components/layout/Section.astro";
@@ -237,7 +238,6 @@ const names = queue.map((a) => a.name);
     grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     gap: 6px;
     height: var(--rail);
-    transition: opacity 240ms var(--ease-out);
   }
 
   .seg {
@@ -261,7 +261,6 @@ const names = queue.map((a) => a.name);
     gap: 12px;
     align-items: center;
     padding-bottom: 6px;
-    transition: opacity 280ms var(--ease-out) 90ms;
   }
 
   .line :global(.bar-logo) {
@@ -348,17 +347,22 @@ const names = queue.map((a) => a.name);
 
   /*
    * o botão Instalar, por cima da fila até o clique. Depois do clique, o script o achata até a
-   * altura do trilho, no lugar dele, e o apaga enquanto o trilho aparece
+   * altura do trilho, no lugar dele, com a cor escorrendo até a do trilho vazio, e o apaga em cima
+   * do trilho: só as frestas entre os trechos se abrem
    */
   .cta {
     position: absolute;
     inset: 0;
     display: grid;
     place-items: center;
-    border-radius: var(--r-pill);
     background: var(--signal);
     color: var(--on-signal);
     visibility: hidden;
+    /*
+     * a forma de pílula vem do recorte, não da borda: o script desce o topo do recorte, e o que
+     * sobra é sempre uma pílula inteira, com as pontas redondas, até a espessura do trilho
+     */
+    clip-path: inset(0 round var(--r-pill));
   }
 
   .cta-label {
@@ -374,17 +378,18 @@ const names = queue.map((a) => a.name);
     stroke-width: 2.2;
   }
 
-  .pack[data-state="start"] .cta,
-  .pack[data-state="fold"] .cta {
+  .pack[data-state] .cta {
     visibility: visible;
   }
 
+  /*
+   * antes do clique, a fila fica escondida atrás do botão; a frase aparece enquanto ele desce e o
+   * trilho só quando ele já está achatado em cima dele
+   */
   .pack[data-state="start"] .line,
-  .pack[data-state="fold"] .line,
   .pack[data-state="start"] .rail,
   .pack[data-state="fold"] .rail {
     opacity: 0;
-    transition: none;
   }
 
   @media (max-width: 560px) {

@@ -15,7 +15,7 @@ export const drivers = {
   soft: "e um backup quando precisar.",
   // "Windows Update" não se separa numa quebra de linha. Sem "Formatou?" nem "de uma vez": é
   // o título da seção logo abaixo (Instalar apps), e as duas frases ficariam repetidas.
-  lead: "O de vídeo vem fresquinho, direto do site da NVIDIA. O resto chega pelo Windows Update. Se reinstalar o Windows, o backup devolve todos de uma tacada só.",
+  lead: "O de vídeo vem fresquinho, direto do site da NVIDIA. O resto chega pelo Windows Update. Ao reinstalar o Windows, o backup traz todos de volta.",
   gpu: {
     device: "GeForce RTX 4060 Ti",
     source: "nvidia.com",

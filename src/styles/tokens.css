@@ -80,6 +80,24 @@
   --draw-fill-2: #1c2226;
   --gold: #b8955a;
 
+  /*
+   * o desenho em 3D (a placa-mãe dos Sensores): o tampo de cada peça e as duas laterais que
+   * aparecem, do mais claro ao mais escuro, como numa luz que vem de cima; a placa, um pouco mais
+   * escura que as peças; e os traços, que só marcam as quinas
+   */
+  --solid-top: #23292d;
+  --solid-side: #171b1e;
+  --solid-side-2: #101316;
+  --solid-base: #14181b;
+  --solid-base-side: #0d1012;
+  --solid-base-side-2: #090b0d;
+  --solid-hole: #07090a;
+  --solid-edge: rgb(255 255 255 / 10%);
+  --solid-edge-dim: rgb(255 255 255 / 6%);
+  --solid-rim: rgb(255 255 255 / 17%);
+  --solid-edge-base: rgb(255 255 255 / 9%);
+  --solid-groove: rgb(0 0 0 / 50%);
+
   /* mostradores (anéis, trilhos e marcas), do mais discreto ao mais visível */
   --dial-ring: #1c2124;
   --dial-line: #262c2f;

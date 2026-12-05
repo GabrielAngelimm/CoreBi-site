@@ -183,25 +183,65 @@ test.describe("página inicial", () => {
 
   test("na placa dos sensores, nenhuma peça encosta na outra", async ({ page }) => {
     await page.goto("/");
-    const gap = await page.locator("#monitoramento [data-mm]").evaluate((svg) => {
-      // o desenho é em escala: a folga entre as caixas de duas peças, em milímetros
-      const mm = Number((svg as SVGSVGElement).dataset["mm"]);
-      const boxes = [...svg.querySelectorAll<SVGGraphicsElement>("[data-part]")].map((el) =>
-        el.getBBox(),
-      );
+    const gap = await page.locator("#monitoramento [data-feet]").evaluate((svg) => {
+      // a placa é em escala: o espaço de cada conjunto (x0, y0, x1, y1) e a folga entre dois, em mm
+      const feet = JSON.parse((svg as SVGSVGElement).dataset["feet"] ?? "[]") as [
+        string,
+        number,
+        number,
+        number,
+        number,
+      ][];
       let smallest = Infinity;
-      boxes.forEach((a, i) => {
-        for (const b of boxes.slice(i + 1)) {
-          const dx = Math.max(0, b.x - (a.x + a.width), a.x - (b.x + b.width));
-          const dy = Math.max(0, b.y - (a.y + a.height), a.y - (b.y + b.height));
-          smallest = Math.min(smallest, Math.hypot(dx, dy) / mm);
+      feet.forEach(([, ax0, ay0, ax1, ay1], i) => {
+        for (const [, bx0, by0, bx1, by1] of feet.slice(i + 1)) {
+          const dx = Math.max(0, bx0 - ax1, ax0 - bx1);
+          const dy = Math.max(0, by0 - ay1, ay0 - by1);
+          smallest = Math.min(smallest, Math.hypot(dx, dy));
         }
       });
-      return { parts: boxes.length, smallest };
+      return { parts: feet.length, smallest };
     });
     expect(gap.parts).toBeGreaterThan(40);
-    // 3 mm entre quaisquer duas peças, com a sobra do arredondamento das coordenadas
+    // 3 mm entre quaisquer dois conjuntos, com a sobra do arredondamento das medidas
     expect(gap.smallest).toBeGreaterThan(2.95);
+  });
+
+  test("na placa dos sensores, as quatro peças lidas descem e assentam no lugar", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const section = page.locator("#monitoramento");
+    await section.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    // a cena termina no mesmo estado que o HTML traz: sem começo pendurado e cada leitura à vista
+    await expect(section).not.toHaveAttribute("data-state", "start", { timeout: 8_000 });
+    for (const hook of ["cpu", "memory", "storage", "gpu"]) {
+      const pieces = section.locator(`[data-piece="${hook}"]`);
+      expect(await pieces.count()).toBeGreaterThan(0);
+      for (const piece of await pieces.all())
+        await expect
+          .poll(() => piece.evaluate((el) => getComputedStyle(el).transform))
+          .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+      await expect(section.locator(`[data-read="${hook}"]`)).toHaveCSS("opacity", "1");
+    }
+  });
+
+  test("na formatação, o botão vira o trilho e a fila acaba com os dez apps instalados", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const pack = page.locator("#apps [data-apps]");
+    await page
+      .locator("#apps")
+      .evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    // o clique vira o trilho e a fila corre; a cena termina no mesmo estado que o HTML traz
+    await expect(pack).toHaveAttribute("data-state", "run", { timeout: 5_000 });
+    await expect(pack).not.toHaveAttribute("data-state", /./, { timeout: 8_000 });
+    await expect(pack.locator("[data-cta]")).toBeHidden();
+    await expect(pack.locator("[data-finish]")).toHaveCSS("opacity", "1");
+    await expect(pack.locator("[data-n]")).toHaveText("10");
+    for (const seg of await pack.locator("[data-seg]").all())
+      await expect(seg).toHaveCSS("transform", "none");
   });
 
   test("todo número usa algarismos de largura fixa", async ({ page }) => {

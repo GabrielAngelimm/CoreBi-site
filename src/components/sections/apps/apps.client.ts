@@ -1,11 +1,13 @@
 /**
- * Instalar apps: o botão afunda sob o clique e se achata até a altura do trilho, no lugar dele,
- * enquanto o rótulo sai; aí ele se apaga e o trilho aparece no mesmo lugar, com um trecho por
- * app. Depois, um app de cada vez: ele dá um passo à frente, a cor sobe de baixo até cobrir o
- * ícone e o trecho dele enche no mesmo compasso, porque os dois leem o mesmo relógio. Quando a cor
- * chega ao topo, o app está instalado e o próximo começa. Os primeiros vão com calma, para ler;
- * depois a fila embala. O letreiro mostra o app da vez e a conta acompanha. No fim, o letreiro
- * pousa em quantos chegaram e o visto aparece.
+ * Instalar apps: o botão afunda sob o clique e, já na volta, se achata até a altura do trilho, no
+ * lugar dele, enquanto o rótulo sai e a cor escorre até a do trilho vazio. A frase da fila estava
+ * atrás dele e vai aparecendo enquanto ele desce. Achatado, ele se apaga em cima do trilho, que
+ * já está lá embaixo: só as frestas entre os trechos se abrem, sem nenhum vão. Depois, um app de
+ * cada vez: ele dá um passo à frente, a cor sobe de baixo até cobrir o ícone e o trecho dele enche
+ * no mesmo compasso, porque os dois leem o mesmo relógio. Quando a cor chega ao topo, o app está
+ * instalado e o próximo começa. Os primeiros vão com calma, para ler; depois a fila embala. O
+ * letreiro mostra o app da vez e a conta acompanha. No fim, o letreiro pousa em quantos chegaram
+ * e a conta dá lugar ao visto.
  */
 import { required, scene, wait } from "@/scripts/motion";
 
@@ -19,14 +21,19 @@ const count = required(pack, ".count");
 const finish = required(pack, "[data-finish]");
 const cta = required(pack, "[data-cta]");
 const label = required(cta, ".cta-label");
+const status = required(pack, ".line");
 const rail = required(pack, ".rail");
+const track = required(rail, ".seg");
 const total = tiles.length;
 
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)";
-/** O botão se achatando até o trilho, e o tempo em que ele se apaga e o trilho aparece. */
+/**
+ * O botão se achatando até o trilho, e o tempo em que ele se apaga em cima do trilho. A troca é
+ * linear porque os dois têm a mesma cor: o que se vê é só as frestas abrindo.
+ */
 const FOLD_MS = 300;
-const SWAP_MS = 240;
+const SWAP_MS = 200;
 
 /** Quanto dura cada app: 380 ms o primeiro, para ler, encolhendo até 200 ms o último. */
 const slot = (i: number) => Math.round(200 + 180 * Math.pow(1 - i / Math.max(1, total - 1), 2));
@@ -108,6 +115,7 @@ const line = chase((at) => {
 }, 30);
 
 let run = 0;
+const animated = [cta, label, status, rail, count, finish];
 
 function reset(): void {
   run++;
@@ -117,13 +125,15 @@ function reset(): void {
     const color = colors[i];
     if (color) color.style.clipPath = "";
   });
-  for (const el of [cta, label, count, finish]) el.getAnimations().forEach((a) => a.cancel());
+  for (const el of animated) el.getAnimations().forEach((a) => a.cancel());
   line.set(0);
   for (const seg of segs) fillTo(seg, 0);
 }
 
-/** O app `i` começa: dá o passo à frente, e o letreiro e a conta passam para ele. */
+/** O app `i` começa: dá o passo à frente, ainda sem cor, e o letreiro e a conta passam para ele. */
 function begin(i: number): void {
+  const color = colors[i];
+  if (color) color.style.clipPath = rise(0);
   tiles[i]?.classList.add("now");
   line.to(i);
 }
@@ -178,20 +188,21 @@ async function play(): Promise<void> {
   await wait(350);
   if (id !== run) return;
 
-  // o clique: o botão afunda rápido e volta
-  await cta
-    .animate(
-      [
-        { transform: "none", easing: "cubic-bezier(0.33, 0, 0.67, 1)" },
-        { transform: "scale(0.97)", offset: 0.4, easing: EASE_OUT },
-        { transform: "none" },
-      ],
-      { duration: 160 },
-    )
-    .finished.catch(() => undefined);
+  // o clique: o botão afunda rápido e, já na volta, começa a virar o trilho
+  cta.animate(
+    [
+      { transform: "none", easing: "cubic-bezier(0.33, 0, 0.67, 1)" },
+      { transform: "scale(0.97)", offset: 0.4, easing: EASE_OUT },
+      { transform: "none" },
+    ],
+    { duration: 160 },
+  );
+  await wait(90);
   if (id !== run) return;
 
-  // o botão vira o trilho: o rótulo sai e ele se achata até a altura do trilho, no lugar dele
+  // o botão vira o trilho: o rótulo sai, ele se achata até a altura do trilho, no lugar dele, e a
+  // cor escorre até a do trilho vazio. A frase da fila está atrás dele e aparece enquanto ele
+  // desce, junto com o primeiro app dando o passo à frente
   pack.dataset["state"] = "fold";
   label.animate(
     [
@@ -200,44 +211,55 @@ async function play(): Promise<void> {
     ],
     { duration: 140, easing: EASE_OUT, fill: "forwards" },
   );
+  status.animate(
+    [
+      { opacity: 0, transform: "translateY(6px)" },
+      { opacity: 1, transform: "none" },
+    ],
+    { duration: 280, delay: 70, easing: EASE_OUT, fill: "both" },
+  );
   const flat = Math.max(0, cta.offsetHeight - rail.offsetHeight);
-  await cta
-    .animate(
-      [
-        { clipPath: "inset(0px 0px 0px 0px round 999px)" },
-        { clipPath: `inset(${flat}px 0px 0px 0px round 999px)` },
-      ],
-      { duration: FOLD_MS, easing: EASE_IN_OUT, fill: "forwards" },
-    )
-    .finished.catch(() => undefined);
+  const full = getComputedStyle(cta).backgroundColor;
+  const empty = getComputedStyle(track).backgroundColor;
+  const fold = cta.animate(
+    [
+      { clipPath: "inset(0px 0px 0px 0px round 999px)", backgroundColor: full },
+      { backgroundColor: full, offset: 0.3 },
+      { clipPath: `inset(${flat}px 0px 0px 0px round 999px)`, backgroundColor: empty },
+    ],
+    { duration: FOLD_MS, easing: EASE_IN_OUT, fill: "forwards" },
+  );
+  await wait(70);
+  if (id !== run) return;
+  begin(0);
+  await fold.finished.catch(() => undefined);
   if (id !== run) return;
 
-  // o trilho aparece no lugar do botão achatado, e a fila começa com o primeiro nome
+  // achatado e da cor do trilho, o botão se apaga em cima dele: só as frestas se abrem, e a fila
+  // já começa. O primeiro app sai devagar, então a cor só aparece quando as frestas já abriram
   pack.dataset["state"] = "run";
-  cta.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: SWAP_MS,
-    easing: EASE_OUT,
-    fill: "forwards",
-  });
-  await wait(120);
-  if (id !== run) return;
+  const swap = { duration: SWAP_MS, easing: "linear", fill: "forwards" } as const;
+  rail.animate([{ opacity: 0 }, { opacity: 1 }], swap);
+  cta.animate([{ opacity: 1 }, { opacity: 0 }], swap);
 
   await install(id);
   if (id !== run) return;
 
-  // fim da fila: o letreiro pousa em quantos chegaram e a conta dá lugar ao visto
+  // fim da fila: o letreiro pousa em quantos chegaram e a conta dá lugar ao visto, no mesmo lugar
   line.to(total);
-  count.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: 160,
-    easing: EASE_OUT,
-    fill: "forwards",
-  });
+  count.animate(
+    [
+      { opacity: 1, filter: "none" },
+      { opacity: 0, filter: "blur(2px)" },
+    ],
+    { duration: 160, easing: EASE_OUT, fill: "forwards" },
+  );
   finish.animate(
     [
-      { opacity: 0, transform: "scale(0.6)" },
-      { opacity: 1, transform: "none" },
+      { opacity: 0, transform: "scale(0.8)", filter: "blur(2px)" },
+      { opacity: 1, transform: "none", filter: "none" },
     ],
-    { duration: 280, delay: 80, easing: EASE_OUT, fill: "both" },
+    { duration: 260, delay: 90, easing: EASE_OUT, fill: "both" },
   );
   await wait(520);
   if (id !== run) return;
@@ -247,7 +269,7 @@ async function play(): Promise<void> {
   for (const seg of segs) seg.style.transform = "";
   for (const color of colors) color.style.clipPath = "";
   delete pack.dataset["state"];
-  for (const el of [cta, label, count, finish]) el.getAnimations().forEach((a) => a.cancel());
+  for (const el of animated) el.getAnimations().forEach((a) => a.cancel());
 }
 
 scene(pack, { reset, play: () => void play() });
