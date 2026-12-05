@@ -416,12 +416,16 @@ const rows = [
   }
 
   /*
-   * celular: a tela do jogo fica mais alta (4:3, a cena cortada dos lados) e sem o pé do
-   * monitor, e o OverlayBi cresce até dar para ler, como ele aparece de verdade no canto
+   * celular: o monitor em 16:10, sem o pé, do tamanho da coluna, e o OverlayBi na medida em que
+   * dá para ler, no canto como no jogo; o nome das peças fica de fora porque não caberia
    */
   @media (max-width: 639px) {
+    .tag {
+      margin-bottom: 12px;
+    }
+
     .screen {
-      aspect-ratio: 4 / 3;
+      aspect-ratio: 16 / 10;
       border-width: 6px;
       border-radius: var(--r-md);
     }
@@ -432,20 +436,24 @@ const rows = [
     }
 
     .hud {
-      top: 5%;
-      left: 4%;
-      gap: 3px;
-      padding: 10px 12px 12px;
-      font-size: var(--fs-xs);
+      top: 6%;
+      left: 3.5%;
+      gap: 2px;
+      padding: 8px 10px 10px;
+      font-size: var(--fs-2xs);
+    }
+
+    .fps {
+      margin-bottom: 2px;
     }
 
     .fps b {
-      font-size: var(--fs-2xl);
+      font-size: var(--fs-xl);
     }
 
     .row {
       grid-template-columns: 3px 4ch 4.6ch 4.6ch;
-      gap: 7px;
+      gap: 6px;
     }
 
     .row .n {
@@ -453,7 +461,7 @@ const rows = [
     }
 
     .row i {
-      height: 10px;
+      height: 9px;
     }
   }
 </style>

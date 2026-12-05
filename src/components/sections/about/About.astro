@@ -673,9 +673,26 @@ const lead = tidy(
         var(--shadow-md);
     }
 
+    /* a janela no tamanho do celular: a barra e as linhas na medida compacta do app */
+    .phone-app .bar {
+      height: 34px;
+      padding-inline: 12px;
+      gap: 8px;
+      font-size: var(--fs-xs);
+    }
+
+    .phone-app .bar :global(.bar-logo) {
+      width: 15px;
+      height: 15px;
+    }
+
+    .phone-app .ctl {
+      width: 34px;
+    }
+
     .phone-list {
       margin: 0;
-      padding: 4px 0;
+      padding: 2px 0;
       list-style: none;
     }
 
@@ -683,10 +700,10 @@ const lead = tidy(
     .phone-list li {
       display: flex;
       align-items: center;
-      gap: 12px;
-      min-height: 44px;
-      margin-inline: 16px;
-      font-size: var(--fs-md);
+      gap: 10px;
+      min-height: 36px;
+      margin-inline: 12px;
+      font-size: var(--fs-sm);
       color: var(--text);
     }
 
@@ -696,21 +713,21 @@ const lead = tidy(
 
     .phone-list i {
       flex: none;
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--c);
     }
 
     .phone-list .what {
       margin-left: auto;
-      font-size: var(--fs-sm);
+      font-size: var(--fs-xs);
       color: var(--faint);
     }
 
     .phone-list b {
       min-width: 4.6em;
-      font: 600 var(--fs-base) / 1 var(--font-num);
+      font: 600 var(--fs-md) / 1 var(--font-num);
       color: var(--ink);
       text-align: right;
     }
@@ -719,12 +736,19 @@ const lead = tidy(
       margin-left: auto;
     }
 
-    /* os números do app, mais juntos: cada um cabe em três linhas */
+    /* os números do app, mais juntos e um degrau menores: cada um cabe em três linhas, e a
+       segunda coluna começa onde começam as das outras seções */
     .facts {
-      margin-top: 40px;
+      column-gap: 16px;
+      margin-top: 32px;
+    }
+
+    .facts dt {
+      font-size: var(--num-sm);
     }
 
     .facts dd {
+      margin-top: 8px;
       font-size: var(--fs-sm);
     }
 

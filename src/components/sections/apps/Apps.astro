@@ -425,6 +425,19 @@ const names = queue.map((a) => a.name);
     }
   }
 
+  /* celular: os ícones um pouco menores, com mais ar entre eles */
+  @media (max-width: 639px) {
+    .pack {
+      --plate: 48px;
+      --icon: 26px;
+      gap: 24px;
+    }
+
+    .grid {
+      row-gap: 16px;
+    }
+  }
+
   /* celular bem estreito: as colunas encostam um pouco e o nome comprido quebra em duas linhas */
   @media (max-width: 359px) {
     .grid {

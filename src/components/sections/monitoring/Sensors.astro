@@ -349,16 +349,18 @@ const reads = [
 
     #monitoramento :global(.split > .demo) {
       order: 1;
-      margin-top: 32px;
+      margin-top: 28px;
     }
 
+    /* a placa num tamanho de celular: dá para ver as peças descendo sem ela tomar a tela */
     .board {
-      width: min(84%, 320px);
+      width: min(72%, 272px);
     }
 
     .reads {
       order: 2;
-      margin-top: 32px;
+      gap: 20px 16px;
+      margin-top: 28px;
     }
   }
 </style>

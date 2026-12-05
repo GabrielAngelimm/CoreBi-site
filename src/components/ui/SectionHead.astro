@@ -75,4 +75,18 @@ const hasSide = Boolean(lead) || Astro.slots.has("default");
       gap: 20px;
     }
   }
+
+  /*
+   * celular: a coluna já é estreita, então o título usa a largura toda, sem a medida do
+   * computador; cada frase começa na sua linha, como nas telas grandes
+   */
+  @media (max-width: 639px) {
+    .stack .h2 {
+      max-width: none;
+    }
+
+    .soft {
+      display: block;
+    }
+  }
 </style>

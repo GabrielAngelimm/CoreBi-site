@@ -195,10 +195,14 @@
   }
 }
 
-/* celular: as seções respiram menos, para cada uma caber perto de uma tela */
+/*
+ * celular: as seções respiram menos, para cada uma caber perto de uma tela, e o título das
+ * seções acompanha a largura (38 px a partir de 404 px, menos nos celulares mais estreitos)
+ */
 @media (max-width: 639px) {
   :root {
     --section-y: 64px;
+    --display-md: clamp(30px, 8.6vw, 38px);
   }
 }
 

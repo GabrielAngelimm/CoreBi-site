@@ -376,7 +376,10 @@ const verdict = tidy(t.verdict)
     }
   }
 
-  /* celular: o título e o texto alinham à esquerda, como nas outras seções */
+  /*
+   * celular: tudo alinha à esquerda, como nas outras seções. Só o caminho fica de ponta a ponta;
+   * a velocidade vira duas colunas, como as leituras dos sensores, e o veredito fecha embaixo
+   */
   @media (max-width: 639px) {
     #rede :global(.section-head.center) {
       justify-items: start;
@@ -385,6 +388,39 @@ const verdict = tidy(t.verdict)
 
     #rede :global(.section-head.center .lead) {
       margin-inline: 0;
+    }
+
+    .test {
+      justify-items: stretch;
+      margin-top: 36px;
+    }
+
+    /* os pontos das pontas encostam nas bordas da coluna, na mesma linha do texto e das leituras */
+    .test {
+      --cell: var(--node);
+    }
+
+    .speeds {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 28px;
+      padding-top: 24px;
+      border-top: 1px solid var(--edge);
+    }
+
+    .speed {
+      justify-items: start;
+    }
+
+    .value b {
+      font-size: var(--num-sm);
+    }
+
+    .verdict {
+      margin-top: 20px;
+      font-size: var(--fs-md);
+      text-align: left;
     }
   }
 </style>

@@ -309,4 +309,19 @@ const updates = d.windowsUpdate;
       font-size: 56px;
     }
   }
+
+  /* celular: a versão nova um degrau menor, na proporção da tela, e as fontes mais juntas */
+  @media (max-width: 639px) {
+    .feed {
+      gap: 24px;
+    }
+
+    .version :global(.big) {
+      font-size: var(--num-lg);
+    }
+
+    .wu {
+      padding-top: 24px;
+    }
+  }
 </style>

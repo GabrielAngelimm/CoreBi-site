@@ -474,6 +474,11 @@ const ticks = range(0, 100, 10);
    * meio e as células grandes o bastante para ver a gravação passar
    */
   @media (max-width: 639px) {
+    .drive {
+      row-gap: 28px;
+      margin-top: 32px;
+    }
+
     .stick {
       width: 100vw;
       margin-left: calc(50% - 50vw);
@@ -484,6 +489,26 @@ const ticks = range(0, 100, 10);
       width: 180%;
       max-width: none;
       margin-left: -65.6%;
+    }
+
+    /* a vida útil um degrau menor, na proporção da tela */
+    .life-head b {
+      font-size: var(--num-md);
+    }
+
+    .life-head small {
+      font-size: var(--fs-base);
+    }
+
+    /* as leituras em duas colunas sem fio no meio, na mesma grade das outras seções */
+    .reads {
+      column-gap: 16px;
+    }
+
+    .reads div,
+    .reads div:nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
     }
   }
 </style>
