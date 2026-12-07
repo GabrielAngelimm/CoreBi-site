@@ -1,109 +1,192 @@
 ---
+/**
+ * Cabeçalho fixo, de vidro: o conteúdo passa por baixo, desfocado.
+ * Telas largas: o menu das seções no meio e a seção atual acesa. Telas estreitas: um botão
+ * com o nome da seção atual, que abre a folha com todas as seções e os botões de baixar.
+ */
+import Button from "@/components/ui/Button.astro";
 import Icon from "@/components/ui/Icon.astro";
 import Logo from "@/components/ui/Logo.astro";
-import { nav, site } from "@/config/site";
+import Meta from "@/components/ui/Meta.astro";
+import Sheet from "@/components/ui/Sheet.astro";
+import { nav, sections, site } from "@/config/site";
+import { formatSize } from "@/lib/format";
+import type { Release } from "@/lib/release";
+
+interface Props {
+  release: Release;
+}
+
+const { installer } = Astro.props.release;
+const size = formatSize(installer.sizeBytes);
 ---
 
+<!-- a primeira parada do Tab: pula o menu e vai direto para o conteúdo -->
+<a class="skip" href="#inicio">
+  Pular para o conteúdo
+</a>
+
 <header class="header" data-header>
-  <div class="wrap">
-    <div class="bar">
-      <a class="brand" href="#inicio" aria-label="CoreBi, início">
-        <Logo />
-        CoreBi
-      </a>
-      <nav class="nav" aria-label="Seções">
-        <span class="indicator" data-indicator aria-hidden="true"></span>
+  <div class="bar">
+    <a class="brand" href="#inicio" aria-label="CoreBi, início">
+      <Logo />
+      CoreBi
+    </a>
+
+    <nav class="nav" aria-label="Seções" data-nav>
+      <ul class="list">
         {nav.map((item) => (
-          <a href={item.href} data-nav={item.sections.join(" ")}>
-            {item.label}
-          </a>
+          <li>
+            <a href={item.href} data-nav-link={item.sections.join(" ")}>
+              {item.label}
+            </a>
+          </li>
         ))}
-      </nav>
-      <div class="actions">
-        <a
-          class="round"
-          href={site.links.code}
-          target="_blank"
-          rel="noopener"
-          aria-label="Código no GitHub"
-          title="Código no GitHub"
-        >
-          <Icon name="githubSolid" />
-        </a>
-        <a class="round" href="#baixar" aria-label="Baixar o CoreBi" title="Baixar o CoreBi">
-          <Icon name="download" />
-        </a>
-      </div>
+      </ul>
+      <!--
+        a mesma lista no estado aceso, recortada só no item da seção atual: o recorte anda de
+        um item ao outro, e texto e fundo trocam juntos, sem duas cores se cruzando
+      -->
+      <ul class="list lit" aria-hidden="true" data-nav-lit>
+        {nav.map((item) => (
+          <li>
+            <span>{item.label}</span>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="actions">
+      <a
+        class="icon-btn github"
+        href={site.links.code}
+        target="_blank"
+        rel="noopener"
+        aria-label="Código no GitHub"
+        title="Código no GitHub"
+      >
+        <Icon name="githubSolid" />
+      </a>
+      <Button
+        href={installer.url}
+        size="sm"
+        icon="download"
+        class="get"
+        data-download
+        aria-label={`Baixar para Windows, ${size}`}
+      >
+        Baixar
+      </Button>
+      <button
+        type="button"
+        class="menu"
+        data-menu-open
+        aria-haspopup="dialog"
+        aria-controls="menu"
+        aria-label="Abrir as seções"
+      >
+        <!--
+          todos os nomes empilhados na mesma célula, invisíveis: no tablet a célula tem sempre a
+          largura do maior, e o GitHub e o Baixar ao lado nunca andam. No celular, onde o botão
+          está sozinho, os nomes invisíveis saem e ele fica do tamanho do nome da seção atual
+        -->
+        <span class="where-box" data-where-box>
+          <span class="where" data-where>
+            Seções
+          </span>
+          {sections.map((s) => (
+            <span class="sizer" aria-hidden="true">
+              {s.label}
+            </span>
+          ))}
+        </span>
+        <Icon name="menu" />
+      </button>
     </div>
   </div>
 </header>
+
+<Sheet id="menu" title="Seções">
+  <nav class="sheet-nav" aria-label="Seções do site">
+    {sections.map((s) => (
+      <a href={`#${s.id}`} data-menu-link={s.id}>
+        <b>{s.label}</b>
+        <span>{s.hint}</span>
+      </a>
+    ))}
+  </nav>
+  <div class="sheet-actions">
+    <Button href={installer.url} size="lg" icon="download" class="sheet-get" data-download>
+      Baixar para Windows
+    </Button>
+    <Button href={site.links.code} size="lg" variant="secondary" icon="githubSolid" external>
+      GitHub
+    </Button>
+  </div>
+  <Meta class="sheet-meta" items={[`Versão ${Astro.props.release.version}`, site.systems, size]} />
+</Sheet>
 
 <script>
   import "./site-header.client";
 </script>
 
 <style>
+  /* invisível até receber o foco do teclado; aí aparece no canto, acima de tudo */
+  .skip {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    left: 12px;
+    z-index: 60;
+    padding: 12px 18px;
+    border-radius: var(--r-pill);
+    background: var(--ink);
+    color: var(--on-ink);
+    font: 500 var(--fs-md) / 1 var(--font-display);
+    text-decoration: none;
+    transform: translateY(calc(-100% - 24px));
+  }
+
+  .skip:focus-visible {
+    transform: none;
+  }
+
   .header {
     position: fixed;
-    inset: calc(env(safe-area-inset-top, 0px) + var(--nav-top)) 0 auto;
+    inset: calc(env(safe-area-inset-top, 0px) + var(--header-top)) 0 auto;
     z-index: 40;
+    padding-inline: max(12px, env(safe-area-inset-left, 0px))
+      max(12px, env(safe-area-inset-right, 0px));
     pointer-events: none;
   }
 
   .bar {
-    position: relative;
     display: flex;
     align-items: center;
-    gap: 24px;
-    max-width: 1180px;
-    height: var(--nav-height);
+    gap: 16px;
+    max-width: calc(var(--wrap) + 2 * var(--gutter));
+    height: var(--header-h);
     margin: 0 auto;
-    padding: 0 10px 0 24px;
-    border: 1px solid color-mix(in srgb, var(--ink) 7%, transparent);
-    border-radius: var(--radius-pill);
-    background: var(--glass-soft);
+    padding: 0 10px 0 20px;
+    border-radius: var(--r-pill);
+    background: var(--glass);
     box-shadow:
-      0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent) inset,
-      var(--shadow-sm);
-    backdrop-filter: saturate(1.4) blur(24px);
-    -webkit-backdrop-filter: saturate(1.4) blur(24px);
+      inset 0 0 0 1px var(--edge),
+      var(--highlight);
+    backdrop-filter: saturate(1.4) blur(20px);
+    -webkit-backdrop-filter: saturate(1.4) blur(20px);
     pointer-events: auto;
-    /* ao abrir, a barra desce alguns pixels e assenta, antes do resto da abertura */
-    animation: bar-in 0.8s var(--ease-out) both;
     transition:
-      background-color 0.35s,
-      border-color 0.35s,
-      box-shadow 0.35s,
-      color 0.35s;
+      background-color var(--dur-ui) ease,
+      box-shadow var(--dur-ui) ease;
   }
 
-  /* depois da abertura: vidro mais denso, borda e sombra que separam do conteúdo */
+  /* depois da abertura: vidro mais denso e uma sombra curta que separa a barra do conteúdo */
   .header:global(.is-stuck) .bar {
-    border-color: color-mix(in srgb, var(--ink) 12%, transparent);
-    background: var(--glass-strong);
+    background: var(--glass-dense);
     box-shadow:
-      0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent) inset,
-      0 2px 6px color-mix(in srgb, var(--shade) 30%, transparent),
-      0 18px 40px -18px color-mix(in srgb, var(--shade) 70%, transparent);
-    backdrop-filter: saturate(1.4) blur(28px);
-    -webkit-backdrop-filter: saturate(1.4) blur(28px);
-  }
-
-  /* sobre uma seção escura o vidro escurece junto */
-  .header:global(.on-dark) .bar {
-    border-color: color-mix(in srgb, var(--night-fg) 12%, transparent);
-    background: color-mix(in srgb, var(--night-2) 84%, transparent);
-    box-shadow:
-      0 1px 0 color-mix(in srgb, var(--night-fg) 8%, transparent) inset,
-      0 18px 40px -18px rgb(0 0 0 / 60%);
-    color: var(--night-fg);
-  }
-
-  @keyframes bar-in {
-    from {
-      opacity: 0;
-      transform: translateY(-12px);
-    }
+      inset 0 0 0 1px var(--edge-2),
+      var(--highlight),
+      var(--shadow-md);
   }
 
   .brand {
@@ -111,60 +194,64 @@ import { nav, site } from "@/config/site";
     flex: none;
     align-items: center;
     gap: 10px;
-    font: 500 var(--text-xl)/1 var(--font-display);
+    margin-right: auto;
+    font: 500 var(--fs-lg) / 1 var(--font-display);
     letter-spacing: -0.01em;
     color: var(--ink);
     text-decoration: none;
-    transition: color 0.35s;
   }
 
   .brand :global(.logo) {
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
   }
 
+  /* ---- menu das seções (telas largas) ---- */
   .nav {
     position: relative;
-    display: flex;
-    gap: 2px;
-    margin: 0 auto;
+    display: none;
   }
 
-  .nav a {
-    position: relative;
-    z-index: 1;
-    padding: 12px 16px;
-    border-radius: var(--radius-pill);
-    font: 500 var(--text-base)/1 var(--font-display);
+  .list {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .list a,
+  .list span {
+    display: block;
+    padding: 10px 14px;
+    border-radius: var(--r-pill);
+    font: 500 var(--fs-md) / 1 var(--font-display);
+    letter-spacing: 0.005em;
     color: var(--muted);
     text-decoration: none;
-    transition: color 0.2s;
+    white-space: nowrap;
+    transition: color var(--dur-hover) ease;
   }
 
-  .nav a:hover,
-  .nav a:global(.active) {
+  /* a cópia acesa: fundo contínuo e texto claro, visíveis só dentro do recorte */
+  .lit {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r-pill);
+    background: var(--fill-2);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    opacity: 0;
+    pointer-events: none;
+    clip-path: inset(0 100% 0 0 round var(--r-pill));
+    transition:
+      clip-path var(--dur-move) var(--ease-in-out),
+      opacity var(--dur-hover) ease;
+  }
+
+  .lit span {
     color: var(--ink);
   }
 
-  /* a pílula que desliza até o item da seção na tela */
-  .indicator {
-    position: absolute;
-    top: 0;
-    left: 0;
-    height: 100%;
-    width: var(--w, 0);
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--ink) 8%, transparent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent);
-    opacity: 0;
-    transform: translateX(var(--x, 0));
-    transition:
-      transform 0.5s var(--ease-out),
-      width 0.5s var(--ease-out),
-      opacity 0.3s;
-  }
-
-  .indicator:global(.shown) {
+  .lit:global(.shown) {
     opacity: 1;
   }
 
@@ -173,80 +260,237 @@ import { nav, site } from "@/config/site";
     flex: none;
     align-items: center;
     gap: 8px;
+    margin-left: auto;
   }
 
-  /*
-   * GitHub e baixar: o mesmo botão redondo, só com o ícone e um fio fino em volta; o texto
-   * de baixar fica nos botões grandes da abertura e do fim
-   */
-  .round {
+  .icon-btn {
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
-    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
-    color: var(--ink);
+    color: var(--muted);
     transition:
-      background-color 0.2s,
-      border-color 0.2s,
-      color 0.35s;
+      transform var(--dur-press) var(--ease-out),
+      color var(--dur-hover) ease,
+      background-color var(--dur-hover) ease;
   }
 
-  .round:hover {
-    border-color: color-mix(in srgb, var(--ink) 24%, transparent);
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  .icon-btn:active {
+    transform: scale(0.94);
   }
 
-  .round :global(.icon) {
+  .icon-btn :global(.icon) {
     width: 20px;
     height: 20px;
   }
 
-  .header:global(.on-dark) .brand,
-  .header:global(.on-dark) .round,
-  .header:global(.on-dark) .nav a:hover,
-  .header:global(.on-dark) .nav a:global(.active) {
-    color: var(--night-fg);
+  .menu {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 14px 0 16px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--fill-2);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    color: var(--ink);
+    font: 500 var(--fs-md) / 1 var(--font-display);
+    cursor: pointer;
+    transition:
+      transform var(--dur-press) var(--ease-out),
+      background-color var(--dur-hover) ease;
   }
 
-  .header:global(.on-dark) .brand {
-    --logo-frame: var(--night-fg);
+  .menu:active {
+    transform: scale(0.97);
   }
 
-  .header:global(.on-dark) .nav a {
-    color: var(--night-muted);
+  .menu :global(.icon) {
+    width: 18px;
+    height: 18px;
   }
 
-  .header:global(.on-dark) .round:hover {
-    background: color-mix(in srgb, var(--night-fg) 8%, transparent);
+  .where-box {
+    display: grid;
   }
 
-  @media (max-width: 1100px) {
-    .nav a {
-      padding-inline: 12px;
-      font-size: var(--text-md);
+  .where-box > * {
+    grid-area: 1 / 1;
+    justify-self: end;
+    white-space: nowrap;
+  }
+
+  .sizer {
+    visibility: hidden;
+  }
+
+  .where {
+    display: inline-block;
+  }
+
+  /* o nome da seção troca com um passo curto para cima, rápido o bastante para não atrasar */
+  .where:global(.swap) {
+    animation: rise 200ms var(--ease-out);
+    --rise: 4px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .list a:hover,
+    .icon-btn:hover {
+      color: var(--ink);
+    }
+
+    .icon-btn:hover {
+      background: var(--fill-2);
+    }
+
+    .menu:hover {
+      background: var(--fill-3);
     }
   }
 
-  @media (max-width: 960px) {
+  /* telas largas: o menu no meio, sem o botão de seções */
+  /* menos transparência: o vidro vira painel sólido, e o texto embaixo não aparece mais */
+  @media (prefers-reduced-transparency: reduce) {
+    .bar,
+    .header:global(.is-stuck) .bar {
+      background: var(--panel);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
+  /* telas largas: o menu fica no meio, com o logo e os botões dividindo o resto por igual */
+  @media (min-width: 1024px) {
     .nav {
-      display: none;
+      display: block;
+    }
+
+    .brand,
+    .actions {
+      flex: 1 1 0;
+      margin: 0;
     }
 
     .actions {
-      margin-left: auto;
+      justify-content: flex-end;
+    }
+
+    .menu {
+      display: none;
     }
   }
 
-  @media (max-width: 560px) {
+  /* celular: só o logo e as seções; baixar fica na abertura e na folha */
+  @media (max-width: 639px) {
     .bar {
-      height: 58px;
       padding-left: 16px;
+      padding-right: 8px;
     }
 
-    .brand {
-      font-size: var(--text-xl);
+    .github,
+    .actions :global(.get) {
+      display: none;
+    }
+
+    /*
+     * o botão de seções do tamanho do nome: quando a seção muda, a caixa anda da largura do
+     * nome antigo até a do novo (o script mede), com o nome encostado no ícone; o que ainda
+     * não cabe no meio da troca fica cortado, e o nome novo aparece inteiro quando ela chega
+     */
+    .sizer {
+      display: none;
+    }
+
+    .where-box {
+      display: flex;
+      justify-content: flex-end;
+      transition: width var(--dur-move) var(--ease-out);
+    }
+
+    .where-box[data-resizing] {
+      overflow-x: clip;
+    }
+
+    .where {
+      flex: none;
+    }
+  }
+
+  /* menos movimento: o recorte do menu pula para o item, sem atravessar; o nome só aparece */
+  @media (prefers-reduced-motion: reduce) {
+    .lit {
+      transition: opacity var(--dur-hover) ease;
+    }
+
+    .where:global(.swap) {
+      animation-name: fade-in;
+    }
+  }
+
+  /* ---- a folha das seções ---- */
+  .sheet-nav {
+    display: grid;
+  }
+
+  .sheet-nav a {
+    display: grid;
+    gap: 4px;
+    padding: 12px 8px;
+    border-top: 1px solid var(--edge);
+    text-decoration: none;
+  }
+
+  .sheet-nav a:first-child {
+    border-top: 0;
+  }
+
+  .sheet-nav b {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 500 var(--fs-xl) / 1.15 var(--font-display);
+    color: var(--ink);
+  }
+
+  .sheet-nav span {
+    font-size: var(--fs-md);
+    line-height: 1.35;
+    color: var(--faint);
+  }
+
+  /* a seção em que a pessoa está ganha a marca verde */
+  .sheet-nav a[aria-current="true"] b::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--signal-hi);
+  }
+
+  .sheet-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .sheet-actions :global(.btn) {
+    flex: none;
+  }
+
+  .sheet-actions :global(.sheet-get) {
+    flex: 1 1 auto;
+  }
+
+  :global(.sheet-meta) {
+    margin-top: 14px;
+  }
+
+  @media (max-width: 359px) {
+    .sheet-actions {
+      flex-direction: column;
     }
   }
 </style>

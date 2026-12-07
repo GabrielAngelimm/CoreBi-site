@@ -1,23 +1,12 @@
-/** Textos dos cartões de recursos. Curto e direto: o que cada parte resolve. */
+/**
+ * Textos de apoio das seções de jogos. Curto e direto: o que cada parte resolve, em duas linhas
+ * no computador (cada uma cabe na coluna de texto, de 1280 a 1920 px).
+ */
 export const features = {
-  sensors: {
-    title: "Saiba quando o PC esquenta",
-    text: "Temperatura, clock e consumo de cada peça, segundo a segundo.",
-  },
   overlay: {
-    title: "Tudo o que importa, por cima do jogo",
-    text: "FPS, CPU, GPU, VRAM e RAM num canto da tela durante a partida. Lido pelo Windows, sem injetar nada no jogo.",
+    text: "FPS, CPU, GPU, VRAM e RAM num canto da tela. Tudo lido pelo\u00a0Windows, sem injetar nada no jogo.",
   },
   benchmark: {
-    title: "Descubra se a troca valeu a pena",
-    text: "Rode o teste antes e depois do upgrade e veja quantos por cento o PC ganhou.",
-  },
-  storage: {
-    title: "Saiba antes que o SSD falhe",
-    text: "Veja quanta vida o SSD ainda tem e troque antes de perder arquivos.",
-  },
-  network: {
-    title: "Ache o culpado do lag",
-    text: "Teste a conexão e veja se a culpa é da rede ou do provedor.",
+    text: "Rode o benchmark antes e depois da troca. O histórico guarda os dois e mostra quanto o\u00a0PC\u00a0ganhou.",
   },
 } as const;

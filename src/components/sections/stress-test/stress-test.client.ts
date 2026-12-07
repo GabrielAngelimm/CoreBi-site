@@ -1,137 +1,122 @@
 /**
- * Teste de carga: o gráfico se desenha da esquerda para a direita, um passo a cada 50 ms.
- * Ao chegar na seção, roda uma vez o PC com cooler bom, espera um pouco, roda o de cooler
- * fraco e para no resultado dele (o teste interrompido no limite, que é o que a seção conta).
- * Só recomeça quando a pessoa sai da seção e volta, ou quando escolhe um PC no botão.
+ * Teste de carga: as duas faixas começam vazias e as listras se levantam juntas, no mesmo
+ * relógio, como dois PCs rodando o teste lado a lado. A ponta de cada faixa anda com o tempo;
+ * cada listra nasce do pé quando a ponta passa por ela e assenta na sua altura, e a temperatura
+ * ao lado acompanha. O PC de cooler fraco encosta no teto aos 3:10: a faixa dele para ali e a
+ * frase aparece embaixo. O de cooler bom segue até os 10 minutos. Os 10 minutos do teste passam
+ * em 5 s, com a largada e a chegada macias.
  */
-import { scenarios, stress } from "@/data/stress";
+import { sample, scenarios, series, stress } from "@/data/stress";
 import { clock, decimal } from "@/lib/format";
-import {
-  loopWhileVisible,
-  onEachEntry,
-  prefersReducedMotion,
-  random,
-  required,
-} from "@/scripts/motion";
+import { required, reserveWidth, scene, tween, wait } from "@/scripts/motion";
 
-const card = required(document, "[data-stress]");
-const cpuLine = required<SVGPathElement>(card, "[data-cpu-line]");
-const gpuLine = required<SVGPathElement>(card, "[data-gpu-line]");
-const area = required<SVGPathElement>(card, "[data-area]");
-const cpuTip = required(card, "[data-cpu-tip]");
-const gpuTip = required(card, "[data-gpu-tip]");
-const cpuText = required(card, "[data-cpu]");
-const gpuText = required(card, "[data-gpu]");
-const time = required(card, "[data-clock]");
-const message = required(card, "[data-message]");
-const buttons = [...card.querySelectorAll<HTMLButtonElement>("[data-scenario]")];
+const figure = required(document, "[data-stress]");
+const time = required(figure, "[data-clock]");
 
-const { min, max, cut, steps, start } = stress;
-const W = 600;
-const H = 220;
-const HOLD = 60; // passos parado no resultado antes de passar para o outro PC (3 s)
+const rows = scenarios.map((s) => {
+  const el = required(figure, `[data-run="${s.key}"]`);
+  return {
+    el,
+    data: series(s),
+    bars: [...el.querySelectorAll<HTMLElement>("[data-bar]")],
+    head: required(el, "[data-head]"),
+    temp: required(el, "[data-temp]"),
+    note: required(el, "[data-note]"),
+    ended: false,
+  };
+});
 
-const x = (step: number) => (step / steps) * W;
-const y = (t: number) => H - ((t - min) / (max - min)) * H;
-const path = (values: number[]) =>
-  values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
+type Row = (typeof rows)[number];
 
-let current = 0;
-let step = 0;
-let hold = 0;
-let cpu: number[] = [];
-let gpu: number[] = [];
-let auto = true; // na sequência sozinha; um clique roda só o PC escolhido
-let finished = false;
+const { steps, stripe } = stress;
+const RUN_MS = 5000;
+/** Quantos passos do teste cabem numa listra, e quantos ela leva para crescer até a altura. */
+const PER = stripe / 5;
+const GROW = 5;
+const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 
-function say(kind: "" | "ok" | "stop", text: string): void {
-  message.className = `message ${kind}`.trim();
-  required(message, "span").textContent = text;
-  card.dataset["state"] = kind;
-}
+for (const row of rows) reserveWidth(row.temp, "88,8");
 
-function pick(index: number): void {
-  current = index;
-  step = 0;
-  hold = 0;
-  finished = false;
-  cpu = [];
-  gpu = [];
-  for (const b of buttons)
-    b.setAttribute("aria-pressed", String(b.dataset["scenario"] === String(index)));
-  say("", "Rodando: CPU, GPU e RAM em 100 %");
-}
+/** Tempo do teste com a largada e a chegada macias: anda reto no meio, como um relógio. */
+const glide = (t: number) => t - (Math.sin(2 * Math.PI * t) / (2 * Math.PI)) * 0.3;
 
-function draw(): void {
-  const c = path(cpu);
-  cpuLine.setAttribute("d", c);
-  gpuLine.setAttribute("d", path(gpu));
-  area.setAttribute("d", cpu.length ? `${c}L${x(cpu.length - 1)} ${H}L0 ${H}Z` : "");
-  const last = cpu.length - 1;
-  const lastCpu = cpu[last] ?? start;
-  const lastGpu = gpu[last] ?? start;
-  for (const [tip, value] of [
-    [cpuTip, lastCpu],
-    [gpuTip, lastGpu],
-  ] as const) {
-    tip.style.left = `${(x(Math.max(0, last)) / W) * 100}%`;
-    tip.style.top = `${(y(value) / H) * 100}%`;
-  }
-  cpuText.textContent = decimal(lastCpu);
-  gpuText.textContent = decimal(lastGpu);
-  time.textContent = clock(Math.max(0, last) * 5);
-}
+/** Crescer: sai rápido do pé e assenta macio na altura. */
+const rise = (k: number) => 1 - (1 - k) ** 3;
 
-function tick(): void {
-  if (finished) return;
-  if (hold > 0) {
-    if (--hold > 0) return;
-    if (auto && current < scenarios.length - 1) pick(current + 1);
-    else finished = true;
-    return;
-  }
-  const s = scenarios[current] ?? scenarios[0];
-  const curve = (top: number, k: number) =>
-    top - (top - start) * Math.exp(-k * step) + random(-0.25, 0.25);
-  const nextCpu = Math.min(curve(s.cpu, s.k), cut);
-  cpu.push(nextCpu);
-  gpu.push(curve(s.gpu, s.k * 0.8));
-  draw();
-
-  if (nextCpu >= cut) {
-    say(
-      "stop",
-      `Parado aos ${clock(step * 5)}: o processador chegou a ${cut} °C. Confira o cooler.`,
-    );
-    hold = HOLD;
-    return;
-  }
-  if (++step > steps) {
-    say(
-      "ok",
-      `Aprovado: estável por 10 min, sem erros. Máxima de ${decimal(Math.max(...cpu))} °C.`,
-    );
-    hold = HOLD;
-  }
-}
-
-// com movimento reduzido o clique mostra o resultado do teste inteiro de uma vez
-for (const b of buttons) {
-  b.addEventListener("click", () => {
-    auto = false;
-    pick(Number(b.dataset["scenario"]));
-    if (prefersReducedMotion()) while (hold === 0) tick();
+/** Põe a faixa no passo `at` (fracionário), sem passar de onde o teste dela terminou. */
+function place(row: Row, at: number): void {
+  const reached = Math.min(at, row.data.stop ?? steps);
+  const share = (reached / steps) * 100;
+  row.head.style.transform = `translateX(${share.toFixed(3)}%)`;
+  // cada listra começa a crescer quando a ponta passa pelo começo do trecho dela
+  row.bars.forEach((bar, i) => {
+    const k = Math.min(1, Math.max(0, (at - i * PER) / GROW));
+    const scale = rise(k).toFixed(3);
+    if (bar.style.scale !== `1 ${scale}`) bar.style.scale = `1 ${scale}`;
   });
+  row.temp.textContent = decimal(sample(row.data.cpu, reached));
 }
 
-// a sequência começa do zero quando o cartão aparece pela primeira vez ou depois de sair da tela
-onEachEntry(
-  card,
-  () => {
-    auto = true;
-    pick(0);
-  },
-  0,
-);
+/** O fim de uma faixa: o estado novo e a frase embaixo, que sobe de leve ao aparecer. */
+function end(row: Row, state: "stop" | "done"): void {
+  row.ended = true;
+  row.el.dataset["state"] = state;
+  row.note.animate(
+    [
+      { opacity: 0, transform: "translateY(4px)" },
+      { opacity: 1, transform: "none" },
+    ],
+    { duration: 360, easing: EASE_OUT },
+  );
+}
 
-loopWhileVisible(card, tick, 50);
+let token = 0;
+
+/** As duas faixas vazias, no 0:00. */
+function reset(): void {
+  token++;
+  for (const row of rows) {
+    row.ended = false;
+    row.el.dataset["state"] = "run";
+    place(row, 0);
+  }
+  time.textContent = clock(0);
+}
+
+async function play(id: number): Promise<void> {
+  await wait(300);
+  if (id !== token) return;
+  await tween(
+    RUN_MS,
+    (p) => {
+      if (id !== token) return;
+      const at = p * steps;
+      time.textContent = clock(at * 5);
+      for (const row of rows) {
+        // a faixa que parou continua sendo posta: as últimas listras dela terminam de crescer
+        place(row, at);
+        const stop = row.data.stop;
+        if (!row.ended && stop !== null && at >= stop) end(row, "stop");
+      }
+    },
+    glide,
+  );
+  if (id !== token) return;
+  for (const row of rows) if (!row.ended) end(row, "done");
+  // as últimas listras terminam de crescer; então a cena dá lugar ao HTML, que é esse fim
+  await tween(260, (p) => {
+    if (id !== token) return;
+    for (const row of rows) place(row, steps + p * GROW);
+  });
+  if (id !== token) return;
+  for (const row of rows) for (const bar of row.bars) bar.style.scale = "";
+}
+
+scene(figure, {
+  reset,
+  play: () => {
+    reset();
+    void play(token);
+  },
+  threshold: 0.35,
+});

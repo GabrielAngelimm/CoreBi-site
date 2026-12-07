@@ -23,6 +23,3 @@ export const queue: readonly { name: string; icon: ImageMetadata }[] = [
   { name: "Notepad++", icon: notepadpp },
   { name: "VS Code", icon: vscode },
 ];
-
-/** Linhas da colmeia (3, 4, 3). */
-export const honeycomb = [3, 4, 3] as const;

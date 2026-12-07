@@ -1,25 +1,48 @@
 ---
-import "@fontsource/barlow/400.css";
-import "@fontsource/barlow/500.css";
-import "@fontsource/barlow/600.css";
-import "@fontsource/barlow/700.css";
-import "@fontsource/barlow-semi-condensed/500.css";
-import "@fontsource/barlow-semi-condensed/600.css";
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/500.css";
-import "@fontsource/jetbrains-mono/400.css";
-import "@fontsource/jetbrains-mono/500.css";
+/*
+ * Fontes: só o subconjunto latino, que já tem todo o português (ç, ã, é, °, −, …), e só os
+ * pesos que a página usa. As duas da primeira tela vêm pré-carregadas, então o título e o
+ * texto da abertura já chegam na fonte certa, sem trocar de forma no meio do carregamento.
+ */
+import "@fontsource/barlow/latin-500.css";
+import "@fontsource/barlow-semi-condensed/latin-500.css";
+import "@fontsource/barlow-semi-condensed/latin-600.css";
+import "@fontsource/ibm-plex-sans/latin-400.css";
+import "@fontsource/ibm-plex-sans/latin-500.css";
+import "@fontsource/jetbrains-mono/latin-400.css";
+import displayFont from "@fontsource/barlow/files/barlow-latin-500-normal.woff2?url";
+import textFont from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url";
 import "@/styles/global.css";
 import { site } from "@/config/site";
 
 interface Props {
   title?: string;
   description?: string;
+  /** Dados do app para os buscadores (só na página inicial). */
+  app?: { version: string; downloadUrl: string; sizeBytes: number } | undefined;
 }
 
-const { title = site.title, description = site.description } = Astro.props;
+const { title = site.title, description = site.description, app } = Astro.props;
 // com build.format "file" o caminho vem como /index.html; o endereço público não tem extensão
 const canonical = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ""), Astro.site);
+// a prévia dos links (WhatsApp, Discord, X): a abertura parada, gerada por `npm run og`
+const ogImage = new URL("/og.png", Astro.site);
+
+const structured = app && {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: site.name,
+  description,
+  url: canonical.href,
+  applicationCategory: "UtilitiesApplication",
+  operatingSystem: "Windows 10, Windows 11",
+  softwareVersion: app.version,
+  downloadUrl: app.downloadUrl,
+  fileSize: `${Math.round(app.sizeBytes / 1024 / 1024)} MB`,
+  license: site.links.license,
+  isAccessibleForFree: true,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "BRL" },
+};
 ---
 
 <!doctype html>
@@ -30,16 +53,28 @@ const canonical = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ""), Ast
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content={site.themeColor} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={textFont} as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="O ícone do CoreBi no centro de um mostrador, com o título Monitore, teste e cuide do PC. Num app só."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
+    {structured && <script type="application/ld+json" set:html={JSON.stringify(structured)} />}
   </head>
   <body>
     <slot />

@@ -1,14 +1,15 @@
 ---
 /**
- * A última tela: uma segunda abertura, escura. Título e botões à esquerda, o símbolo do
- * CoreBi gigante em traço à direita, a grade com a faixa de leitura cobrindo tudo e, embaixo,
- * o rodapé.
+ * O fim: a página termina como começou, dentro do mostrador. Os mesmos três anéis da abertura,
+ * parados, com a cor de cada peça nascendo no anel; no meio, o convite e os botões.
  */
-import SiteFooter from "@/components/layout/SiteFooter.astro";
+import Section from "@/components/layout/Section.astro";
 import Button from "@/components/ui/Button.astro";
-import NightGrid from "@/components/ui/NightGrid.astro";
+import Meta from "@/components/ui/Meta.astro";
 import { site } from "@/config/site";
-import { formatSize } from "@/lib/format";
+import { parts, type Part } from "@/data/parts";
+import { trackGradient } from "@/lib/dial";
+import { formatSize, tidy } from "@/lib/format";
 import type { Release } from "@/lib/release";
 
 interface Props {
@@ -17,151 +18,209 @@ interface Props {
 
 const { release } = Astro.props;
 const { installer } = release;
+const size = formatSize(installer.sizeBytes);
+
+// onde a cor de cada peça nasce em cada anel (graus, 0° às 3 horas): espalhadas, sem repetir
+const glow = (list: readonly [Part, number][], tone: number, reach: number) =>
+  trackGradient(
+    list.map(([part, angle]) => ({ angle, color: parts[part].color })),
+    tone,
+    reach,
+  );
+const ring1 = glow(
+  [
+    ["cpu", -140],
+    ["gpu", -30],
+    ["memory", 70],
+  ],
+  56,
+  60,
+);
+const ring2 = glow(
+  [
+    ["storage", -80],
+    ["net", 150],
+    ["board", 30],
+  ],
+  40,
+  50,
+);
 ---
 
-<section id="baixar" class="final" data-tone="dark" aria-labelledby="final-title">
-  <NightGrid />
-  <div class="backdrop" aria-hidden="true">
-    <svg class="mark" viewBox="0 0 256 256">
-      <polygon
-        class="frame"
-        points="141,35 81,35 34,82 34,174 81,221 141,221 141,195 93,195 60,162 60,94 93,61 141,61"
-      ></polygon>
-      <polygon
-        class="frame"
-        points="155,35 184,35 218,69 218,108 202,124 222,144 222,185 186,221 155,221 155,195 175,195 196,174 196,156 178,138 155,138 155,112 177,112 192,97 192,81 173,61 155,61"
-      ></polygon>
-      <polygon class="core" points="95,84 117,84 117,106 95,106"></polygon>
-      <polygon class="core" points="95,121 117,121 117,172 95,172"></polygon>
+<Section id="baixar" label="final-title" tone="stage" class="final">
+  <div class="halo" aria-hidden="true">
+    <span class="ring r3"></span>
+    <svg class="marks r3" viewBox="-100 -100 200 200">
+      <circle r="99.95" pathLength="900" class="rule"></circle>
     </svg>
+    <span class="ring r2"></span>
+    <span class="ring r2 track" style={`--track:${ring2}`}></span>
+    <svg class="marks r2" viewBox="-100 -100 200 200">
+      <circle r="99.9" pathLength="480" class="dots"></circle>
+    </svg>
+    <span class="ring r1"></span>
+    <span class="ring r1 track vivid" style={`--track:${ring1}`}></span>
   </div>
 
-  <div class="wrap content">
+  <div class="content">
     <h2 id="final-title" class="title">
-      Abra uma vez <span class="soft">e veja o seu PC por inteiro.</span>
+      {tidy("Abra uma vez")} <span class="soft">{tidy("e veja o seu PC por inteiro.")}</span>
     </h2>
-    <div class="actions" data-grid-anchor>
-      <Button href={installer.url} variant="light" icon="download">
-        Baixar para Windows · {formatSize(installer.sizeBytes)}
+    <div class="actions">
+      <Button
+        href={installer.url}
+        size="lg"
+        icon="download"
+        data-download
+        aria-label={`Baixar para Windows, ${size}`}
+      >
+        Baixar para Windows
       </Button>
-      <Button href={site.links.code} variant="ghost" icon="githubSolid" external>
+      <Button href={site.links.code} size="lg" variant="secondary" icon="githubSolid" external>
         Ver o código
       </Button>
     </div>
+    <Meta class="meta" items={["Grátis e de código aberto", site.systems, size]} />
   </div>
-
-  <SiteFooter tone="dark" />
-</section>
+</Section>
 
 <style>
   .final {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    min-height: 100svh;
-    padding-top: var(--header-space);
     overflow: hidden;
     isolation: isolate;
-    background: var(--night);
-    color: var(--night-fg);
-    scroll-snap-align: start;
   }
 
-  /* o símbolo gigante, só em traço */
-  .backdrop {
+  /* os anéis medem pela largura da tela, como na abertura, e somem antes das bordas */
+  .halo {
+    /* cresce com a tela, sem degraus: o primeiro anel sempre passa por fora dos botões */
+    --u: clamp(0.6px, 100vw / 1280, 1px);
     position: absolute;
+    left: 50%;
     top: 50%;
-    /* a borda direita do símbolo acompanha a borda do conteúdo (.wrap), sem vazar da tela */
-    right: max(24px, (100vw - var(--wrap)) / 2);
     z-index: -1;
-    width: min(44vw, 70svh);
-    translate: 0 -54%;
+    width: 0;
+    height: 0;
     pointer-events: none;
   }
 
-  .mark {
-    width: 100%;
+  .ring,
+  .marks {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(var(--r) * 2);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+  }
+
+  .r1 {
+    --r: calc(400 * var(--u));
+  }
+
+  .r2 {
+    --r: calc(560 * var(--u));
+  }
+
+  .r3 {
+    --r: calc(720 * var(--u));
+  }
+
+  .ring {
+    border: 1px solid color-mix(in srgb, var(--dial-line) 62%, var(--dial-major));
+  }
+
+  .ring.track {
+    border: 0;
+    background: var(--track);
+    mask: radial-gradient(
+      farthest-side,
+      transparent calc(100% - var(--w, 2px) - 0.5px),
+      #000 calc(100% - var(--w, 2px)),
+      #000 calc(100% - 0.5px),
+      transparent
+    );
+  }
+
+  .vivid {
+    --w: 2.5px;
+  }
+
+  .marks {
     overflow: visible;
   }
 
-  .mark polygon {
+  .marks circle {
     fill: none;
-    stroke-width: 0.6;
-    stroke-linejoin: round;
   }
 
-  .frame {
-    stroke: color-mix(in srgb, var(--night-fg) 22%, transparent);
+  .dots {
+    stroke: color-mix(in srgb, var(--dial-major) 75%, transparent);
+    stroke-width: 0.55;
+    stroke-linecap: round;
+    stroke-dasharray: 0.01 3.99;
   }
 
-  .core {
-    fill: color-mix(in srgb, var(--signal-hi) 12%, transparent) !important;
-    stroke: var(--signal-hi);
-    stroke-width: 0.8 !important;
+  .rule {
+    stroke: var(--dial-tick);
+    stroke-width: 1.1;
+    stroke-dasharray: 0.16 2.84;
   }
 
   .content {
-    flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    padding-block: 24px 48px;
-    zoom: var(--fit);
-  }
-
-  /* o rodapé escala junto com o conteúdo, para as bordas baterem */
-  .final :global(.footer) {
-    zoom: var(--fit);
+    align-items: center;
+    padding-block: 72px;
+    text-align: center;
   }
 
   .title {
-    max-width: 12ch;
+    max-width: 16ch;
     margin: 0;
-    font: 500 var(--display-lg) / 0.96 var(--font-display);
+    font: 500 var(--display-lg) / 0.98 var(--font-display);
     letter-spacing: -0.035em;
-    color: var(--night-fg);
+    color: var(--ink);
   }
 
   .title .soft {
     display: block;
-    color: var(--night-soft);
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 12px;
-    margin-top: 72px;
+    margin-top: 48px;
   }
 
-  @media (max-width: 900px), (max-height: 539px) {
-    .final {
-      min-height: 0;
-      padding-top: 120px;
-    }
+  .content :global(.meta) {
+    margin-top: 20px;
+  }
 
-    .content {
-      padding-bottom: 96px;
-    }
-
-    .backdrop {
-      top: 36px;
-      right: -16vw;
-      width: 84vw;
-      translate: none;
-      opacity: 0.6;
+  /* telas estreitas: os anéis crescem para passar em volta do texto, nunca por trás dele */
+  @media (max-width: 760px) {
+    .halo {
+      --u: calc(100vw / 640);
     }
   }
 
   @media (max-width: 560px) {
-    .actions {
-      flex-direction: column;
-      align-items: stretch;
+    .content {
+      padding-block: 48px;
     }
 
-    .actions :global(.btn) {
-      justify-content: center;
+    .actions {
+      flex-direction: column;
+      align-self: stretch;
+    }
+  }
+
+  /* celular: o fim fica limpo como a abertura, sem os anéis */
+  @media (max-width: 639px) {
+    .halo {
+      display: none;
     }
   }
 </style>
