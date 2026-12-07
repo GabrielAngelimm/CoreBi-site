@@ -11,6 +11,7 @@ const nav = required(header, "[data-nav]");
 const lit = required(nav, "[data-nav-lit]");
 const navLinks = [...nav.querySelectorAll<HTMLAnchorElement>("[data-nav-link]")];
 const where = required(header, "[data-where]");
+const whereBox = required(header, "[data-where-box]");
 const menu = required<HTMLDialogElement>(document, "#menu");
 const menuLinks = [...menu.querySelectorAll<HTMLAnchorElement>("[data-menu-link]")];
 const hero = document.querySelector<HTMLElement>("[data-hero]");
@@ -43,13 +44,35 @@ function light(link: HTMLAnchorElement | undefined): void {
   current = link;
 }
 
+/**
+ * Troca o nome no botão de seções. No celular o botão tem a largura do nome, então a caixa sai
+ * da largura de agora (no meio de uma troca, de onde ela estiver) e anda até a do nome novo; no
+ * fim, volta a seguir o nome sozinha. No tablet a caixa tem sempre a largura do maior nome, e
+ * nas telas largas o botão fica escondido: as duas larguras dão o mesmo e nada anda.
+ */
 function say(text: string): void {
   if (where.textContent === text) return;
+  const from = whereBox.getBoundingClientRect().width;
   where.textContent = text;
+  whereBox.style.width = "";
+  whereBox.removeAttribute("data-resizing");
+  const to = whereBox.getBoundingClientRect().width;
+  if (from > 0 && to > 0 && Math.abs(to - from) > 0.5 && !prefersReducedMotion()) {
+    whereBox.style.width = `${from}px`;
+    whereBox.setAttribute("data-resizing", "");
+    void whereBox.offsetWidth;
+    whereBox.style.width = `${to}px`;
+  }
   where.classList.remove("swap");
   void where.offsetWidth;
   where.classList.add("swap");
 }
+
+whereBox.addEventListener("transitionend", (event) => {
+  if (event.target !== whereBox || event.propertyName !== "width") return;
+  whereBox.style.width = "";
+  whereBox.removeAttribute("data-resizing");
+});
 
 function enter(section: HTMLElement | undefined): void {
   const id = section?.id ?? "";

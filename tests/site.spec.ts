@@ -488,6 +488,31 @@ test.describe("celular", () => {
     await expect(page.locator("[data-where]")).toHaveText("Instalar");
   });
 
+  test("o botão de seções fica do tamanho do nome da seção atual", async ({ page }) => {
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "Abrir as seções" });
+    // a largura do botão e quanto sobra em volta do nome (os respiros e o ícone)
+    const measure = () =>
+      button.evaluate((b) => {
+        const name = b.querySelector("[data-where]")?.getBoundingClientRect().width ?? 0;
+        const width = b.getBoundingClientRect().width;
+        return { width, around: width - name };
+      });
+    const visit = async (id: string, name: string) => {
+      await page
+        .locator(`#${id}`)
+        .evaluate((s) => s.scrollIntoView({ block: "center", behavior: "instant" }));
+      await expect(page.locator("[data-where]")).toHaveText(name);
+      // a troca termina e a caixa volta a seguir o nome sozinha
+      await expect(page.locator("[data-where-box]")).not.toHaveAttribute("data-resizing");
+      return measure();
+    };
+    const short = await visit("rede", "Rede");
+    const long = await visit("jogos", "Overlay de FPS");
+    expect(long.width - short.width).toBeGreaterThan(40);
+    expect(Math.abs(long.around - short.around)).toBeLessThan(1);
+  });
+
   /** Arrasta a alça da folha das seções: `distance` positiva desce, negativa sobe. */
   const dragHandle = async (page: Page, distance: number, steps: number, pause: number) => {
     const box = await page.locator("#menu [data-sheet-handle]").boundingBox();

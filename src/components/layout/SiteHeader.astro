@@ -86,10 +86,11 @@ const size = formatSize(installer.sizeBytes);
         aria-label="Abrir as seções"
       >
         <!--
-          todos os nomes empilhados na mesma célula, invisíveis: a célula tem sempre a largura do
-          maior, então trocar de seção troca o texto e o botão nunca muda de tamanho
+          todos os nomes empilhados na mesma célula, invisíveis: no tablet a célula tem sempre a
+          largura do maior, e o GitHub e o Baixar ao lado nunca andam. No celular, onde o botão
+          está sozinho, os nomes invisíveis saem e ele fica do tamanho do nome da seção atual
         -->
-        <span class="where-box">
+        <span class="where-box" data-where-box>
           <span class="where" data-where>
             Seções
           </span>
@@ -392,6 +393,29 @@ const size = formatSize(installer.sizeBytes);
     .github,
     .actions :global(.get) {
       display: none;
+    }
+
+    /*
+     * o botão de seções do tamanho do nome: quando a seção muda, a caixa anda da largura do
+     * nome antigo até a do novo (o script mede), com o nome encostado no ícone; o que ainda
+     * não cabe no meio da troca fica cortado, e o nome novo aparece inteiro quando ela chega
+     */
+    .sizer {
+      display: none;
+    }
+
+    .where-box {
+      display: flex;
+      justify-content: flex-end;
+      transition: width var(--dur-move) var(--ease-out);
+    }
+
+    .where-box[data-resizing] {
+      overflow-x: clip;
+    }
+
+    .where {
+      flex: none;
     }
   }
 
