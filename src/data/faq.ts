@@ -9,10 +9,15 @@ export interface FaqItem {
 
 export const faq: readonly FaqItem[] = [
   {
-    question: "O Windows disse que protegeu o computador. É vírus?",
+    question: "Por que o Windows pode mostrar um aviso ao instalar?",
     answer: [
-      "Não. O aviso aparece para qualquer programa sem assinatura digital paga, e o CoreBi não tem uma. Para ter certeza de que o arquivo é o publicado, compare o SHA256 dele com o código mostrado na seção Instalar. Se bater, use **Mais informações** e **Executar assim mesmo**.",
-      "O código inteiro está no GitHub, e o instalador é gerado pelo GitHub Actions a partir dele.",
+      "O instalador do CoreBi ainda não tem assinatura digital. Baixe o arquivo na página oficial do projeto e confira o SHA256. Um código igual confirma que o arquivo corresponde ao publicado, mas não garante que ele seja seguro.",
+    ],
+  },
+  {
+    question: "Posso usar o CoreBi sem instalar?",
+    answer: [
+      "Sim. Na página de versões do GitHub, baixe o arquivo terminado em **portable.zip**. Extraia a pasta inteira e abra **CoreBi.exe** sem mover as bibliotecas que vêm junto. A versão portátil também precisa de permissão de administrador.",
     ],
   },
   {
@@ -30,11 +35,11 @@ export const faq: readonly FaqItem[] = [
   {
     question: "O CoreBi envia os meus dados para algum lugar?",
     answer: [
-      "Não. Não há conta, telemetria nem servidor do CoreBi. A internet só é usada quando você pede: testar a conexão, buscar drivers na NVIDIA ou no Windows Update e instalar apps pelo winget. O relatório exportado sai sem números de série e sem o nome do usuário.",
+      "O CoreBi não tem conta, telemetria nem servidor próprio. Quando você solicita um teste de conexão, busca de drivers ou instalação de apps, ele acessa serviços externos. Relatórios exportados podem incluir o nome do PC e detalhes do hardware. Revise os dados antes de compartilhar.",
     ],
   },
   {
-    question: "Os resultados do Benchmark se comparam com outros programas?",
+    question: "Posso comparar o benchmark com os de outros programas?",
     answer: [
       "Não um a um. Os testes fazem trabalho real, mas com métodos próprios, então servem para comparar o seu PC com ele mesmo (antes e depois de trocar uma peça ou um driver) e com outros PCs rodando o CoreBi.",
     ],

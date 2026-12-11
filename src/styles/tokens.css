@@ -1,219 +1,75 @@
-/*
- * Tokens de design do CoreBi.
- * Cor, tipo, espaço, raio, sombra e movimento saem daqui. Componentes não usam valores soltos;
- * a única exceção são o preto e o branco das máscaras, que valem como transparência.
- */
+/* A marca, o papel e o painel de instrumentos. */
 :root {
-  color-scheme: dark;
-
-  /*
-   * Superfícies: o tema "Grafite" do app (ThemeManager.cs no repositório do CoreBi).
-   * A página é a bancada, os painéis ficam um degrau acima e o palco (Jogos e o fim da
-   * página) desce um degrau, para o preto em que o app mostra o jogo.
-   */
-  --bg: #0e1214;
-  --panel: #14181b;
-  --panel-2: #1a1e21; /* trilhos e fundos dentro de um painel */
-  --panel-3: #20252a; /* sob o mouse, dentro de um painel */
-  --stage: #07090a;
-  --stage-panel: #101416;
-  --glass: rgb(14 18 20 / 72%); /* o cabeçalho sobre o conteúdo */
-  --glass-dense: rgb(14 18 20 / 86%);
-  --scrim: rgb(3 5 6 / 62%); /* o fundo atrás das folhas */
-
-  /*
-   * Fios translúcidos em vez de cinzas sólidos: o mesmo fio vale sobre a página, sobre um
-   * painel e sobre o palco, e nunca fica mais claro que o conteúdo que ele separa.
-   */
-  --edge: rgb(255 255 255 / 7%);
-  --edge-2: rgb(255 255 255 / 11%);
-  --edge-3: rgb(255 255 255 / 18%);
-  /* preenchimentos translúcidos: botão secundário, segmento escolhido, item sob o mouse */
-  --fill: rgb(255 255 255 / 4%);
-  --fill-2: rgb(255 255 255 / 7%);
-  --fill-3: rgb(255 255 255 / 10%);
-
-  /* texto: contrastes medidos sobre --panel, o fundo mais claro em que ele aparece */
-  --ink: #eef1f2; /* títulos e números */
-  --ink-hi: #ffffff; /* o botão principal sob o mouse */
-  --text: #c4cbce; /* texto corrido */
-  --muted: #a3aaae; /* texto de apoio */
-  --faint: #868d91; /* rótulos pequenos, 4,5:1 */
-  --soft: #6b757b; /* segunda linha dos títulos: só texto grande, 3:1 */
-  --on-ink: #0e1214; /* texto sobre um preenchimento claro */
-
-  /* marca: o verde-água do "i" do logo. Dados das demonstrações, foco e estado de pronto */
-  --signal: #27c9bc;
-  --signal-hi: #4dd9cd;
-  --signal-soft: rgb(39 201 188 / 12%);
-  --on-signal: #03201d;
-  --focus: #5fdccf;
-
-  /* estados */
-  --danger: #ee6e63;
-  --danger-soft: rgb(238 110 99 / 14%);
-  --danger-text: #f29a91;
-  --success: #6fc889;
-
-  /* cor de cada peça, a mesma do tema escuro do app */
-  --cpu: #1f8a48;
-  --gpu: #e8894a;
-  --memory: #b296ff;
-  --storage: #4a82cc;
-  --board: #c8a370;
-  --net: #e3d45b;
-  --cpu-soft: rgb(31 138 72 / 14%);
-
-  /*
-   * calor no desenho do processador (Teste de carga), do frio ao limite. Só aparece no
-   * processador desenhado, nunca como cor de peça
-   */
-  --heat-0: #173f3b;
-  --heat-0-vivid: #1f9c8f; /* o frio pintado sobre a foto do silício */
-  --heat-1: #c98a2e;
-  --heat-2: #e0573f;
-
-  /* desenhos técnicos (placa-mãe, SSD, placa de vídeo): o traço e o miolo das peças */
-  --draw-line: rgb(255 255 255 / 16%);
-  --draw-faint: rgb(255 255 255 / 7%);
-  --draw-fill: #161b1e;
-  --draw-fill-2: #1c2226;
-  --gold: #b8955a;
-
-  /*
-   * o desenho em 3D (a placa-mãe dos Sensores): o tampo de cada peça e as duas laterais que
-   * aparecem, do mais claro ao mais escuro, como numa luz que vem de cima; a placa, um pouco mais
-   * escura que as peças; e os traços, que só marcam as quinas
-   */
-  --solid-top: #23292d;
-  --solid-side: #171b1e;
-  --solid-side-2: #101316;
-  --solid-base: #14181b;
-  --solid-base-side: #0d1012;
-  --solid-base-side-2: #090b0d;
-  --solid-hole: #07090a;
-  --solid-edge: rgb(255 255 255 / 10%);
-  --solid-edge-dim: rgb(255 255 255 / 6%);
-  --solid-rim: rgb(255 255 255 / 17%);
-  --solid-edge-base: rgb(255 255 255 / 9%);
-  --solid-groove: rgb(0 0 0 / 50%);
-
-  /* mostradores (anéis, trilhos e marcas), do mais discreto ao mais visível */
-  --dial-ring: #1c2124;
-  --dial-line: #262c2f;
-  --dial-tick: #30373b;
-  --dial-major: #646e74;
-
-  /* o item escolhido no menu do app (NavSel do tema Grafite), na janela desenhada em Instalar */
-  --app-nav-on: #10373a;
-
-  /* o aviso do SmartScreen do Windows, desenhado na seção Instalar */
-  --win-blue: #0f4c95;
-  --on-color: #ffffff;
-
-  /* a cena de jogo atrás do OverlayBi, do céu ao chão */
-  --scene-sky-top: #1b2733;
-  --scene-sky: #33465a;
-  --scene-sun: #e9d9b8;
-  --scene-far: #3b4f62;
-  --scene-mid: #2b3b4b;
-  --scene-near: #1d2934;
-  --scene-ground: #141c23;
-
-  /* tipografia: as mesmas famílias do app */
-  --font-display: "Barlow", "Bahnschrift", "Segoe UI", system-ui, sans-serif;
-  --font-num: "Barlow Semi Condensed", "Bahnschrift SemiCondensed", "Barlow", sans-serif;
-  --font-text: "IBM Plex Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
-
-  /*
-   * Escala de tipo curta, sem meio pixel. fs-* para texto e rótulos, num-* para os números
-   * das demonstrações, display-* para títulos (sm dentro de painel, md de seção, lg da
-   * abertura e do fim). Pesos: 400 no texto, 500 em títulos, rótulos e botões, 600 nos números.
-   */
-  --fs-2xs: 11px;
-  --fs-xs: 12px;
-  --fs-sm: 13px;
-  --fs-md: 14px;
-  --fs-base: 16px;
-  --fs-lg: 18px;
-  --fs-xl: 20px;
-  --fs-2xl: 24px;
-  --num-sm: 28px;
-  --num-md: 36px;
-  --num-lg: 48px;
-  --num-xl: 64px;
-  --display-sm: clamp(26px, 2.2vw, 32px);
-  --display-md: clamp(38px, 4.4vw, 64px);
-  --display-lg: clamp(46px, 6vw, 92px);
-
-  /* espaço: múltiplos de 4; as seções respiram mais em telas grandes */
-  --section-y: clamp(72px, 10vw, 160px);
-  --head-gap: clamp(40px, 4.5vw, 64px);
-  --wrap: 1200px;
-  --gutter: 24px;
-
-  /* cabeçalho fixo: as seções param logo abaixo dele quando o menu leva até elas */
-  --header-top: 12px;
-  --header-h: 56px;
-  --header-space: calc(var(--header-top) + var(--header-h) + 16px);
-
-  /* raios */
-  --r-xs: 6px;
-  --r-sm: 10px;
-  --r-md: 14px;
-  --r-lg: 20px;
-  --r-xl: 28px;
-  --r-pill: 999px;
-
-  /*
-   * Sombras pretas e curtas: no escuro a sombra só aprofunda, quem separa o painel do fundo
-   * é o fio. O realce é a luz batendo na borda de cima, um pixel, nunca um brilho.
-   */
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
-  --shadow-md: 0 2px 6px rgb(0 0 0 / 30%), 0 24px 48px -24px rgb(0 0 0 / 65%);
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 4%);
-
-  /*
-   * Movimento. Curvas fortes: as do CSS são fracas demais.
-   * ease-out para o que entra, sai ou responde a um toque; ease-in-out para o que anda na
-   * tela; drawer para as folhas que sobem do pé da tela (a curva da folha do iOS).
-   */
+  color-scheme: light;
+  --hero-end: #eef5f5;
+  --orbit: #d8e1e3;
+  --tick: #cfdadc;
+  --selected: #e3f7f3;
+  --action: #006960;
+  --btn-hover: #28333a;
+  --cut: #b03727;
+  --dots: #d0dadd;
+  --panel-glow: #162e3510;
+  --bg: #fafbfc;
+  --paper: #fff;
+  --ink: #10161b;
+  --text: #303942;
+  --muted: #55606b;
+  --faint: #606b75;
+  --line: #e2e7ea;
+  --line-2: #cbd3da;
+  --tint: #f0f3f5;
+  --signal: #007f75;
+  --signal-hi: #29cabb;
+  --night: #101518;
+  --night-card: #191f23;
+  --night-line: #30383d;
+  --night-muted: #a9b4bc;
+  --night-fg: #f5f8fa;
+  --font-display: "Barlow", "Segoe UI", sans-serif;
+  --font-text: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-2xl: 1.5rem;
+  --display: clamp(2.3rem, 4.2vw, 3.875rem);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --shadow-sm: 0 1px 2px #10161b0d, 0 3px 8px -4px #10161b14;
+  --wrap: 1160px;
+  --gutter: clamp(20px, 5vw, 80px);
+  --section: clamp(72px, 8.5vw, 128px);
+  --header: 76px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --dur-press: 160ms; /* o botão afundando sob o dedo */
-  --dur-hover: 150ms; /* cor e fundo sob o mouse */
-  --dur-ui: 200ms; /* trocas pequenas de estado */
-  --dur-move: 250ms; /* algo que anda na tela: o marcador do menu, uma resposta abrindo */
-  --dur-sheet: 500ms; /* a folha que sobe do pé da tela */
 }
-
-@media (max-width: 560px) {
-  :root {
-    --gutter: 16px;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0e1214;
+  --bg: #13191c;
+  --tint: #20292d;
+  --ink: #f1f6f7;
+  --text: #dce4e7;
+  --muted: #afbdc4;
+  --faint: #9eafb8;
+  --line: #2b363b;
+  --line-2: #435158;
+  --signal: #45d6c6;
+  --action: #5cdfce;
+  --selected: #153b39;
+  --hero-end: #152327;
+  --orbit: #273439;
+  --tick: #314248;
+  --btn-hover: #cfe7eb;
+  --cut: #ff9384;
+  --dots: #364049;
+  --panel-glow: #91d6ee10;
 }
-
-/*
- * celular: as seções respiram menos, para cada uma caber perto de uma tela, e o título das
- * seções acompanha a largura (38 px a partir de 404 px, menos nos celulares mais estreitos)
- */
-@media (max-width: 639px) {
+@media (max-width: 850px) {
   :root {
-    --section-y: 64px;
-    --display-md: clamp(30px, 8.6vw, 38px);
-  }
-}
-
-/* mais contraste: fios mais fortes e o texto de apoio um degrau mais claro */
-@media (prefers-contrast: more) {
-  :root {
-    --edge: rgb(255 255 255 / 20%);
-    --edge-2: rgb(255 255 255 / 28%);
-    --edge-3: rgb(255 255 255 / 40%);
-    --muted: #c4cbce;
-    --faint: #a3aaae;
-    --soft: #868d91;
+    --header: 64px;
   }
 }

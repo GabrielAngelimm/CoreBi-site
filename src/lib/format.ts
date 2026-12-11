@@ -3,17 +3,9 @@ const sizeFormat = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
 });
 
-/** 57966303 → "55,3 MB"; acima de 1024 MB, "1,2 GB" (base 1024, como o Windows mostra). */
+/** 57966303 → "55,3 MB" (base 1024, como o Windows mostra). */
 export function formatSize(bytes: number): string {
-  const mb = bytes / 1024 / 1024;
-  return mb >= 1024
-    ? `${sizeFormat.format(mb / 1024)}\u00a0GB`
-    : `${sizeFormat.format(mb)}\u00a0MB`;
-}
-
-/** Encurta um hash para leitura: "226ea7e8…136228". */
-export function shortHash(hash: string, head = 8, tail = 6): string {
-  return hash.length <= head + tail ? hash : `${hash.slice(0, head)}…${hash.slice(-tail)}`;
+  return `${sizeFormat.format(bytes / 1024 / 1024)} MB`;
 }
 
 /** Número em pt-BR com casas fixas: 61.4 → "61,4". */
@@ -47,29 +39,4 @@ const htmlEscapes: Record<string, string> = {
 export function emphasis(text: string): string {
   const escaped = text.replace(/[&<>"']/g, (c) => htmlEscapes[c] ?? c);
   return escaped.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
-}
-
-/**
- * As palavras de três letras ou mais que também não ficam sozinhas no fim de uma linha:
- * artigos, preposições, contrações e possessivos que só fazem sentido com a palavra seguinte.
- */
-const GLUE_WORDS = [
-  ...["uma", "umas", "uns", "seu", "sua", "seus", "suas"],
-  ...["com", "sem", "por", "para", "pra", "até", "que"],
-  ...["pelo", "pela", "pelos", "pelas", "num", "numa", "dos", "das", "nos", "nas", "aos"],
-];
-const GLUE = new RegExp(`(?<=^|[\\s\\u00a0])(${GLUE_WORDS.join("|")}) +`, "giu");
-
-/**
- * Junta cada palavra de uma ou duas letras à seguinte com um espaço inseparável, para nenhuma
- * linha terminar num "de", "o", "e", "no" ou "um" solto, como pede a boa tipografia em
- * português: "Veja cada peça ao vivo" quebra antes de "ao", nunca depois. Vale também para as
- * palavras de `GLUE_WORDS` ("sem cadastro", "pelo winget"). Siglas como "PC" ficam de fora:
- * são palavras inteiras e podem fechar a linha ("Leve o PC | até o limite").
- */
-export function tidy(text: string): string {
-  // o lookbehind não consome o espaço anterior, então "e o upload" prende o "e" e também o "o"
-  return text
-    .replace(/(?<=^|[\s\u00a0])(?!\p{Lu}{2} )([\p{L}\p{N}]{1,2}) +/gu, "$1\u00a0")
-    .replace(GLUE, "$1\u00a0");
 }

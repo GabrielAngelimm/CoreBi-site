@@ -1,0 +1,374 @@
+---
+import Icon from "@/components/ui/Icon.astro";
+import { Image } from "astro:assets";
+import { tools, benchmarks } from "@/data/tools";
+import { queue } from "@/data/apps";
+import { driverExample } from "@/data/drivers";
+import { integer, decimal } from "@/lib/format";
+import StressTest from "./StressTest.astro";
+const [before, after] = benchmarks;
+const improvement = decimal(100 * (after.points / before.points - 1));
+---
+
+<section id="ferramentas" aria-labelledby="tools-title">
+  <div class="wrap">
+    <h2 class="h2" id="tools-title">
+      Do teste de carga à<br /> instalação de apps.
+    </h2>
+    <div class="tools">
+      {tools.map(({ id, title, text, icon }, index) => (
+        <article id={id}>
+          <h3>
+            <button
+              type="button"
+              aria-expanded={index === 0}
+              aria-controls={"info-" + id}
+              id={"button-" + id}
+            >
+              <Icon name={icon} />
+              {title}
+              <Icon name="chevronDown" class="caret" />
+            </button>
+          </h3>
+          <div class="info" id={"info-" + id}>
+            <p>{text}</p>
+            <div class="scene" role="group" aria-label={"Demonstração de " + title}>
+              {id === "teste" && <StressTest />}
+              {id === "benchmark" && (
+                <div class="demo">
+                  <h4>Render de CPU</h4>
+                  <div class="result">+{improvement}%</div>
+                  {benchmarks.map(({ title, points }) => (
+                    <div class="compare">
+                      <span>
+                        {title}
+                        <b>{integer(points)} pontos</b>
+                      </span>
+                      <div style={{ width: (points / after.points) * 100 + "%" }}></div>
+                    </div>
+                  ))}
+                  <small>Pontuação de exemplo na escala do CoreBi.</small>
+                </div>
+              )}
+              {id === "drivers" && (
+                <div class="demo">
+                  <h4>{driverExample.device}</h4>
+                  <div class="versions">
+                    {driverExample.installed}
+                    <Icon name="arrowRight" />
+                    <b>{driverExample.latest}</b>
+                  </div>
+                  <ul>
+                    {driverExample.steps.map((step) => (
+                      <li>
+                        <Icon name="check" />
+                        {step}
+                      </li>
+                    ))}
+                  </ul>
+                  <small>Simulação de atualização de driver.</small>
+                </div>
+              )}
+              {id === "apps" && (
+                <div class="demo">
+                  <h4>Pacote de apps</h4>
+                  <div class="apps">
+                    {queue.map(({ name, icon }, i) => (
+                      <label>
+                        <input type="checkbox" checked={i < 3} />
+                        <Image src={icon} alt="" width={32} height={32} />
+                        {name}
+                        <Icon name="check" />
+                      </label>
+                    ))}
+                  </div>
+                  <small aria-live="polite">
+                    <span data-count>3 selecionados</span> · Simulação
+                  </small>
+                </div>
+              )}
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+<script>
+  import "./tools.client";
+</script>
+<style>
+  section {
+    padding-block: var(--section);
+  }
+  .wrap {
+    --wrap: 1080px;
+  }
+  .tools {
+    overflow-anchor: none;
+    position: relative;
+    display: grid;
+    align-content: center;
+    min-height: 460px;
+    margin-top: 52px;
+  }
+  article {
+    width: 40%;
+    border-top: 1px solid var(--line);
+  }
+  article:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  h3 {
+    margin: 0;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 25px 0;
+    gap: 16px;
+    letter-spacing: -0.025em;
+    font: 600 clamp(1.18rem, 1.8vw, 1.5rem)/1.2 var(--font-display);
+    text-align: left;
+  }
+  button :global(.icon) {
+    width: 24px;
+    height: 24px;
+    color: var(--muted);
+  }
+  button :global(.caret) {
+    width: 20px;
+    height: 20px;
+    margin-left: auto;
+    transition: transform 0.18s var(--ease-out);
+  }
+  button[aria-expanded="true"] :global(.icon) {
+    color: var(--signal);
+  }
+  button[aria-expanded="true"] :global(.caret) {
+    transform: rotate(180deg);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    button:hover {
+      color: var(--signal);
+    }
+  }
+  .info > p {
+    margin: 0 16px 26px 40px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  article:has([aria-expanded="false"]) .info {
+    display: none;
+  }
+  .scene {
+    position: absolute;
+    inset: 0 0 0 47%;
+    padding: 24px;
+    display: grid;
+    place-items: center;
+    background-color: var(--tint);
+    background-image: radial-gradient(var(--dots) 0.85px, transparent 1px);
+    background-size: 15px 15px;
+    border-radius: var(--radius-lg);
+  }
+  .demo,
+  .scene :global(.stress) {
+    background: var(--paper);
+    width: 100%;
+    max-width: 430px;
+    border-radius: var(--radius-md);
+    padding: 26px;
+    box-shadow:
+      0 1px 4px #13253f0c,
+      0 16px 36px -14px #13253f26,
+      0 0 0 1px #13253f0d;
+  }
+  h4 {
+    margin: 0;
+    font: 600 1.375rem/1.2 var(--font-display);
+    letter-spacing: -0.025em;
+  }
+  .result {
+    font: 600 3.5rem/1 var(--font-display);
+    letter-spacing: -0.05em;
+    color: var(--signal);
+    margin-block: 24px;
+  }
+  .compare {
+    margin-top: 16px;
+  }
+  .compare span {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--text-md);
+  }
+  .compare div {
+    margin-top: 8px;
+    border-radius: 3px;
+    height: 16px;
+    background: #aab7c0;
+  }
+  .compare + .compare div {
+    background: var(--signal);
+  }
+  .versions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    color: var(--muted);
+    font: 600 clamp(1.5rem, 3vw, 2.5rem)/1 var(--font-display);
+    margin-block: 28px;
+  }
+  .versions :global(.icon) {
+    width: 36px;
+    color: var(--muted);
+  }
+  .versions b {
+    color: var(--signal);
+  }
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--text);
+    font-size: var(--text-md);
+    padding: 8px 0;
+  }
+  li :global(.icon) {
+    background: var(--selected);
+    color: var(--signal);
+    border-radius: 50%;
+    padding: 2px;
+    stroke-width: 2.5;
+  }
+  small {
+    display: block;
+    color: var(--muted);
+    margin-top: 20px;
+    font-size: var(--text-sm);
+  }
+  .apps {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 18px;
+  }
+  label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: var(--text-sm);
+    padding: 10px;
+    cursor: pointer;
+    border-radius: 7px;
+    background: var(--bg);
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    appearance: none;
+    cursor: pointer;
+    margin: 0;
+    border-radius: 7px;
+  }
+  label img {
+    width: 24px;
+    height: 24px;
+  }
+  label :global(svg) {
+    width: 16px;
+    margin-left: auto;
+    color: var(--signal);
+    stroke-width: 2.4;
+    opacity: 0;
+  }
+  label:has(:checked) {
+    background: var(--selected);
+  }
+  input:checked ~ :global(svg) {
+    opacity: 1;
+  }
+  @media (max-width: 840px) {
+    .tools {
+      margin-top: 32px;
+      min-height: 0;
+      display: block;
+    }
+    article {
+      width: 100%;
+    }
+    button {
+      padding-block: 21px;
+      gap: 12px;
+    }
+    .info > p {
+      margin: 0 10px 20px 0;
+    }
+    .scene {
+      position: static;
+      min-height: 380px;
+      margin-bottom: 18px;
+      padding: 20px;
+    }
+  }
+  @media (max-width: 520px) {
+    .demo,
+    .scene :global(.stress) {
+      padding: 16px;
+    }
+    .scene {
+      min-height: 0;
+      padding: 14px 10px;
+      border-radius: 14px;
+    }
+    .apps {
+      gap: 5px;
+    }
+    label {
+      padding: 10px 6px;
+      gap: 5px;
+      font-size: var(--text-xs);
+    }
+    label img {
+      width: 19px;
+      height: 19px;
+    }
+    label :global(svg) {
+      width: 13px;
+    }
+    small {
+      font-size: var(--text-xs);
+    }
+  }
+  @media (max-width: 365px) {
+    .apps {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (scripting: none) {
+    .tools article:has([aria-expanded]) .info {
+      display: block;
+    }
+    .tools article {
+      width: 100%;
+    }
+    .tools .scene {
+      position: static;
+      margin-bottom: 24px;
+    }
+    .tools button :global(.caret),
+    .tools .apps + small {
+      display: none;
+    }
+    .tools button {
+      pointer-events: none;
+    }
+  }
+</style>

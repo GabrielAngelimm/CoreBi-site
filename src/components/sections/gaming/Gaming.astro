@@ -1,0 +1,280 @@
+---
+import { Image } from "astro:assets";
+import valley from "@/assets/valley.webp";
+import { site } from "@/config/site";
+
+const stats = [
+  ["CPU", "Ryzen 7 5700X", "38%", "61 °C"],
+  ["GPU", "RTX 4060 Ti", "97%", "66 °C"],
+  ["VRAM", "6,1 GB", "76%", ""],
+  ["RAM", "19,6 GB", "62%", ""],
+];
+---
+
+<section id="jogos" class="dark" aria-labelledby="gaming-title">
+  <Image src={valley} widths={[640, 1024, 1440, 1760]} sizes="100vw" alt="" quality={86} />
+  <div class="wrap">
+    <div class="caption">
+      <h2 class="h2" id="gaming-title">
+        O FPS à vista.
+        <br />O jogo em foco.
+      </h2>
+      <p>
+        Veja o tempo de cada quadro e o uso de CPU, GPU e memória durante a partida. Se o FPS cair,
+        use a análise de gargalo para investigar a causa.
+      </p>
+      <button type="button" role="switch" aria-checked="true" aria-controls="overlay" hidden>
+        <span class="toggle"></span>Mostrar OverlayBi
+      </button>
+      <p class="shortcut">
+        No CoreBi, use <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd>
+      </p>
+    </div>
+    <div class="view">
+      <figure id="overlay" aria-label="Exemplo do OverlayBi em um jogo">
+        <div class="fps">
+          <strong>144</strong> FPS<span>6,9 ms</span>
+        </div>
+        <svg viewBox="0 0 260 36" aria-hidden="true">
+          <path d="M0 29H260M0 16H260M0 3H260" stroke="#ffffff25" />
+          <path
+            d="M0 24l4 1 5 -4 4 1 6 -1 4 -4 3 4 6 1 4 -2 4 2 5 -1 4 3 4 -14 4 12 5 -2 3 1 3 -4 4 5 6 -1 4 2 5 -3 5 1 6 -1 5 2 4 -5 6 6 4 -1 5 1 5 -4 7 2 3 -2 4 2 6 -1 5 2 3 -15 3 12 4 4 4 -4 6 1 6 2 4 -1 5 -6 4 4 7 2 5 -2 4 3 4 -1 5 2 4 -3 5 1 5 -3 4 2 4 -1 5 3 4 -2 4 2 5 -1 5 0 5 -2 6 1 5 -2 6 2"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <table aria-label="Métricas de exemplo">
+          <tbody>
+            {stats.map(([label, ...values]) => (
+              <tr>
+                <th scope="row">{label}</th>
+                {values.map((value) => (
+                  <td>{value}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </figure>
+    </div>
+    <a href={site.links.code + "/blob/main/docs/OVERLAY.md"} target="_blank" rel="noopener">
+      Compatibilidade com jogos
+    </a>
+  </div>
+</section>
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>("#jogos button");
+  const overlay = document.querySelector("#overlay");
+  if (toggle && overlay) {
+    toggle.hidden = false;
+    toggle.addEventListener("click", () => {
+      const checked = toggle.getAttribute("aria-checked") !== "true";
+      toggle.setAttribute("aria-checked", String(checked));
+      overlay.setAttribute("aria-hidden", String(!checked));
+    });
+  }
+</script>
+<style>
+  section {
+    isolation: isolate;
+    position: relative;
+    background: #11212a;
+  }
+  img,
+  section::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    object-fit: cover;
+    object-position: center 50%;
+  }
+  section::after {
+    content: "";
+    background:
+      linear-gradient(90deg, rgb(4 12 17/0.92), rgb(7 15 20/0.78) 30%, transparent 71%),
+      linear-gradient(0deg, #08101588, transparent 28%);
+  }
+  .wrap {
+    --wrap: 1080px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: clamp(560px, 46vw, 750px);
+    padding-block: 88px;
+  }
+  .caption {
+    max-width: 46%;
+    width: 440px;
+  }
+  .caption > p {
+    font-size: 1.12rem;
+    letter-spacing: -0.012em;
+    line-height: 1.6;
+    margin-top: 22px;
+    color: #e7ecef;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    color: white;
+    font-size: 1rem;
+    font-weight: 500;
+    gap: 12px;
+    min-height: 46px;
+    margin-top: 24px;
+  }
+  .toggle {
+    width: 42px;
+    height: 24px;
+    border-radius: 20px;
+    padding: 3px;
+    background: #67747c;
+    transition: background-color 0.16s;
+  }
+  .toggle::before {
+    content: "";
+    display: block;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 1px 3px #0003;
+    transition: transform 180ms var(--ease-out);
+  }
+  button[aria-checked="true"] .toggle {
+    background: #05857d;
+  }
+  button[aria-checked="true"] .toggle::before {
+    transform: translateX(18px);
+  }
+  .caption .shortcut {
+    margin-top: 10px;
+    font-size: 0.875rem;
+    color: #d4dee3;
+  }
+  kbd {
+    padding: 3px 6px;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1px #ffffff45;
+    background: #ffffff15;
+    color: white;
+    font: 400 0.75rem var(--font-mono);
+  }
+  .view {
+    align-self: flex-start;
+  }
+  figure {
+    padding: 16px 20px;
+    color: white;
+    background: rgb(9 14 18/0.88);
+    border-radius: 12px;
+    width: 292px;
+    box-shadow:
+      inset 0 0 0 1px #ffffff29,
+      0 12px 24px #080f1626;
+    transition:
+      opacity 180ms ease,
+      transform 180ms var(--ease-out);
+    transform-origin: top right;
+  }
+  figure[aria-hidden="true"] {
+    opacity: 0;
+    transform: scale(0.97);
+    visibility: hidden;
+    transition:
+      opacity 120ms,
+      transform 120ms,
+      visibility 0s 120ms;
+  }
+  .fps {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+    font: 600 1rem/1 var(--font-display);
+    color: #54edce;
+  }
+  strong {
+    font-size: 2.125rem;
+    letter-spacing: -0.03em;
+  }
+  .fps span {
+    margin-left: auto;
+    color: white;
+    font-size: 1.125rem;
+  }
+  svg {
+    color: #52e4c7;
+    width: 100%;
+    margin-block: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font: 400 0.77rem/1.85 var(--font-mono);
+    text-align: left;
+    letter-spacing: -0.03em;
+  }
+  th {
+    font-weight: 400;
+    color: #51e3c0;
+  }
+  tr:nth-child(2) th {
+    color: #ffb16f;
+  }
+  tr:nth-child(3) th,
+  tr:nth-child(4) th {
+    color: #cfb2ff;
+  }
+  td:not(:first-of-type) {
+    text-align: right;
+  }
+  .wrap > a {
+    position: absolute;
+    left: 0;
+    bottom: 32px;
+    font-size: 0.835rem;
+    text-decoration-color: #ffffff7a;
+    color: white;
+  }
+  @media (max-width: 760px) {
+    .wrap {
+      flex-direction: column-reverse;
+      gap: 32px;
+      padding-block: 28px 78px;
+    }
+    .caption {
+      max-width: 100%;
+      width: 100%;
+    }
+    .caption > p {
+      font-size: 1rem;
+      margin-top: 18px;
+    }
+    section::after {
+      background: linear-gradient(0deg, #060e13 0%, #060e13db 41%, transparent 76%);
+    }
+    .view {
+      align-self: flex-end;
+      height: 226px;
+    }
+    figure {
+      transform: scale(0.79);
+      transform-origin: top right;
+      width: 278px;
+    }
+    figure[aria-hidden="true"] {
+      transform: scale(0.76);
+    }
+    .wrap > a {
+      bottom: 28px;
+    }
+    button {
+      margin-top: 18px;
+    }
+  }
+</style>

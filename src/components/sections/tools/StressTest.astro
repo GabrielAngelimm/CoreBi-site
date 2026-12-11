@@ -1,0 +1,165 @@
+---
+import { stress, scenarios } from "@/data/stress";
+import { clock } from "@/lib/format";
+const { steps, min, max, start, cut } = stress;
+const y = (value: number) => Math.round(((max - value) * 136) / (max - min));
+const samples = scenarios.map(({ cpu, k }) => {
+  const points = [];
+  for (let i = 0; i <= steps; i++) {
+    const temp = Math.min(cut, start + (cpu - start) * (1 - Math.exp(-k * i)));
+    points.push({ temp, x: i * 3 });
+    if (temp >= cut) break;
+  }
+  const end = points.at(-1);
+  if (!end) throw new Error("Cenário sem medições");
+  return {
+    value: Math.round(end.temp),
+    time: clock((points.length - 1) * 5),
+    path: points.map(({ temp, x }, i) => (i ? "L" : "M") + x + " " + y(temp)).join(" "),
+  };
+});
+---
+
+<div class="stress">
+  <fieldset>
+    <legend>Refrigeração da CPU</legend>
+    <div class="choices">
+      {scenarios.map(({ label }, index) => (
+        <label>
+          <input type="radio" name="cooling" checked={index === 0} />
+          {label}
+        </label>
+      ))}
+    </div>
+  </fieldset>
+  {samples.map(({ time, value, path }) => (
+    <div class="test">
+      <div class="measure">
+        <strong>{value} °C</strong>
+        <span>{time}</span>
+      </div>
+      <div class="plot">
+        <svg viewBox="0 0 360 136" aria-hidden="true" preserveAspectRatio="none">
+          <path d="M0 50H360M0 90H360M0 130H360" stroke="var(--line)" />
+          <path d={"M0 " + y(cut) + "H360"} class="limit" stroke-dasharray="5 5" />
+          <path d={path} class="series" />
+        </svg>
+        <span>Corte em {cut} °C</span>
+      </div>
+      <p>
+        {value >= cut
+          ? "Teste interrompido pelo limite térmico."
+          : "Teste concluído abaixo do limite térmico."}
+      </p>
+    </div>
+  ))}
+</div>
+<style>
+  fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+  legend {
+    padding: 0;
+    font: 600 1.35rem/1.2 var(--font-display);
+    letter-spacing: -0.025em;
+  }
+  .choices {
+    display: flex;
+    gap: 4px;
+    background: var(--tint);
+    padding: 4px;
+    border-radius: 10px;
+    margin-top: 18px;
+  }
+  label {
+    flex: 1;
+    position: relative;
+    text-align: center;
+    font-size: 0.86rem;
+    font-weight: 500;
+    color: var(--muted);
+    padding: 8px 0;
+    border-radius: 7px;
+  }
+  label:has(:checked) {
+    background: var(--paper);
+    box-shadow: var(--shadow-sm);
+    color: var(--ink);
+  }
+  input {
+    appearance: none;
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .test {
+    color: var(--signal);
+  }
+  .stress:has(label:first-child :checked) .test:last-child,
+  .stress:has(label:last-child :checked) .test:first-of-type {
+    display: none;
+  }
+  .test:last-child {
+    color: var(--cut);
+  }
+  .measure {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-block: 20px 12px;
+    color: var(--ink);
+  }
+  .measure strong {
+    font: 600 2.35rem/1 var(--font-display);
+    letter-spacing: -0.035em;
+  }
+  .measure span {
+    font: 400 0.95rem var(--font-mono);
+    color: var(--muted);
+  }
+  .plot {
+    position: relative;
+  }
+  svg {
+    width: 100%;
+    height: 136px;
+  }
+  path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+  }
+  .series {
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .limit {
+    stroke: var(--cut);
+  }
+  .plot span {
+    position: absolute;
+    top: 4px;
+    right: 0;
+    font-size: var(--text-xs);
+    background: var(--paper);
+    color: var(--cut);
+    padding: 2px 0 2px 6px;
+  }
+  p {
+    font-size: var(--text-md);
+    margin-top: 14px;
+    font-weight: 500;
+  }
+  @media (max-width: 400px) {
+    label,
+    p {
+      font-size: var(--text-xs);
+    }
+  }
+</style>

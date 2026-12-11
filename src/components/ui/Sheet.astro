@@ -35,7 +35,7 @@ const { id, title } = Astro.props;
 
 <style>
   /*
-   * Celular: a folha sobe com a curva da folha do iOS. Abrir leva 500 ms (a curva começa tão
+   * Celular: a folha sobe com a curva da folha do iOS. Abrir leva 360 ms (a curva começa tão
    * íngreme que ainda parece imediata); fechar é mais rápido, porque a pessoa já decidiu sair.
    */
   .sheet {
@@ -49,12 +49,12 @@ const { id, title } = Astro.props;
     overflow-y: auto;
     overscroll-behavior: contain;
     border: 0;
-    border-radius: var(--r-xl) var(--r-xl) 0 0;
-    background: var(--panel);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--paper);
     color: var(--text);
     box-shadow:
-      inset 0 1px 0 var(--edge-2),
-      var(--shadow-md);
+      inset 0 1px 0 var(--line),
+      0 10px 36px #0002;
     transform: translateY(100%);
     transition:
       transform 300ms var(--ease-out),
@@ -64,8 +64,8 @@ const { id, title } = Astro.props;
 
   .sheet[open] {
     transform: none;
-    transition-duration: var(--dur-sheet);
-    transition-timing-function: var(--ease-drawer);
+    transition-duration: 360ms;
+    transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   @starting-style {
@@ -84,9 +84,9 @@ const { id, title } = Astro.props;
   }
 
   .sheet[open]::backdrop {
-    background: var(--scrim);
-    transition-duration: var(--dur-sheet);
-    transition-timing-function: var(--ease-drawer);
+    background: #09121666;
+    transition-duration: 360ms;
+    transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   @starting-style {
@@ -137,8 +137,8 @@ const { id, title } = Astro.props;
     width: 36px;
     height: 4px;
     margin: 0 auto 8px;
-    border-radius: var(--r-pill);
-    background: var(--edge-3);
+    border-radius: 999px;
+    background: var(--line-2);
   }
 
   .head {
@@ -151,7 +151,7 @@ const { id, title } = Astro.props;
 
   h2 {
     margin: 0;
-    font: 500 var(--fs-2xl) / 1.1 var(--font-display);
+    font: 600 var(--text-2xl) / 1.1 var(--font-display);
     letter-spacing: -0.01em;
     color: var(--ink);
   }
@@ -164,12 +164,12 @@ const { id, title } = Astro.props;
     margin-left: auto;
     border: 0;
     border-radius: 50%;
-    background: var(--fill-2);
+    background: var(--tint);
     color: var(--ink);
     cursor: pointer;
     transition:
-      transform var(--dur-press) var(--ease-out),
-      background-color var(--dur-hover) ease;
+      transform 140ms var(--ease-out),
+      background-color 150ms ease;
   }
 
   .close:active {
@@ -183,7 +183,7 @@ const { id, title } = Astro.props;
 
   @media (hover: hover) and (pointer: fine) {
     .close:hover {
-      background: var(--fill-3);
+      background: var(--line);
     }
   }
 
@@ -195,7 +195,7 @@ const { id, title } = Astro.props;
       max-height: calc(100svh - 96px);
       margin: auto;
       padding: 16px 20px 24px;
-      border-radius: var(--r-xl);
+      border-radius: var(--radius-lg);
       opacity: 0;
       transform: scale(0.96);
       transition:

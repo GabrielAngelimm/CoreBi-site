@@ -1,640 +1,247 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/** Seções da página, na ordem em que aparecem. Valem no computador e no celular. */
-const sections = [
-  "abertura",
-  "sobre",
-  "monitoramento",
-  "discos",
-  "rede",
-  "jogos",
-  "benchmark",
-  "teste",
-  "drivers",
-  "apps",
-  "instalar",
-  "perguntas",
-  "baixar",
-];
+const sections = ["monitoramento", "jogos", "ferramentas", "instalar", "perguntas"];
+const installer =
+  /^https:\/\/github\.com\/GabrielAngelimm\/CoreBi\/releases\/download\/v[\d.]+\/CoreBi-[\d.]+-win-x64-setup\.exe$/;
 
-/** O user agent de um Windows de verdade, para o botão de baixar não abrir o aviso. */
-const windowsUA =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-
-/** Junta os erros do console e da página para checar no fim de cada teste. */
-function collectErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
-  });
-  page.on("pageerror", (e) => errors.push(e.message));
-  return errors;
+async function checkWidth(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(
+    0,
+  );
 }
 
-const horizontalOverflow = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-
-/** Distância entre o topo da seção e o topo da janela. */
-const topOf = (page: Page, id: string) =>
-  page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top);
-
-/**
- * Onde a seção para quando o menu leva até ela: logo abaixo do cabeçalho no celular, e no topo
- * da janela no computador, onde cada seção ocupa a tela e a rolagem assenta nela.
- */
-const stopOf = (page: Page, id: string) =>
-  page
-    .locator(`#${id}`)
-    .evaluate((el) => Number.parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
-
-/** Espera as respostas das perguntas frequentes pararem de abrir e fechar. */
-const faqSettled = (page: Page) =>
-  expect
-    .poll(() =>
-      page.locator("#perguntas").evaluate((el) => el.getAnimations({ subtree: true }).length),
-    )
-    .toBe(0);
-
-test.describe("página inicial", () => {
-  test("carrega sem erros e com o título certo", async ({ page }) => {
-    const errors = collectErrors(page);
-    await page.goto("/");
-    await expect(page).toHaveTitle(/CoreBi/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Monitore, teste");
-    await page.waitForLoadState("networkidle");
-    expect(errors).toEqual([]);
+test("uma página responsiva, sem erros ou imagens quebradas", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (e) => {
+    if (e.type() === "error") errors.push(e.text());
   });
+  await page.goto("/");
+  await expect(page).toHaveTitle(/CoreBi/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Seu PC por inteiro.");
+  await expect(page.locator("main")).toHaveCount(1);
+  for (const id of sections) {
+    const section = page.locator("#" + id);
+    await section.scrollIntoViewIfNeeded();
+    await expect(section).toBeVisible();
+    await checkWidth(page);
+  }
+  await page
+    .locator("#jogos img, #abertura img")
+    .evaluateAll((images) => Promise.all(images.map((img) => (img as HTMLImageElement).decode())));
+  expect(errors).toEqual([]);
+});
 
-  test("os botões de download apontam para o instalador da release", async ({ page }) => {
-    await page.goto("/");
-    const links = page.getByRole("link", { name: /^Baixar para Windows/ });
-    // abertura e fim sempre; o do cabeçalho some no celular
-    expect(await links.count()).toBeGreaterThanOrEqual(2);
-    for (const href of await links.evaluateAll((els) => els.map((a) => a.getAttribute("href")))) {
-      expect(href).toMatch(
-        /^https:\/\/github\.com\/GabrielAngelimm\/CoreBi\/releases\/download\/v[\d.]+\/CoreBi-[\d.]+-win-x64-setup\.exe$/,
-      );
-    }
-  });
+test("download da release, GitHub e versão portátil", async ({ page }) => {
+  await page.goto("/");
+  const links = page.getByRole("link", { name: "Baixar para Windows" });
+  await expect(links).toHaveCount(2);
+  for (const link of await links.all()) await expect(link).toHaveAttribute("href", installer);
+  await expect(page.getByRole("link", { name: "Ver no GitHub" })).toHaveAttribute(
+    "href",
+    "https://github.com/GabrielAngelimm/CoreBi",
+  );
+  await expect(page.getByRole("link", { name: /Versão portátil/ })).toHaveAttribute(
+    "href",
+    /\/releases\/tag\/v/,
+  );
+  await page.locator("header .btn").click();
+  await expect(page.locator("#baixar .btn")).toBeInViewport();
+});
 
-  test("todas as seções aparecem e nenhuma rola para o lado", async ({ page }) => {
-    await page.goto("/");
-    for (const id of sections) {
-      const section = page.locator(`#${id}`);
-      await section.scrollIntoViewIfNeeded();
-      await expect(section).toBeVisible();
-      expect(await horizontalOverflow(page), `seção #${id}`).toBeLessThanOrEqual(0);
-    }
-  });
-
-  test("nenhuma largura de tela rola para o lado", async ({ page }) => {
-    for (const width of [320, 375, 414, 768, 1024, 1280, 1440, 1920]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto("/");
-      await page.evaluate(() => document.fonts.ready);
-      expect(await horizontalOverflow(page), `${width}px`).toBeLessThanOrEqual(0);
-    }
-  });
-
-  test("abrir uma pergunta fecha a que estava aberta", async ({ page }) => {
-    await page.goto("/");
-    const items = page.locator("#perguntas details");
-    const open = page.locator("#perguntas details[open]");
-    await items.first().scrollIntoViewIfNeeded();
-    await expect(items.first()).toHaveAttribute("open", "");
-    // uma resposta aberta por vez: abrir a terceira fecha a primeira
-    await items.nth(2).locator("summary").click();
-    await expect(items.nth(2)).toHaveAttribute("open", "");
-    await expect(items.first()).not.toHaveAttribute("open");
-    await expect(open).toHaveCount(1);
-    // clicar de novo fecha
-    await items.nth(2).locator("summary").click();
-    await expect(open).toHaveCount(0);
-  });
-
-  test("a primeira parada do Tab pula para o conteúdo", async ({ page, isMobile }) => {
-    test.skip(isMobile, "teclado é coisa de computador");
-    await page.goto("/");
-    await page.keyboard.press("Tab");
-    const skip = page.getByRole("link", { name: "Pular para o conteúdo" });
-    await expect(skip).toBeFocused();
-    await expect(skip).toBeInViewport();
-  });
-
-  test("o botão Copiar copia o hash", async ({ page, context, browserName }) => {
-    test.skip(browserName !== "chromium", "permissão de área de transferência só no Chromium");
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("/");
-    const button = page.getByRole("button", { name: /SHA256 esperado$/ });
-    await button.scrollIntoViewIfNeeded();
+test("histórico dos sensores pelo teclado", async ({ page }) => {
+  await page.goto("/");
+  for (const label of ["Consumo", "Carga", "Temperatura"]) {
+    const button = page.getByRole("button", { name: label, exact: true });
     await button.click();
-    await expect(button).toHaveText("Copiado");
-    const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toMatch(/^[0-9a-f]{64}$/);
-  });
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    const range = page.getByRole("slider");
+    await range.press("Home");
+    await expect(range).toHaveAttribute("aria-valuetext", /60 s, CPU/);
+    await range.press("End");
+    await expect(range).toHaveAttribute("aria-valuetext", /Agora, CPU/);
+  }
+  await expect(page.locator(".graph:visible .cpu b")).toHaveText("62");
+});
 
-  test("os passos da instalação trocam ao clicar", async ({ page, isMobile }) => {
-    test.skip(isMobile, "no celular os passos são uma lista, sem abas");
+test("OverlayBi liga e desliga", async ({ page }) => {
+  await page.goto("/#jogos");
+  const toggle = page.getByRole("switch", { name: "Mostrar OverlayBi" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await expect(page.locator("#overlay")).toBeHidden();
+  await toggle.press("Space");
+  await expect(page.locator("#overlay")).toBeVisible();
+});
+
+test("simula corte térmico, benchmark, backup e seleção de apps", async ({ page }) => {
+  await page.goto("/#teste");
+  await page.getByLabel("Cooler fraco").check();
+  await expect(page.getByText(/Teste interrompido/)).toBeVisible();
+  await page.getByLabel("Cooler bom").check();
+  await expect(page.getByText(/Teste concluído/)).toBeVisible();
+  await page.locator("#button-benchmark").click();
+  await expect(page.locator(".result")).toHaveText("+12,7%");
+  await page.locator("#button-drivers").click();
+  await expect(page.getByText("Backup dos drivers atuais")).toBeVisible();
+  await page.locator("#button-apps").click();
+  await page.getByLabel("Steam", { exact: true }).uncheck();
+  await expect(page.locator("[data-count]")).toHaveText("2 selecionados");
+  await expect(page.locator(".scene:visible")).toHaveCount(1);
+  await checkWidth(page);
+});
+
+test("comando e SHA256 correspondem ao instalador", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/#instalar");
+  await page.locator("#instalar summary").click();
+  const filename = (await page.locator("#abertura [data-download]").getAttribute("href"))
+    ?.split("/")
+    .at(-1);
+  expect(await page.locator("code").first().textContent()).toContain(filename);
+  await page.getByRole("button", { name: "Copiar SHA256 esperado" }).click();
+  await expect(page.getByText("Copiado", { exact: true })).toBeVisible();
+  const hash = await page.evaluate(() => navigator.clipboard.readText());
+  expect(hash).toMatch(/^[0-9a-f]{64}$/);
+  await expect(page.locator("code").last()).toHaveText(hash);
+  await checkWidth(page);
+});
+
+test("as respostas abrem uma de cada vez", async ({ page }) => {
+  await page.goto("/#perguntas");
+  const items = page.locator("#perguntas details");
+  await items.first().locator("summary").click();
+  await expect(items.first()).toHaveAttribute("open", "");
+  await items.nth(2).locator("summary").click();
+  await expect(items.nth(2)).toHaveAttribute("open", "");
+  await expect(page.locator("#perguntas details[open]")).toHaveCount(1);
+});
+
+test("âncoras antigas do celular e do desktop abrem a ferramenta certa", async ({ page }) => {
+  await page.goto("/#m-drivers");
+  await expect(page.locator("#info-drivers")).toBeVisible();
+  await expect(page.locator("#button-drivers")).toBeInViewport();
+  await page.goto("/#apps");
+  await expect(page.locator("#info-apps")).toBeVisible();
+});
+
+test("menu e indicação da seção atual", async ({ page, isMobile }) => {
+  await page.goto("/");
+  if (isMobile) {
+    const opener = page.getByRole("button", { name: "Abrir as seções" });
+    const sheet = page.getByRole("dialog", { name: "Seções" });
+    await opener.click();
+    await expect(sheet).toBeVisible();
+    await expect(sheet.locator("[data-download]")).toHaveAttribute("href", installer);
+    await sheet.getByRole("link", { name: "Instalação" }).click();
+    await expect(sheet).toBeHidden();
+  } else {
+    await page.locator('[data-nav="instalar"]').click();
+    await expect(page.locator('[data-nav="instalar"]')).toHaveAttribute("aria-current", "location");
+  }
+  await expect(page.getByRole("heading", { name: "Baixe o CoreBi." })).toBeInViewport();
+});
+
+test("o celular oferece envio ao PC, cópia do link e download direto", async ({
+  page,
+  isMobile,
+  context,
+}) => {
+  test.skip(!isMobile);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.addInitScript(() => Object.defineProperty(navigator, "share", { value: undefined }));
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "O CoreBi é para o PC" });
+  await page.locator("#abertura [data-download]").click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("link", { name: /Baixar o instalador/ })).toHaveAttribute(
+    "href",
+    installer,
+  );
+  await dialog.getByRole("button", { name: /Enviar o link/ }).click();
+  await expect(dialog.getByText("Link copiado")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^https:\/\//);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
+
+test("conteúdo acessível com movimento reduzido, de 320 a 1920 px", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 360, 390, 440, 600, 720, 768, 840, 911, 1024, 1366, 1920]) {
+    await page.setViewportSize({ width, height: width < 500 ? 640 : 920 });
+    await checkWidth(page);
+    await expect(page.locator("#abertura .cpu")).toHaveCSS("animation-name", "none");
+    await expect(page.locator("#monitoramento .plot:visible")).toBeVisible();
+    await expect(page.locator("#abertura .btn").first()).toBeInViewport();
+  }
+});
+
+test.describe("sem JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("links, gráfico, ferramentas e perguntas disponíveis", async ({ page }) => {
     await page.goto("/");
-    await page.locator("#instalar").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
-    const tab = page.getByRole("tab", { name: /Passe pelo aviso/ });
-    await tab.click();
-    await expect(tab).toHaveAttribute("aria-selected", "true");
-    await expect(page.locator("#panel-aviso")).toBeVisible();
-    await expect(page.locator("#panel-conferir")).toBeHidden();
-  });
-
-  test("um link da antiga versão do celular cai na seção de mesmo nome", async ({ page }) => {
-    await page.goto("/#m-drivers");
-    await expect(page).toHaveURL(/#drivers$/);
-    const stop = await stopOf(page, "drivers");
-    await expect.poll(async () => Math.abs((await topOf(page, "drivers")) - stop)).toBeLessThan(2);
-  });
-
-  test("com movimento reduzido, nada espera animação", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
-    await page.locator("#baixar").scrollIntoViewIfNeeded();
-    // nenhuma cena fica no começo esperando entrar na tela: todas mostram o estado final
-    await expect(page.locator('[data-state="start"], [data-state="pile"]')).toHaveCount(0);
-    await expect(page.locator('#monitoramento [data-read="cpu"] [data-value]')).not.toHaveText("0");
-    await expect(page.locator("#discos [data-life]")).toHaveText("94");
-    // os drivers já vêm atualizados: cada versão mostra a nova, sem fita montada
-    for (const ver of await page.locator("#drivers [data-ver]").all()) {
-      await expect(ver).toHaveText((await ver.getAttribute("data-to")) ?? "");
-    }
-  });
-
-  test("no teste de carga, o cooler fraco para sozinho e o bom vai até o fim", async ({ page }) => {
-    await page.goto("/");
-    const figure = page.locator("#teste [data-stress]");
-    const weak = figure.locator('[data-run="fraco"]');
-    const good = figure.locator('[data-run="bom"]');
-    await figure.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-    // a cena começa as duas faixas vazias e termina no mesmo estado que o HTML traz
-    await expect(good).toHaveAttribute("data-state", "run");
-    await expect(weak).toHaveAttribute("data-state", "stop", { timeout: 10_000 });
-    await expect(weak.locator("[data-temp]")).toHaveText("90,0");
-    // o fraco parou no corte e o bom segue no mesmo relógio
-    await expect(good).toHaveAttribute("data-state", "run");
-    await expect(good).toHaveAttribute("data-state", "done", { timeout: 10_000 });
-    await expect(figure.locator("[data-clock]")).toHaveText("10:00");
-    await expect(good.locator("[data-temp]")).toHaveText("76,5");
-  });
-
-  test("na placa dos sensores, nenhuma peça encosta na outra", async ({ page }) => {
-    await page.goto("/");
-    const gap = await page.locator("#monitoramento [data-feet]").evaluate((svg) => {
-      // a placa é em escala: o espaço de cada conjunto (x0, y0, x1, y1) e a folga entre dois, em mm
-      const feet = JSON.parse((svg as SVGSVGElement).dataset["feet"] ?? "[]") as [
-        string,
-        number,
-        number,
-        number,
-        number,
-      ][];
-      let smallest = Infinity;
-      feet.forEach(([, ax0, ay0, ax1, ay1], i) => {
-        for (const [, bx0, by0, bx1, by1] of feet.slice(i + 1)) {
-          const dx = Math.max(0, bx0 - ax1, ax0 - bx1);
-          const dy = Math.max(0, by0 - ay1, ay0 - by1);
-          smallest = Math.min(smallest, Math.hypot(dx, dy));
-        }
-      });
-      return { parts: feet.length, smallest };
-    });
-    expect(gap.parts).toBeGreaterThan(40);
-    // 3 mm entre quaisquer dois conjuntos, com a sobra do arredondamento das medidas
-    expect(gap.smallest).toBeGreaterThan(2.95);
-  });
-
-  test("na placa dos sensores, as quatro peças lidas descem e assentam no lugar", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    const section = page.locator("#monitoramento");
-    await section.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
-    // a cena termina no mesmo estado que o HTML traz: sem começo pendurado e cada leitura à vista
-    await expect(section).not.toHaveAttribute("data-state", "start", { timeout: 8_000 });
-    for (const hook of ["cpu", "memory", "storage", "gpu"]) {
-      const pieces = section.locator(`[data-piece="${hook}"]`);
-      expect(await pieces.count()).toBeGreaterThan(0);
-      for (const piece of await pieces.all())
-        await expect
-          .poll(() => piece.evaluate((el) => getComputedStyle(el).transform))
-          .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
-      await expect(section.locator(`[data-read="${hook}"]`)).toHaveCSS("opacity", "1");
-    }
-  });
-
-  test("na formatação, o botão vira o trilho e a fila acaba com os dez apps instalados", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    const pack = page.locator("#apps [data-apps]");
-    await page
-      .locator("#apps")
-      .evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
-    // o clique vira o trilho e a fila corre; a cena termina no mesmo estado que o HTML traz
-    await expect(pack).toHaveAttribute("data-state", "run", { timeout: 5_000 });
-    await expect(pack).not.toHaveAttribute("data-state", /./, { timeout: 8_000 });
-    await expect(pack.locator("[data-cta]")).toBeHidden();
-    await expect(pack.locator("[data-finish]")).toHaveCSS("opacity", "1");
-    await expect(pack.locator("[data-n]")).toHaveText("10");
-    for (const seg of await pack.locator("[data-seg]").all())
-      await expect(seg).toHaveCSS("transform", "none");
-  });
-
-  test("cada cena toca uma vez: quem volta encontra a seção como ela terminou", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    const apps = page.locator("#apps");
-    const pack = apps.locator("[data-apps]");
-    const board = page.locator("#monitoramento");
-    const visit = (id: string) =>
-      page
-        .locator(`#${id}`)
-        .evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
-    const leave = async () => {
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await expect(apps).not.toBeInViewport();
-    };
-    // a primeira visita toca a cena até o fim
-    await visit("monitoramento");
-    await expect(board).not.toHaveAttribute("data-state", "start", { timeout: 8_000 });
-    await visit("apps");
-    await expect(pack).toHaveAttribute("data-state", "run", { timeout: 5_000 });
-    await expect(pack).not.toHaveAttribute("data-state", /./, { timeout: 8_000 });
-    // na volta, nada recomeça: a fila segue instalada e as peças da placa ficam paradas no lugar
-    await leave();
-    await visit("apps");
-    await page.waitForTimeout(600);
-    await expect(pack).not.toHaveAttribute("data-state", /./);
-    await expect(pack.locator("[data-cta]")).toBeHidden();
-    await expect(pack.locator("[data-n]")).toHaveText("10");
-    expect(await apps.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
-    await visit("monitoramento");
-    await page.waitForTimeout(600);
-    const moving = await board
-      .locator("[data-piece]")
-      .evaluateAll((els) => els.filter((el) => el.getAnimations().length > 0).length);
-    expect(moving).toBe(0);
-  });
-
-  test("todo número usa algarismos de largura fixa", async ({ page }) => {
-    await page.goto("/");
-    // o atalho `font:` de um componente zera o font-variant-numeric; `.num` tem de vencer sempre
-    // a cena dos drivers troca as células das versões ao entrar; uma célula que já saiu da
-    // página não tem estilo calculado, então só contam as que continuam nela
-    const proportional = await page.locator(".num, .num *").evaluateAll((els) =>
-      els
-        .filter((el) => el.isConnected)
-        .filter((el) => !getComputedStyle(el).fontVariantNumeric.includes("tabular-nums"))
-        .map((el) => el.outerHTML.slice(0, 100)),
-    );
-    expect(proportional).toEqual([]);
-  });
-
-  test("numa rede lenta, nada pula enquanto a página carrega", async ({ page }) => {
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send("Network.enable");
-    await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
-    // 4G lento: 150 ms de latência e 1,6 Mbit/s, com o cache desligado
-    await cdp.send("Network.emulateNetworkConditions", {
-      offline: false,
-      latency: 150,
-      downloadThroughput: (1.6 * 1024 * 1024) / 8,
-      uploadThroughput: (750 * 1024) / 8,
-    });
-    await page.addInitScript(() => {
-      const w = window as Window & { shifted?: number };
-      w.shifted = 0;
-      new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          const shift = entry as PerformanceEntry & { value: number; hadRecentInput: boolean };
-          if (!shift.hadRecentInput) w.shifted = (w.shifted ?? 0) + shift.value;
-        }
-      }).observe({ type: "layout-shift", buffered: true });
-    });
-    await page.goto("/", { waitUntil: "load" });
-    await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(1500);
-    const shifted = await page.evaluate(() => (window as Window & { shifted?: number }).shifted);
-    // o limite do Google para "bom" é 0,1; aqui a meta é praticamente zero
-    expect(shifted).toBeLessThan(0.01);
-  });
-
-  test("a folha fecha tocando no fundo, mas não ao soltar fora um toque que começou nela", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    const notice = page.getByRole("dialog", { name: "O CoreBi é para o PC" });
-    await page.locator("#abertura [data-download]").click();
-    await expect(notice).toBeVisible();
-    await page.waitForTimeout(600);
-    // começa no texto do aviso (como quem seleciona um trecho) e solta no fundo escurecido
-    const text = await notice.locator("p").first().boundingBox();
-    if (!text) throw new Error("sem texto");
-    await page.mouse.move(text.x + 8, text.y + text.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(text.x + 8, 12, { steps: 8 });
-    await page.mouse.up();
-    await page.waitForTimeout(400);
-    await expect(notice).toBeVisible();
-    // um toque de verdade no fundo fecha
-    await page.mouse.click(12, 12);
-    await expect(notice).toBeHidden();
-  });
-
-  test("no Windows, Baixar para Windows baixa direto, sem aviso", async ({ browser }) => {
-    const context = await browser.newContext({ userAgent: windowsUA });
-    const page = await context.newPage();
-    // o instalador não precisa descer de verdade: basta ver que o clique foi para ele
-    const asked = page.waitForRequest(/-win-x64-setup\.exe$/);
-    await page.route(/-win-x64-setup\.exe$/, (route) => route.abort());
-    await page.goto("/");
-    await page.locator("#abertura [data-download]").click();
-    await asked;
-    await expect(page.getByRole("dialog", { name: "O CoreBi é para o PC" })).toBeHidden();
-    await context.close();
+    await expect(page.locator("#abertura [data-download]")).toHaveAttribute("href", installer);
+    await expect(page.locator("#monitoramento .plot:visible")).toHaveCount(1);
+    await expect(page.locator(".scene:visible")).toHaveCount(4);
+    await page.locator("#perguntas summary").first().click();
+    await expect(page.locator("#perguntas details[open]")).toHaveCount(1);
   });
 });
 
-test.describe("computador", () => {
-  test.skip(({ isMobile }) => isMobile, "no celular o menu é a folha de seções");
-
-  test("o cabeçalho ganha vidro depois da abertura e acende a seção atual", async ({ page }) => {
-    await page.goto("/");
-    const header = page.locator("[data-header]");
-    await expect(header).not.toHaveClass(/is-stuck/);
-    await page.locator("#perguntas").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
-    await expect(header).toHaveClass(/is-stuck/);
-    await expect(page.locator('[data-nav-link="perguntas"]')).toHaveAttribute("aria-current");
-    // as três ferramentas acendem o mesmo item
-    await page.locator("#apps").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
-    await expect(page.locator('[data-nav-link~="apps"]')).toHaveAttribute("aria-current");
-  });
-
-  test("o menu leva até a seção, logo abaixo do cabeçalho", async ({ page }) => {
-    await page.goto("/");
-    await page
-      .getByRole("navigation", { name: "Seções", exact: true })
-      .getByRole("link", { name: "Instalar" })
-      .click();
-    await expect.poll(async () => Math.abs(await topOf(page, "instalar"))).toBeLessThan(2);
-  });
-
-  test("cada seção ocupa uma tela e a rolagem assenta nela", async ({ page }) => {
-    await page.goto("/");
-    await page.evaluate(() => document.fonts.ready);
-    await expect(page.locator("html")).toHaveCSS("scroll-snap-type", "y mandatory");
-    // nenhuma seção passa da altura da janela: parar nela mostra a seção inteira
-    const tall = await page
-      .locator("main > section")
-      .evaluateAll((els) =>
-        els
-          .filter((el) => el.getBoundingClientRect().height > window.innerHeight + 1)
-          .map((el) => el.id),
-      );
-    expect(tall).toEqual([]);
-  });
-
-  test("nas perguntas, o título fica parado e a seção cabe com qualquer resposta aberta", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    await page.evaluate(() => document.fonts.ready);
-    await page.locator("#perguntas").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
-    const titleTop = () =>
-      page.locator("#faq-title").evaluate((el) => el.getBoundingClientRect().top);
-    const start = await titleTop();
-    const summaries = page.locator("#perguntas summary");
-    // da última para a primeira: cada clique abre uma e fecha a de antes
-    for (let i = (await summaries.count()) - 1; i >= 0; i--) {
-      await summaries.nth(i).click();
-      await faqSettled(page);
-      await expect(page.locator("#perguntas details[open]")).toHaveCount(1);
-      expect(Math.abs((await titleTop()) - start), `pergunta ${i + 1}`).toBeLessThan(1);
-      const overflow = await page
-        .locator("#perguntas")
-        .evaluate((el) => el.getBoundingClientRect().height - window.innerHeight);
-      expect(overflow, `pergunta ${i + 1}`).toBeLessThanOrEqual(1);
-    }
-  });
+test("a primeira parada do teclado pula a navegação", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Pular para o conteúdo" })).toBeFocused();
 });
 
-test.describe("celular", () => {
-  test.skip(({ isMobile }) => !isMobile, "só no celular");
+test("o tema grafite persiste ao recarregar e pode ser revertido", async ({ page }) => {
+  await page.goto("/");
+  const theme = page.getByRole("button", { name: "Tema escuro" });
+  await theme.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(theme).toHaveAttribute("aria-pressed", "true");
+  await theme.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
 
-  test("a abertura cabe na primeira tela, sem o mostrador", async ({ page }) => {
-    await page.goto("/");
-    const hero = page.locator("#abertura");
-    // no celular a abertura é só o símbolo, o título e os botões: os anéis e os ícones ficam no PC
-    await expect(hero.locator("[data-dial]")).toBeHidden();
-    const height = page.viewportSize()?.height ?? 0;
-    for (const button of await hero.locator(".actions > *").all()) {
-      await expect(button).toBeVisible();
-      await expect
-        .poll(() => button.evaluate((el) => el.getBoundingClientRect().bottom))
-        .toBeLessThanOrEqual(height);
-    }
-  });
-
-  test("o Sobre mostra o CoreBi como uma lista que chega item por item", async ({ page }) => {
-    await page.goto("/");
-    const about = page.locator("#sobre");
-    const app = about.locator("[data-about-phone]");
-    await expect(about.locator("[data-about]")).toBeHidden();
-    await about.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
-    await expect(app).toBeVisible();
-    await expect(app).not.toHaveAttribute("data-state", "start", { timeout: 5_000 });
-    const items = app.locator("[data-item]");
-    expect(await items.count()).toBeGreaterThan(4);
-    for (const item of await items.all()) await expect(item).toHaveCSS("opacity", "1");
-  });
-
-  test("na instalação, os passos viram uma lista que acende até o app conferir", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    const section = page.locator("#instalar");
-    const list = section.locator("[data-install-phone]");
-    await expect(section.getByRole("tablist")).toBeHidden();
-    await section.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
-    await expect(list).toBeVisible();
-    await expect(list.locator("[data-step]")).toHaveCount(4);
-    // a cena acende os passos um depois do outro e termina no mesmo estado que o HTML traz
-    await expect(list).not.toHaveAttribute("data-state", "start", { timeout: 5_000 });
-    await expect(list.locator("[data-lit]")).toHaveCount(0);
-    await expect(section.locator("#panel-conferir")).toBeVisible();
-    await expect(section.locator("#panel-aviso")).toBeHidden();
-  });
-
-  test("o cabeçalho abre as seções e leva até a escolhida", async ({ page }) => {
-    await page.goto("/");
-    const sheet = page.getByRole("dialog", { name: "Seções" });
-    await expect(sheet).toBeHidden();
-    await page.getByRole("button", { name: "Abrir as seções" }).click();
-    await expect(sheet).toBeVisible();
-    await expect(sheet.getByRole("link", { name: /^Baixar para Windows/ })).toHaveAttribute(
-      "href",
-      /-win-x64-setup\.exe$/,
-    );
-    await sheet.getByRole("link", { name: /^Instalar/ }).click();
-    await expect(sheet).toBeHidden();
-    const stop = await stopOf(page, "instalar");
-    await expect.poll(async () => Math.abs((await topOf(page, "instalar")) - stop)).toBeLessThan(2);
-    await expect(page.locator("[data-where]")).toHaveText("Instalar");
-  });
-
-  test("o botão de seções fica do tamanho do nome da seção atual", async ({ page }) => {
-    await page.goto("/");
-    const button = page.getByRole("button", { name: "Abrir as seções" });
-    // a largura do botão e quanto sobra em volta do nome (os respiros e o ícone)
-    const measure = () =>
-      button.evaluate((b) => {
-        const name = b.querySelector("[data-where]")?.getBoundingClientRect().width ?? 0;
-        const width = b.getBoundingClientRect().width;
-        return { width, around: width - name };
-      });
-    const visit = async (id: string, name: string) => {
-      await page
-        .locator(`#${id}`)
-        .evaluate((s) => s.scrollIntoView({ block: "center", behavior: "instant" }));
-      await expect(page.locator("[data-where]")).toHaveText(name);
-      // a troca termina e a caixa volta a seguir o nome sozinha
-      await expect(page.locator("[data-where-box]")).not.toHaveAttribute("data-resizing");
-      return measure();
-    };
-    const short = await visit("rede", "Rede");
-    const long = await visit("jogos", "Overlay de FPS");
-    expect(long.width - short.width).toBeGreaterThan(40);
-    expect(Math.abs(long.around - short.around)).toBeLessThan(1);
-  });
-
-  /** Arrasta a alça da folha das seções: `distance` positiva desce, negativa sobe. */
-  const dragHandle = async (page: Page, distance: number, steps: number, pause: number) => {
-    const box = await page.locator("#menu [data-sheet-handle]").boundingBox();
-    if (!box) throw new Error("sem alça");
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    for (let i = 1; i <= steps; i++) {
-      await page.mouse.move(x, y + (distance * i) / steps);
-      await page.waitForTimeout(pause);
-    }
-    await page.mouse.up();
-  };
-
-  /** Quanto a folha está deslocada para baixo agora, mesmo no meio de uma transição. */
-  const sheetOffset = (page: Page) =>
-    page
-      .locator("#menu")
-      .evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42);
-
-  test("arrastar a folha para baixo fecha; um arraste curto e lento volta", async ({ page }) => {
-    await page.goto("/");
-    const sheet = page.getByRole("dialog", { name: "Seções" });
-    await page.getByRole("button", { name: "Abrir as seções" }).click();
-    await expect(sheet).toBeVisible();
-    await dragHandle(page, 60, 12, 40);
-    await page.waitForTimeout(500);
-    await expect(sheet).toBeVisible();
-    await dragHandle(page, 110, 6, 16);
-    await expect(sheet).toBeHidden();
-  });
-
-  test("dá para pegar a folha no meio da descida e trazê-la de volta", async ({ page }) => {
-    await page.goto("/");
-    // a descida fica lenta e constante, para o teste pegar a folha no meio, como um dedo pegaria
-    await page.addStyleTag({
-      content: ".sheet[open][data-closing] { transition: transform 4s linear !important; }",
+test("o download considera o sistema, inclusive em janelas estreitas", async ({
+  browser,
+  baseURL,
+}) => {
+  for (const [platform, expectsNotice] of [
+    ["Win32", false],
+    ["MacIntel", true],
+  ] as const) {
+    const page = await browser.newPage({
+      baseURL: baseURL ?? "http://127.0.0.1:4321",
+      viewport: { width: 400, height: 800 },
+      userAgent: platform,
     });
-    const sheet = page.getByRole("dialog", { name: "Seções" });
-    await page.getByRole("button", { name: "Abrir as seções" }).click();
-    await expect(sheet).toBeVisible();
-    await page.waitForTimeout(600);
-    await dragHandle(page, 110, 6, 16);
-    await page.waitForTimeout(800);
-    const falling = await sheetOffset(page);
-    expect(falling).toBeGreaterThan(150);
-    // pega: a folha para onde está, não pula para cima nem continua descendo
-    const box = await page.locator("#menu [data-sheet-handle]").boundingBox();
-    if (!box) throw new Error("sem alça");
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    const caught = await sheetOffset(page);
-    expect(Math.abs(caught - falling)).toBeLessThan(24);
-    await page.waitForTimeout(300);
-    expect(Math.abs((await sheetOffset(page)) - caught)).toBeLessThan(1);
-    // e segue o dedo de volta até o topo, devagar; ao soltar, fica aberta
-    for (let i = 1; i <= 12; i++) {
-      await page.mouse.move(x, y - ((caught - 4) * i) / 12);
-      await page.waitForTimeout(30);
-    }
-    expect(Math.abs((await sheetOffset(page)) - 4)).toBeLessThan(2);
-    await page.mouse.up();
-    await page.waitForTimeout(600);
-    await expect(sheet).toBeVisible();
-    expect(Math.abs(await sheetOffset(page))).toBeLessThan(1);
-  });
-
-  test("nas perguntas, a tocada fica debaixo do dedo enquanto a de cima fecha", async ({
-    page,
-  }) => {
+    await page.addInitScript((p) => {
+      Object.defineProperty(navigator, "platform", { value: p });
+      Object.defineProperty(navigator, "userAgentData", { value: undefined });
+    }, platform);
     await page.goto("/");
-    await page.evaluate(() => document.fonts.ready);
-    const tapped = page.locator("#perguntas summary").nth(2);
-    await tapped.evaluate((el) =>
-      window.scrollTo({
-        top: el.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2,
-        behavior: "instant",
-      }),
-    );
-    const before = await tapped.evaluate((el) => el.getBoundingClientRect().top);
-    await tapped.tap();
-    await expect(page.locator("#perguntas details").first()).not.toHaveAttribute("open");
-    await faqSettled(page);
-    const after = await tapped.evaluate((el) => el.getBoundingClientRect().top);
-    expect(Math.abs(after - before)).toBeLessThan(2);
-  });
-
-  test("Baixar para Windows avisa que o CoreBi é para o PC", async ({ page }) => {
-    await page.goto("/");
-    const notice = page.getByRole("dialog", { name: "O CoreBi é para o PC" });
-    await expect(notice).toBeHidden();
-    await page.locator("#abertura [data-download]").click();
-    await expect(notice).toBeVisible();
-    await expect(
-      notice.getByRole("link", { name: /^Baixar o instalador mesmo assim/ }),
-    ).toHaveAttribute("href", /-win-x64-setup\.exe$/);
-    await notice.getByRole("button", { name: "Fechar" }).click();
-    await expect(notice).toBeHidden();
-  });
-
-  test("Enviar o link para o PC copia o link quando não há compartilhar", async ({
-    page,
-    context,
-    browserName,
-  }) => {
-    test.skip(browserName !== "chromium", "permissão de área de transferência só no Chromium");
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    // o compartilhar do sistema abriria uma janela fora da página; aqui testamos a cópia
-    await page.addInitScript(() => Object.defineProperty(navigator, "share", { value: undefined }));
-    await page.goto("/");
-    await page.locator("#baixar [data-download]").click();
-    // o nome do botão muda depois do toque, então o localizador não pode depender dele
-    const button = page.locator("#windows-notice [data-share]");
-    await expect(button).toHaveText("Enviar o link para o PC");
-    await button.click();
-    await expect(button).toHaveText("Link copiado");
-    const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toMatch(/^https:\/\//);
-  });
+    const cancelled = await page.locator("#abertura [data-download]").evaluate((link) => {
+      let prevented = false;
+      link.addEventListener(
+        "click",
+        (event) => {
+          prevented = event.defaultPrevented;
+          event.preventDefault();
+        },
+        { once: true },
+      );
+      (link as HTMLAnchorElement).click();
+      return prevented;
+    });
+    expect(cancelled).toBe(expectsNotice);
+    await expect(page.locator("#m-windows")).toBeVisible({ visible: expectsNotice });
+    await page.close();
+  }
 });
 
 test("página 404", async ({ page }) => {
@@ -644,11 +251,13 @@ test("página 404", async ({ page }) => {
 });
 
 test("capturas de tela para revisão", async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.waitForLoadState("networkidle");
-  for (const id of sections) {
-    await page.locator(`#${id}`).evaluate((el) => el.scrollIntoView({ block: "start" }));
-    await page.waitForTimeout(800);
+  await page.evaluate(() => document.fonts.ready);
+  for (const id of ["abertura", ...sections]) {
+    await page.locator("#" + id).evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+    if (id === "jogos")
+      await page.locator("#jogos img").evaluate((img) => (img as HTMLImageElement).decode());
     await info.attach(id, { body: await page.screenshot(), contentType: "image/png" });
   }
 });

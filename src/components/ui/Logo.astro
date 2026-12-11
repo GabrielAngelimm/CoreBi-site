@@ -1,34 +1,30 @@
 ---
-/**
- * O símbolo do CoreBi: o núcleo e os dois canais de leitura.
- * Com `enter`, ele se monta ao abrir a página (veja os estilos).
- */
+/** O símbolo do CoreBi: o núcleo e os dois canais de leitura. */
 interface Props {
   class?: string;
   label?: string;
-  enter?: boolean;
 }
 
-const { class: className, label, enter = false } = Astro.props;
+const { class: className, label } = Astro.props;
 ---
 
 <svg
-  class:list={["logo", className, { enter }]}
+  class:list={["logo", className]}
   viewBox="0 0 256 256"
   role={label ? "img" : undefined}
   aria-label={label}
   aria-hidden={label ? undefined : "true"}
 >
   <polygon
-    class="frame c"
+    class="frame"
     points="141,35 81,35 34,82 34,174 81,221 141,221 141,195 93,195 60,162 60,94 93,61 141,61"
   ></polygon>
   <polygon
-    class="frame b"
+    class="frame"
     points="155,35 184,35 218,69 218,108 202,124 222,144 222,185 186,221 155,221 155,195 175,195 196,174 196,156 178,138 155,138 155,112 177,112 192,97 192,81 173,61 155,61"
   ></polygon>
-  <polygon class="core dot" points="95,84 117,84 117,106 95,106"></polygon>
-  <polygon class="core stem" points="95,121 117,121 117,172 95,172"></polygon>
+  <polygon class="core" points="95,84 117,84 117,106 95,106"></polygon>
+  <polygon class="core" points="95,121 117,121 117,172 95,172"></polygon>
 </svg>
 
 <style>
@@ -38,75 +34,5 @@ const { class: className, label, enter = false } = Astro.props;
 
   .core {
     fill: var(--logo-core, var(--signal-hi));
-  }
-
-  /*
-   * Entrada: o C e o B deslizam um ao encontro do outro e se encaixam; com o contorno quase
-   * assentado, a haste do "i" cresce de baixo para cima e o ponto acende por último, como um
-   * LED. Uns 750 ms ao todo, uma curva só, para ler como um gesto contínuo.
-   */
-  .enter .frame,
-  .enter .core {
-    transform-box: fill-box;
-  }
-
-  .enter .c {
-    animation: logo-c 600ms var(--ease-out) both;
-  }
-
-  .enter .b {
-    animation: logo-b 600ms var(--ease-out) 40ms both;
-  }
-
-  .enter .stem {
-    animation: logo-stem 400ms var(--ease-out) 260ms both;
-  }
-
-  .enter .dot {
-    transform-origin: 50% 50%;
-    animation: logo-dot 300ms var(--ease-out) 460ms both;
-  }
-
-  @keyframes logo-c {
-    from {
-      opacity: 0;
-      transform: translateX(-22px);
-    }
-  }
-
-  @keyframes logo-b {
-    from {
-      opacity: 0;
-      transform: translateX(22px);
-    }
-  }
-
-  @keyframes logo-stem {
-    from {
-      clip-path: inset(100% 0 0 0);
-    }
-
-    to {
-      clip-path: inset(0 0 0 0);
-    }
-  }
-
-  @keyframes logo-dot {
-    from {
-      opacity: 0;
-      transform: scale(0.9);
-    }
-  }
-
-  /* com movimento reduzido o símbolo já vem montado e só aparece */
-  @media (prefers-reduced-motion: reduce) {
-    .enter .frame,
-    .enter .core {
-      animation: none;
-    }
-
-    .enter {
-      animation: fade-in 300ms ease both;
-    }
   }
 </style>

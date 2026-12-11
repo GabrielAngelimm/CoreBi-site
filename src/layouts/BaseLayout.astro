@@ -4,13 +4,12 @@
  * pesos que a página usa. As duas da primeira tela vêm pré-carregadas, então o título e o
  * texto da abertura já chegam na fonte certa, sem trocar de forma no meio do carregamento.
  */
-import "@fontsource/barlow/latin-500.css";
-import "@fontsource/barlow-semi-condensed/latin-500.css";
-import "@fontsource/barlow-semi-condensed/latin-600.css";
+import "@fontsource/barlow/latin-600.css";
+import "@fontsource/barlow/latin-700.css";
 import "@fontsource/ibm-plex-sans/latin-400.css";
 import "@fontsource/ibm-plex-sans/latin-500.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
-import displayFont from "@fontsource/barlow/files/barlow-latin-500-normal.woff2?url";
+import displayFont from "@fontsource/barlow/files/barlow-latin-600-normal.woff2?url";
 import textFont from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url";
 import "@/styles/global.css";
 import { site } from "@/config/site";
@@ -26,7 +25,7 @@ const { title = site.title, description = site.description, app } = Astro.props;
 // com build.format "file" o caminho vem como /index.html; o endereço público não tem extensão
 const canonical = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ""), Astro.site);
 // a prévia dos links (WhatsApp, Discord, X): a abertura parada, gerada por `npm run og`
-const ogImage = new URL("/og.png", Astro.site);
+const ogImage = new URL("/corebi.jpg", Astro.site);
 
 const structured = app && {
   "@context": "https://schema.org",
@@ -53,8 +52,18 @@ const structured = app && {
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content={site.themeColor} />
+    <script is:inline>
+      try {
+        if (localStorage.getItem("corebi-theme") === "dark") {
+          document.documentElement.dataset.theme = "dark";
+          document.querySelector('meta[name="theme-color"]').content = "#0e1214";
+        }
+      } catch {
+        /* A escolha também funciona com o armazenamento bloqueado. */
+      }
+    </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
@@ -68,13 +77,15 @@ const structured = app && {
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="O ícone do CoreBi no centro de um mostrador, com o título Monitore, teste e cuide do PC. Num app só."
-    />
+    <meta property="og:image:alt" content="CoreBi para Windows. Seu PC por inteiro. Num app só." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={ogImage} />
-    {structured && <script type="application/ld+json" set:html={JSON.stringify(structured)} />}
+    {structured && (
+      <script
+        type="application/ld+json"
+        set:html={JSON.stringify(structured).replace(/</g, "\\u003c")}
+      />
+    )}
   </head>
   <body>
     <slot />
