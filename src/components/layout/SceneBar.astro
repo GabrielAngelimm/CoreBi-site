@@ -1,0 +1,145 @@
+---
+import { sections } from "@/config/site";
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+const list = sections.slice(
+  0,
+  sections.findIndex((s) => s.id === "instalar"),
+);
+const i = list.findIndex((s) => s.id === id);
+const next = sections[i + 1];
+---
+
+{i >= 0 && next && (
+  <div class="scene-bar">
+    <span class="index num">
+      0{i + 1} <span>/ 0{list.length}</span>
+    </span>
+    <span class="name">{list[i]?.label}</span>
+    <div class="rule" aria-hidden="true">
+      {list.map((_, n) => (
+        <i class:list={{ done: n <= i }}></i>
+      ))}
+    </div>
+    {id !== "jogos" && (
+      <button type="button" data-repeat hidden>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="1.7"
+          fill="none"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 11a9 9 0 1 1 2 7M3 4v7h7" />
+        </svg>
+        Rever cena
+      </button>
+    )}
+    <a href={"#" + next.id} aria-label={"Avançar para " + next.label}>
+      {next.label}
+      <svg
+        viewBox="0 0 16 22"
+        width="14"
+        height="19"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        aria-hidden="true"
+      >
+        <path d="M8 2v17m-6-6 6 6 6-6" />
+      </svg>
+    </a>
+  </div>
+)}
+<style>
+  .scene-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: absolute;
+    bottom: clamp(8px, 2.3vh, 34px);
+    max-width: var(--wrap);
+    width: calc(100% - 2 * var(--gutter));
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .index {
+    font: 400 12px var(--font-mono);
+    color: var(--signal-hi);
+  }
+  .index span {
+    color: var(--faint);
+  }
+  .rule {
+    display: flex;
+    flex: 1;
+    gap: 4px;
+    margin: 0 10px;
+  }
+  i {
+    flex: 1;
+    height: 1px;
+    background: var(--edge-3);
+  }
+  .done {
+    background: var(--signal);
+    opacity: 0.65;
+  }
+  button,
+  a {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    min-height: 42px;
+    padding: 0;
+  }
+  button:hover,
+  a:hover {
+    color: var(--ink);
+  }
+  a svg {
+    color: var(--signal-hi);
+  }
+  @media (max-width: 1023px), (max-height: 719px) {
+    .scene-bar {
+      position: static;
+      transform: none;
+      margin: 36px auto 0;
+      gap: 12px;
+    }
+    .rule {
+      margin: 0;
+    }
+    .name {
+      display: none;
+    }
+  }
+  @media (max-width: 520px) {
+    .index {
+      display: none;
+    }
+    .scene-bar {
+      font-size: 13px;
+    }
+    .rule {
+      order: 1;
+    }
+    a {
+      order: 2;
+    }
+  }
+</style>

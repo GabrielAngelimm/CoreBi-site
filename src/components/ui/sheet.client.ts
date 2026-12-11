@@ -96,12 +96,6 @@ function draggable(sheet: HTMLDialogElement): void {
       id = null;
       return;
     }
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const close = event.type === "pointerup" && offset > sheet.offsetHeight * DISMISS_SHARE;
-      reset();
-      if (close) sheet.close();
-      return;
-    }
     const first = samples[0];
     const last = samples.at(-1);
     const speed = first && last && last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0;

@@ -1,31 +1,52 @@
 ---
+/** Botão pequeno que copia `text`. O texto visível vem do slot (padrão "Copiar"). */
 interface Props {
   text: string;
   label: string;
 }
+
 const { text, label } = Astro.props;
 ---
 
-<button type="button" data-copy={text} aria-label={label} aria-live="polite" hidden>
-  Copiar
+<button type="button" class="copy" data-copy={text} aria-label={label}>
+  <slot>Copiar</slot>
 </button>
+
 <script>
   import "@/scripts/copy";
 </script>
+
 <style>
-  button {
+  .copy {
     flex: none;
-    min-width: 76px;
-    min-height: 36px;
-    padding-inline: 12px;
-    border-radius: 7px;
-    color: var(--action);
-    font-size: var(--text-sm);
-    font-weight: 500;
-    background: var(--tint);
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--fill-2);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    color: var(--text);
+    font: 500 var(--fs-xs) / 1 var(--font-display);
+    cursor: pointer;
+    transition:
+      transform var(--dur-press) var(--ease-out),
+      background-color var(--dur-hover) ease,
+      color var(--dur-hover) ease;
   }
+
+  .copy:active {
+    transform: scale(0.96);
+  }
+
+  .copy:global(.done) {
+    background: var(--signal-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 30%, transparent);
+    color: var(--signal-hi);
+  }
+
   @media (hover: hover) and (pointer: fine) {
-    button:hover {
+    .copy:hover {
+      background: var(--fill-3);
       color: var(--ink);
     }
   }

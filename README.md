@@ -4,59 +4,54 @@ Site oficial do [CoreBi](https://github.com/GabrielAngelimm/CoreBi), o app para 
 
 **No ar em [corebi.vercel.app](https://corebi.vercel.app).**
 
-A página é estática, feita em [Astro](https://astro.build) e TypeScript. O mesmo HTML atende desktop e celular. A página não acessa o hardware do visitante. O painel, o OverlayBi, os testes e a lista de apps usam dados locais de demonstração.
-
-![CoreBi, monitoramento e testes de hardware para Windows](public/corebi.jpg)
+Página estática feita com [Astro](https://astro.build) e TypeScript estrito. Não usa framework de interface: as animações são CSS e Web Animations API, com um pouco de TypeScript que só liga classes e troca textos. O HTML sai pronto do build, então a página abre rápido e funciona até com o JavaScript desligado.
 
 ## Rodar no computador
 
-Use a versão LTS atualizada do Node indicada em `.nvmrc`. O CI usa o mesmo arquivo.
+Requer Node 22 ou mais novo.
 
 ```sh
-npm ci
+npm install
 npm run dev        # http://localhost:4321, recarrega ao salvar
 ```
 
-| Comando                      | O que faz                                               |
-| ---------------------------- | ------------------------------------------------------- |
-| `npm run dev`                | Servidor de desenvolvimento                             |
-| `npm run build`              | Gera o site em `dist/`                                  |
-| `npm run preview`            | Serve o `dist/` como em produção                        |
-| `npm run verify`             | Formato, lint, tipos e build: o mesmo que o CI roda     |
-| `npm test`                   | Testes no navegador com Playwright (rode o build antes) |
-| `npm run lighthouse`         | Lighthouse no `dist/` com as notas mínimas do projeto   |
-| `npm run lighthouse:celular` | O mesmo, emulando um celular                            |
-| `npm run format`             | Formata tudo com Prettier                               |
+| Comando                      | O que faz                                                    |
+| ---------------------------- | ------------------------------------------------------------ |
+| `npm run dev`                | Servidor de desenvolvimento                                  |
+| `npm run build`              | Gera o site em `dist/`                                       |
+| `npm run preview`            | Serve o `dist/` como em produção                             |
+| `npm run verify`             | Formato, lint, tipos e build: o mesmo que o CI roda          |
+| `npm test`                   | Testes no navegador com Playwright (rode o build antes)      |
+| `npm run lighthouse`         | Lighthouse no `dist/` com as notas mínimas do projeto        |
+| `npm run lighthouse:celular` | O mesmo, emulando um celular                                 |
+| `npm run og`                 | Refaz `public/corebi.jpg`, a prévia dos links (após o build) |
+| `npm run format`             | Formata tudo com Prettier                                    |
 
-Depois do build, `npm run og` gera a imagem de compartilhamento. Para conferir versões longas e o caso sem SHA256, defina `RELEASE_FIXTURE` como `pior` ou `sem-hash` antes do build. Tire a variável para gerar a versão de produção.
+## Como o código está organizado
 
-## Onde fazer alterações
+A página em `src/pages/index.astro` segue a ordem das nove cenas e termina com a instalação, as dúvidas e o download. Os dados das demonstrações são locais. Esta página não mede o computador de quem a visita.
 
-| Parte                                          | Arquivos                                                                        |
-| ---------------------------------------------- | ------------------------------------------------------------------------------- |
-| Identidade, links e navegação                  | `src/config/site.ts`, `src/components/layout/` e `src/styles/`                  |
-| Abertura                                       | `src/components/sections/hero/`, `src/assets/hardware/` e `src/lib/geometry.ts` |
-| Painel e histórico dos sensores                | `src/components/sections/monitoring/` e `src/data/monitoring.ts`                |
-| Cena de jogo e OverlayBi                       | `src/components/sections/gaming/` e `src/assets/valley.webp`                    |
-| Teste de carga, benchmark, drivers e apps      | `src/components/sections/tools/` e os dados em `src/data/`                      |
-| Instalação e cópia do SHA256                   | `src/components/sections/install-steps/` e `src/scripts/copy.ts`                |
-| Perguntas                                      | `src/data/faq.ts`                                                               |
-| Menu em tela pequena e envio do link para o PC | `src/components/phone/`                                                         |
-| Metadados e imagem de compartilhamento         | `src/layouts/BaseLayout.astro` e `public/corebi.jpg` (1200 × 630 px)            |
+- `src/components/sections/hero/Chip.astro` desenha a vista em camadas do processador. O botão alterna a montagem.
+- `src/config/site.ts` define os nomes e a ordem usados na navegação e na régua de progresso em `layout/SceneBar.astro`.
+- `src/components/sections/` reúne a placa-mãe, a gravação no SSD, a medição de rede, o OverlayBi, o benchmark, a comparação de refrigeração e as filas de drivers e aplicativos. Cada seção tem seus próprios dados e tempos. A imagem do jogo vem de `src/assets/valley.webp`.
+- `src/scripts/motion.ts` inicia cada cena ao entrar na tela. Quem volta encontra o resultado e pode repetir a animação. Com movimento reduzido, o resultado aparece diretamente.
+- `src/styles/` contém o tema grafite inicial e a variante clara. A preferência é salva no navegador quando disponível.
+- `src/layouts/BaseLayout.astro` reúne os metadados e o carregamento das fontes. Para atualizar a imagem de compartilhamento, rode `npm run build` e `npm run og` e inclua o novo JPEG no próximo build.
 
-O tema inicial é claro. O botão no cabeçalho alterna para o tema grafite do CoreBi e guarda a preferência neste navegador. Se o armazenamento estiver bloqueado, a escolha vale só até a próxima visita.
-
-As âncoras são iguais em todos os dispositivos. Para preservar links antigos, o cabeçalho traduz os endereços com prefixo `#m-`. Cada ferramenta aceita um link direto, como `#teste`, `#benchmark`, `#drivers` ou `#apps`.
-
-Os arcos da abertura e as séries dos gráficos são calculados durante o build. O histórico usa o mesmo conjunto de 61 pontos para desenhar o gráfico e informar as leituras ao mover o mouse, arrastar com o dedo ou usar as setas. Não há temporizadores de atualização contínua.
-
-Sem JavaScript, os links de download, o gráfico inicial, os textos das ferramentas, as instruções e as perguntas continuam disponíveis. Com JavaScript, fora do Windows o site oferece o compartilhamento do link ou a cópia para a área de transferência, além do download direto.
+No desktop, a rolagem se alinha às seções. Em telas menores o conteúdo determina a altura. No celular, o menu abre uma lista de destinos e o download oferece compartilhar o link com um PC.
 
 ## A versão do app
 
 O botão de download e o SHA256 da seção Instalar vêm da última release do CoreBi, lida da API do GitHub **no build** (`lib/release.ts`). Se o GitHub não responder, o site usa a versão de reserva escrita no arquivo, e o build não quebra.
 
 Para o site acompanhar cada release nova sem ninguém mexer aqui, crie um Deploy Hook na Vercel e chame-o no fim do workflow de release do CoreBi (passo a passo abaixo).
+
+Para ver o layout com dados ruins mas plausíveis, há duas releases de pior caso, só no build e só quando pedidas:
+
+```sh
+RELEASE_FIXTURE=pior npm run build      # versão e nome do instalador longos, instalador de 1,2 GB
+RELEASE_FIXTURE=sem-hash npm run build  # o GitHub sem o SHA256 do arquivo
+```
 
 ## Publicar na Vercel
 
@@ -75,9 +70,35 @@ Para o site acompanhar cada release nova sem ninguém mexer aqui, crie um Deploy
 
 ## Qualidade
 
-Rode `npm run verify`, instale o Chromium com `npx playwright install chromium` e execute `npm test`. Para usar um navegador já instalado, defina `PLAYWRIGHT_CHROMIUM_PATH` com o caminho do executável.
+O CI (`.github/workflows/ci.yml`) roda em todo PR:
 
-Os testes abrem o build de produção com a API de preview do Astro e encerram o servidor ao final. Cobrem larguras de 320 a 1920 px, teclado, movimento reduzido, navegação sem JavaScript, links, cópia, compartilhamento e interações das demonstrações. O CI também guarda capturas por seção e roda o Lighthouse no desktop e no celular.
+1. Prettier, ESLint, `astro check` e build.
+2. Playwright em três telas (1920×1080, 1366×768 e celular), depois do build:
+   - **em todas:** página sem erros no console, links de download válidos, todas as seções visíveis, nenhuma rolagem lateral de 320 a 1920 px, abrir uma pergunta do FAQ fechando a que estava aberta, o teste de carga parando o cooler fraco sozinho, nenhuma peça da placa dos sensores encostando na outra e as quatro lidas assentando no lugar, a fila de apps acabando com os dez instalados, cada cena tocando uma vez (quem volta encontra a seção como ela terminou), botão Copiar, links antigos do celular, movimento reduzido, todo número com algarismos de largura fixa, nada pulando ao carregar em 4G lento, o fundo da folha fechando só com um toque que começa nele e, no Windows, baixar sem aviso;
+   - **só no computador:** o Tab pulando para o conteúdo, as abas da instalação, o cabeçalho com vidro, a seção acesa e o menu parando a seção sob o cabeçalho, cada seção do tamanho da tela e, nas perguntas, o título parado com qualquer resposta aberta;
+   - **só no celular:** download e GitHub na primeira tela, montagem do chip, o Sobre como lista, os passos da instalação em lista, a folha de seções, o botão de seções do tamanho do nome, o arraste da folha (curto e lento volta, peteleco fecha, pegar no meio da descida traz de volta), o aviso de que o CoreBi é para o PC e o Enviar o link para o PC.
+
+   As capturas de cada seção ficam no relatório do job.
+
+3. Lighthouse no computador e no celular, com nota mínima de 90 em desempenho, 95 em boas práticas e 100 em acessibilidade e SEO (hoje tudo dá 100 nos dois).
+
+Para rodar o Playwright com um Chromium que já está na máquina, aponte para ele: `PLAYWRIGHT_CHROMIUM_PATH=/caminho/do/chrome npm test`.
+
+## Armadilhas
+
+Coisas que já custaram tempo aqui e que não dão erro, só um resultado errado:
+
+- **O atalho `font:` zera `font-variant-numeric`.** Um `font: 600 20px/1 var(--font-display)` num componente desliga os algarismos de largura fixa sem aviso. Por isso `.num` usa `!important` (`styles/global.css`), e um teste confere todos os números da página.
+- **No Astro, o seletor do componente pesa mais.** Os estilos ganham um atributo de escopo, então `div + div` dentro do componente vence um `div:nth-child(…)` ou uma classe vinda de fora. Uma regra que precisa ganhar repete a forma do seletor e acrescenta uma classe.
+- **`clip-path` num elemento inline que quebra linha recorta só o primeiro pedaço.** O texto digitado da instalação é `inline-block` por isso.
+- **`1fr` não encolhe abaixo do conteúdo.** Uma palavra longa estoura a coluna; colunas únicas usam `minmax(0, 1fr)`.
+- **Largura reservada por JavaScript chega tarde.** Numa rede lenta, o script roda depois da primeira pintura e o elemento já pulou. Quando der, reserve no CSS (como os nomes do botão de seções, empilhados na mesma célula).
+- **`document.fonts.ready` pode terminar antes de a fonte começar a carregar.** Quem mede texto escuta também o evento `loadingdone` (`reserveWidth` em `scripts/motion.ts`).
+- **Para testar a folha pega no meio da descida, deixe a descida lenta pelo CSS**, como o teste faz. Pausar a transição com `getAnimations()` fez o Chromium cancelar o ponteiro (`pointercancel`), um caso que não aconteceu com a transição de verdade.
+
+## Skills de design
+
+`.claude/skills/` traz as skills de [emilkowalski/skills](https://github.com/emilkowalski/skills) (licença MIT, em `.claude/skills/LICENSE`), que o Claude Code carrega sozinho neste repositório: `emil-design-eng` (a base), `animate`, `choreograph`, `gestures`, `apple-design`, `mobile-native`, `fix-layout-shift`, `break-ui` e as outras. Duas só rodam quando você pede: `/review-animations`, para revisar uma mudança de movimento, e `/learn-taste`, que transforma as correções de design de uma sessão em regras escritas. Os arquivos ficam como vieram, então Prettier, ESLint e `astro check` deixam a pasta de fora.
 
 ## Licença
 

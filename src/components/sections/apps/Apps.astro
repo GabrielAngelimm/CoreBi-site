@@ -1,0 +1,454 @@
+---
+/**
+ * Instalar apps: o pacote de dez apps marcados, ainda cinza, e o botão do CoreBi embaixo. Um
+ * clique e o botão se achata até virar o trilho vazio, com a frase da fila aparecendo por trás
+ * dele, e o trilho se abre em um trecho para cada app. Depois, um app de cada vez: ele dá um passo
+ * à frente, a cor sobe de baixo até cobrir o ícone e o trecho dele no trilho enche no mesmo
+ * compasso. Em cima do trilho, o letreiro mostra o app da vez e a conta "N de 10" acompanha; no
+ * fim, o letreiro pousa em quantos chegaram e o visto aparece. Sem JavaScript, ou com movimento
+ * reduzido, fica o fim: tudo colorido e o trilho cheio.
+ */
+import { Image } from "astro:assets";
+import Section from "@/components/layout/Section.astro";
+import Split from "@/components/layout/Split.astro";
+import Icon from "@/components/ui/Icon.astro";
+import Logo from "@/components/ui/Logo.astro";
+import SectionHead from "@/components/ui/SectionHead.astro";
+import { queue } from "@/data/apps";
+import { tidy } from "@/lib/format";
+
+const total = queue.length;
+const names = queue.map((a) => a.name);
+---
+
+<Section id="apps" label="apps-title">
+  <Split>
+    <Fragment slot="text">
+      <SectionHead
+        id="apps-title"
+        class="apps-head"
+        layout="stack"
+        title="Formatou?"
+        soft="Seus apps voltam de uma vez."
+      />
+      <p class="lead">
+        {tidy(
+          "Escolha seus apps preferidos e clique em Instalar. Cada\u00a0um vem do site oficial e se instala sozinho, sem nenhum\u00a0Avançar. Pegue um café, que o CoreBi cuida do\u00a0resto.",
+        )}
+      </p>
+    </Fragment>
+
+    <div
+      class="pack"
+      data-apps
+      role="img"
+      aria-label={`Exemplo: ${names.join(", ")}, instalados um por vez pelo CoreBi`}
+    >
+      <!-- o pacote: cada app no seu lugar, na ordem em que vai instalar -->
+      <ol class="grid" aria-hidden="true">
+        {queue.map((app, i) => (
+          <li class="tile" data-tile={i}>
+            <span class="plate">
+              <span class="art">
+                <Image
+                  src={app.icon}
+                  alt=""
+                  width={64}
+                  height={64}
+                  class="icon gray"
+                  loading="lazy"
+                />
+                <Image
+                  src={app.icon}
+                  alt=""
+                  width={64}
+                  height={64}
+                  class="icon color"
+                  loading="lazy"
+                />
+              </span>
+            </span>
+            <span class="name">{app.name}</span>
+          </li>
+        ))}
+      </ol>
+
+      <!--
+        a fila: a frase da vez e, embaixo, o trilho, com um trecho por app. Antes do clique, o botão
+        Instalar fica por cima de tudo
+      -->
+      <div class="bar" aria-hidden="true">
+        <span class="line">
+          <Logo class="bar-logo" />
+          <!-- o letreiro: uma fita com uma frase por app e a do fim; a janela mostra uma só -->
+          <span class="what">
+            <span class="reel" data-reel style={`--at:${total}`}>
+              {queue.map((app) => (
+                <span>Instalando {app.name}</span>
+              ))}
+              <span>{total} apps instalados</span>
+            </span>
+          </span>
+          <span class="end">
+            <span class="count num">
+              <span class="n" data-n>
+                {total}
+              </span>
+              &nbsp;de&nbsp;{total}
+            </span>
+            <span class="finish" data-finish>
+              <Icon name="check" />
+            </span>
+          </span>
+        </span>
+        <span class="rail" style={`--n:${total}`}>
+          {queue.map(() => (
+            <span class="seg">
+              <span class="seg-fill" data-seg></span>
+            </span>
+          ))}
+        </span>
+        <span class="cta" data-cta>
+          <span class="cta-label">
+            <Icon name="download" />
+            Instalar {total} apps
+          </span>
+        </span>
+      </div>
+    </div>
+  </Split>
+</Section>
+
+<script>
+  import "./apps.client";
+</script>
+
+<style>
+  /* a pergunta numa linha e a resposta embaixo, sem palavra solta no fim da primeira */
+  :global(.apps-head .soft) {
+    display: block;
+  }
+
+  .pack {
+    --plate: 76px;
+    --icon: 40px;
+    --bar-h: 56px;
+    display: grid;
+    gap: 40px;
+    width: min(100%, 560px);
+    margin-inline: auto;
+  }
+
+  /* --- o pacote --- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 28px 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tile {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .plate {
+    display: grid;
+    place-items: center;
+    width: var(--plate);
+    height: var(--plate);
+    border-radius: var(--r-lg);
+    background: var(--fill);
+    box-shadow:
+      inset 0 0 0 1px var(--edge),
+      var(--highlight);
+  }
+
+  /* o ícone em duas camadas: o cinza embaixo e o colorido por cima */
+  .art {
+    display: grid;
+    width: var(--icon);
+    height: var(--icon);
+    transition: transform 320ms var(--ease-out);
+  }
+
+  .art :global(.icon) {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* o app que ainda não chegou: o mesmo ícone, sem cor e apagado */
+  .art :global(.gray) {
+    opacity: 0.38;
+    filter: grayscale(1);
+  }
+
+  /* a cor cobre o ícone todo; na fila, ela sobe de baixo, no compasso da barra */
+  .art :global(.color) {
+    clip-path: inset(0 0 0 0);
+  }
+
+  .name {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: var(--fs-xs);
+    line-height: 1.2;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 240ms var(--ease-out);
+  }
+
+  /* os que esperam a vez: cinza, um pouco menores e com o nome apagado */
+  .pack[data-state] .tile:not(.now, .ok) .art {
+    transform: scale(0.88);
+  }
+
+  .pack[data-state] .tile:not(.now, .ok) :global(.color) {
+    clip-path: inset(100% 0 0 0);
+  }
+
+  .pack[data-state] .tile:not(.now, .ok) .name {
+    color: var(--faint);
+  }
+
+  .pack[data-state="start"] .art,
+  .pack[data-state="start"] .name {
+    transition: none;
+  }
+
+  /* --- a fila: a frase da vez em cima e o trilho embaixo --- */
+  .bar {
+    --rail: 4px;
+    position: relative;
+    height: var(--bar-h);
+  }
+
+  /* um trecho por app, com uma fresta entre eles; cada um enche junto com a cor do ícone */
+  .rail {
+    position: absolute;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: 6px;
+    height: var(--rail);
+  }
+
+  .seg {
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--edge-2);
+  }
+
+  .seg-fill {
+    display: block;
+    height: 100%;
+    background: var(--signal);
+    transform-origin: left center;
+  }
+
+  /* o que a fila diz, em cima do trilho; aparece quando o botão já virou trilho */
+  .line {
+    position: absolute;
+    inset: 0 0 var(--rail);
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding-bottom: 6px;
+  }
+
+  .line :global(.bar-logo) {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+
+  /*
+   * A janela do letreiro tem 2 em, e cada frase também: a letra fica no miolo, de 0,69 em
+   * (topo das maiúsculas) a 1,61 em (fundo do p e do y). A máscara esmaece só as bordas, então
+   * a frase que sai some subindo, a que chega aparece vindo de baixo, e a parada fica inteira.
+   */
+  .what {
+    flex: 1;
+    min-width: 0;
+    height: 2em;
+    overflow: clip;
+    font: 500 var(--fs-base) / 2 var(--font-display);
+    color: var(--ink);
+    mask-image: linear-gradient(to bottom, transparent, #000 0.6em, #000 1.66em, transparent);
+  }
+
+  /* --at é a frase da vez, contada do zero; sem JavaScript, fica na do fim */
+  .reel {
+    display: block;
+    transform: translateY(calc(var(--at) * -2em));
+  }
+
+  .reel > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .end {
+    display: grid;
+    flex: none;
+    place-items: center end;
+  }
+
+  .count,
+  .finish {
+    grid-area: 1 / 1;
+  }
+
+  .count {
+    display: flex;
+    align-items: baseline;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--muted);
+    white-space: nowrap;
+    visibility: hidden;
+  }
+
+  .n {
+    min-width: 2ch;
+    color: var(--ink);
+    text-align: end;
+  }
+
+  .finish {
+    display: grid;
+    place-items: center;
+    color: var(--signal);
+  }
+
+  .finish :global(.icon) {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2.4;
+  }
+
+  .pack[data-state] .count {
+    visibility: visible;
+  }
+
+  .pack[data-state] .finish {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  /*
+   * o botão Instalar, por cima da fila até o clique. Depois do clique, o script o achata até a
+   * altura do trilho, no lugar dele, com a cor escorrendo até a do trilho vazio, e o apaga em cima
+   * do trilho: só as frestas entre os trechos se abrem
+   */
+  .cta {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: var(--signal);
+    color: var(--on-signal);
+    visibility: hidden;
+    /*
+     * a forma de pílula vem do recorte, não da borda: o script desce o topo do recorte, e o que
+     * sobra é sempre uma pílula inteira, com as pontas redondas, até a espessura do trilho
+     */
+    clip-path: inset(0 round var(--r-pill));
+  }
+
+  .cta-label {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font: 500 var(--fs-base) / 1 var(--font-display);
+  }
+
+  .cta-label :global(.icon) {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2.2;
+  }
+
+  .pack[data-state] .cta {
+    visibility: visible;
+  }
+
+  /*
+   * antes do clique, a fila fica escondida atrás do botão; a frase aparece enquanto ele desce e o
+   * trilho só quando ele já está achatado em cima dele
+   */
+  .pack[data-state="start"] .line,
+  .pack[data-state="start"] .rail,
+  .pack[data-state="fold"] .rail {
+    opacity: 0;
+  }
+
+  @media (max-width: 560px) {
+    .pack {
+      --plate: 54px;
+      --icon: 30px;
+      --bar-h: 48px;
+      gap: 28px;
+    }
+
+    .grid {
+      gap: 18px 8px;
+    }
+
+    .tile {
+      gap: 8px;
+    }
+
+    .plate {
+      border-radius: var(--r-md);
+    }
+
+    .name {
+      font-size: var(--fs-2xs);
+    }
+
+    .line {
+      gap: 10px;
+    }
+
+    .what {
+      font-size: var(--fs-md);
+    }
+  }
+
+  /* celular: os ícones um pouco menores, com mais ar entre eles */
+  @media (max-width: 639px) {
+    .pack {
+      --plate: 48px;
+      --icon: 26px;
+      gap: 24px;
+    }
+
+    .grid {
+      row-gap: 16px;
+    }
+  }
+
+  /* celular bem estreito: as colunas encostam um pouco e o nome comprido quebra em duas linhas */
+  @media (max-width: 359px) {
+    .grid {
+      column-gap: 4px;
+    }
+
+    .name {
+      overflow: visible;
+      text-align: center;
+      text-wrap: balance;
+      white-space: normal;
+    }
+  }
+</style>

@@ -1,216 +1,212 @@
+/* Base do site: reset curto, tipografia e utilitários usados por todas as seções. */
 @import "./tokens.css";
+@import "./motion.css";
+:root {
+  --bg: #0c1114;
+  --signal-hi: #5de3ca;
+  --soft: #909ca3;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f9f9;
+  --halo: #c7ebe4;
+  --trace: #628d87;
+  --panel: #fff;
+  --panel-2: #e8eeee;
+  --panel-3: #dfe7e7;
+  --stage: #edf3f3;
+  --stage-panel: #fff;
+  --glass: #ffffffce;
+  --glass-dense: #ffffffed;
+  --edge: #0b24251c;
+  --edge-2: #0b242530;
+  --edge-3: #0b242550;
+  --ink: #101a20;
+  --text: #33444b;
+  --ink-hi: #1e383e;
+  --on-ink: #fff;
+  --soft: #576871;
+  --muted: #495c63;
+  --faint: #516469;
+  --signal: #00796b;
+  --signal-hi: #006c61;
+  --focus: #00796b;
+  --fill: #0c282810;
+  --fill-2: #0c282819;
+  --fill-3: #0c282823;
+  --shadow-md: 0 12px 32px #091d2414;
+  --shadow-sm: 0 2px 5px #091d2410;
+  --gpu: #b4490c;
+  --danger-text: #b23529;
+  --memory: #6a46b7;
+  --storage: #285a9c;
+  --net: #806600;
+  --on-signal: white;
+}
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
+
 html {
+  scroll-behavior: smooth;
+  /* a barra de rolagem tem lugar fixo: abrir uma folha (que trava a rolagem) não empurra nada */
+  scrollbar-gutter: stable;
+  /* sem inflar a fonte ao deitar o celular, e sem o clarão cinza ao tocar */
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: var(--header);
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
+
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font: 400 var(--text-base)/1.55 var(--font-text);
+  background: var(--bg);
+  color: var(--text);
+  font: 400 var(--fs-base) / 1.6 var(--font-text);
   -webkit-font-smoothing: antialiased;
-  font-variant-numeric: tabular-nums;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
 }
+
 img,
 svg {
   display: block;
   max-width: 100%;
 }
-p,
-h1,
-h2,
-h3,
-figure,
-ul,
-dl,
-dd {
-  margin: 0;
-}
+
 a {
   color: inherit;
-  text-underline-offset: 4px;
 }
-button,
-summary {
-  cursor: pointer;
-}
+
 button {
-  padding: 0;
-  color: inherit;
-  border: 0;
-  background: none;
   font: inherit;
+  color: inherit;
 }
-button,
+
+/*
+ * Controles: o toque responde na hora (sem a espera do duplo toque) e segurar o dedo não
+ * seleciona o rótulo. Texto de conteúdo continua selecionável.
+ */
 a,
-summary {
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
 button,
-.btn {
-  transition:
-    transform 150ms var(--ease-out),
-    background-color 0.16s,
-    color 0.16s,
-    box-shadow 0.16s;
+summary,
+[role="tab"] {
+  touch-action: manipulation;
 }
-button:active:not(:focus-visible),
-.btn:active:not(:focus-visible) {
-  transform: scale(0.97);
+
+button,
+summary,
+[role="tab"] {
+  -webkit-user-select: none;
+  user-select: none;
 }
+
+::selection {
+  background: var(--signal-soft);
+  color: var(--ink);
+}
+
+/* o contorno segue o raio de cada elemento: o botão em pílula continua pílula ao receber foco */
 :focus-visible {
-  outline: 3px solid var(--signal);
-  outline-offset: 4px;
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
 }
-.dark :focus-visible {
-  outline-color: var(--signal-hi);
-}
+
 [hidden] {
   display: none !important;
 }
-#monitoramento,
-#baixar,
-#sobre,
-article,
-.tools {
-  scroll-margin-top: 20px;
+
+/* quem chega pelo menu vê o título da seção logo abaixo do cabeçalho fixo */
+section[id] {
+  scroll-margin-top: var(--header-space);
 }
-::selection {
-  background: #b4efe6;
-  color: var(--ink);
+
+/*
+ * Telas de computador: uma seção por tela, e a rolagem assenta em cada uma (scroll snap). Cada
+ * seção ocupa a altura da janela e centra o conteúdo, então parar nela já é parar no lugar
+ * certo. Em telas baixas ou estreitas a rolagem fica livre e cada seção tem a própria altura.
+ */
+@media (min-width: 1024px) and (min-height: 720px) {
+  html {
+    scroll-snap-type: y mandatory;
+  }
+
+  section[id] {
+    scroll-margin-top: 0;
+  }
 }
+
 .wrap {
-  width: min(var(--wrap), 100% - 2 * var(--gutter));
+  width: 100%;
+  max-width: calc(var(--wrap) + 2 * var(--gutter));
   margin-inline: auto;
+  padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px))
+    max(var(--gutter), env(safe-area-inset-right, 0px));
 }
+
+/*
+ * Números que mudam não podem mudar de largura. !important porque o atalho `font:` dos
+ * componentes zera o font-variant-numeric: sem ele, "59,2" ficava mais largo que "61,1" e a
+ * unidade ao lado tremia a cada leitura. Vale também para os filhos, que têm o próprio atalho.
+ */
+.num,
+.num * {
+  font-variant-numeric: tabular-nums !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* texto corrido sem palavra sozinha na última linha; títulos com linhas equilibradas */
 p,
 li,
 dd,
 summary {
   text-wrap: pretty;
 }
+
 h1,
 h2,
 h3 {
   text-wrap: balance;
 }
+
+/* títulos de seção */
 .h2 {
-  font: 600 var(--display)/1.035 var(--font-display);
-  letter-spacing: -0.048em;
-}
-.lead {
-  margin-top: 20px;
-  color: var(--muted);
-  font-size: clamp(1rem, 1.35vw, 1.15rem);
-  line-height: 1.6;
-}
-.dark {
-  color: var(--night-fg);
-  background: var(--night);
-  --muted: var(--night-muted);
-}
-.icon {
-  width: 20px;
-  height: 20px;
-}
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font: 700 1.625rem/1 var(--font-display);
-  letter-spacing: -0.045em;
-  text-decoration: none;
-}
-.brand .logo {
-  width: 42px;
-  margin-left: -5px;
-}
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 54px;
-  padding: 12px 23px;
-  border-radius: var(--radius-sm);
-  background: var(--ink);
-  color: var(--paper);
-  box-shadow:
-    inset 0 1px 1px #ffffff29,
-    0 1px 2px #10161b22,
-    0 6px 14px -8px #10161b66;
-  font: 600 1.025rem/1.2 var(--font-display);
-  letter-spacing: -0.015em;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.btn.secondary {
-  background: var(--paper);
+  margin: 0;
+  font: 500 var(--display-md) / 1.02 var(--font-display);
+  letter-spacing: -0.03em;
   color: var(--ink);
-  box-shadow:
-    inset 0 0 0 1px var(--line-2),
-    var(--shadow-sm);
 }
-.btn.small {
-  min-height: 40px;
-  padding: 10px 17px;
-  font-size: 0.9375rem;
-  border-radius: 9px;
-  gap: 8px;
+
+/* a segunda frase do título, um tom abaixo: o complemento da primeira */
+.soft {
+  color: var(--soft);
 }
-.btn.small .icon {
-  width: 17px;
-  height: 17px;
-  stroke-width: 2;
+
+.lead {
+  max-width: 52ch;
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: 1.6;
+  color: var(--muted);
+  /* subtítulo em linhas do mesmo tamanho, sem duas palavras sobrando na última */
+  text-wrap: balance;
 }
-.text-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--signal);
-  font-weight: 500;
-  text-decoration: none;
-}
-.text-link .icon {
-  width: 17px;
-  stroke-width: 2;
-}
-@media (hover: hover) and (pointer: fine) {
-  .btn:hover {
-    background: var(--btn-hover);
-  }
-  .btn.secondary:hover {
-    background: var(--bg);
-    box-shadow:
-      inset 0 0 0 1px #a5b1bb,
-      var(--shadow-sm);
-  }
-  .text-link:hover {
-    text-decoration: underline;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  html:not(:has(:focus-visible)) {
-    scroll-behavior: smooth;
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
-  }
-  button:active,
-  .btn:active {
-    transform: none !important;
+  html {
+    scroll-behavior: auto;
   }
 }

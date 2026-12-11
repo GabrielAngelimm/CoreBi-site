@@ -1,241 +1,581 @@
 ---
-import { nav, site } from "@/config/site";
-import Logo from "@/components/ui/Logo.astro";
+/**
+ * Cabeçalho fixo, de vidro: o conteúdo passa por baixo, desfocado.
+ * Telas largas: o menu das seções no meio e a seção atual acesa. Telas estreitas: um botão
+ * com o nome da seção atual, que abre a folha com todas as seções e os botões de baixar.
+ */
+import Button from "@/components/ui/Button.astro";
 import Icon from "@/components/ui/Icon.astro";
-import PhoneSheet from "@/components/ui/Sheet.astro";
+import Logo from "@/components/ui/Logo.astro";
+import Meta from "@/components/ui/Meta.astro";
+import Sheet from "@/components/ui/Sheet.astro";
+import { nav, sections, site } from "@/config/site";
+import { formatSize } from "@/lib/format";
 import type { Release } from "@/lib/release";
+
 interface Props {
   release: Release;
 }
-const { release } = Astro.props;
+
+const { installer } = Astro.props.release;
+const size = formatSize(installer.sizeBytes);
 ---
 
-<a href="#inicio" class="skip">
+<!-- a primeira parada do Tab: pula o menu e vai direto para o conteúdo -->
+<a class="skip" href="#inicio">
   Pular para o conteúdo
 </a>
-<header data-header>
-  <div class="wrap bar">
-    <a href="#inicio" class="brand" aria-label="CoreBi, início">
+
+<header class="header" data-header>
+  <div class="bar">
+    <a class="brand" href="#inicio" aria-label="CoreBi, início">
       <Logo />
       CoreBi
     </a>
-    <nav aria-label="Principal">
-      {nav.map(({ id, label }) => (
-        <a href={"#" + id} data-nav={id}>
-          {label}
-        </a>
-      ))}
+
+    <nav class="nav" aria-label="Seções" data-nav>
+      <ul class="list">
+        {nav.map((item) => (
+          <li>
+            <a href={item.href} data-nav-link={item.sections.join(" ")}>
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <!--
+        a mesma lista no estado aceso, recortada só no item da seção atual: o recorte anda de
+        um item ao outro, e texto e fundo trocam juntos, sem duas cores se cruzando
+      -->
+      <ul class="list lit" aria-hidden="true" data-nav-lit>
+        {nav.map((item) => (
+          <li>
+            <span>{item.label}</span>
+          </li>
+        ))}
+      </ul>
     </nav>
+
     <div class="actions">
       <button
-        class="theme"
         type="button"
-        data-theme-button
+        class="theme"
+        hidden
+        aria-label="Tema claro"
+        title="Alternar tema"
         aria-pressed="false"
-        aria-label="Tema escuro"
       >
-        <Icon name="moon" />
-        <Icon name="sun" />
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+        </svg>
       </button>
       <a
+        class="icon-btn github"
         href={site.links.code}
         target="_blank"
         rel="noopener"
-        class="code"
         aria-label="Código no GitHub"
+        title="Código no GitHub"
       >
         <Icon name="githubSolid" />
       </a>
-      <a class="btn small" href="#baixar">
-        <Icon name="download" />
-        Baixar
-      </a>
-      <button
-        hidden
-        class="menu"
-        aria-label="Abrir as seções"
-        aria-controls="menu"
-        aria-haspopup="dialog"
-        type="button"
+      <Button
+        href={installer.url}
+        size="sm"
+        icon="download"
+        class="get"
+        data-download
+        aria-label={`Baixar para Windows, ${size}`}
       >
+        Baixar
+      </Button>
+      <button
+        type="button"
+        class="menu"
+        data-menu-open
+        aria-haspopup="dialog"
+        aria-controls="menu"
+        aria-label="Abrir as seções"
+      >
+        <!--
+          todos os nomes empilhados na mesma célula, invisíveis: no tablet a célula tem sempre a
+          largura do maior, e o GitHub e o Baixar ao lado nunca andam. No celular, onde o botão
+          está sozinho, os nomes invisíveis saem e ele fica do tamanho do nome da seção atual
+        -->
+        <span class="where-box" data-where-box>
+          <span class="where" data-where>
+            Seções
+          </span>
+          {sections.map((s) => (
+            <span class="sizer" aria-hidden="true">
+              {s.label}
+            </span>
+          ))}
+        </span>
         <Icon name="menu" />
       </button>
     </div>
   </div>
 </header>
 
-<PhoneSheet title="Seções" id="menu">
-  <nav class="sections" aria-label="Navegação no celular">
-    {nav.map(({ id, label }) => (
-      <a href={"#" + id}>
-        {label}
-        <Icon name="arrowUpRight" />
+<Sheet id="menu" title="Seções">
+  <nav class="sheet-nav" aria-label="Seções do site">
+    {sections.map((s) => (
+      <a href={`#${s.id}`} data-menu-link={s.id}>
+        <b>{s.label}</b>
+        <span>{s.hint}</span>
       </a>
     ))}
-    <a href={site.links.code} target="_blank" rel="noopener">
-      GitHub <Icon name="githubSolid" />
-    </a>
   </nav>
-  <a class="btn" href={release.installer.url} data-download>
-    <Icon name="windows" />
-    Baixar para Windows
-  </a>
-</PhoneSheet>
+  <div class="sheet-actions">
+    <Button href={installer.url} size="lg" icon="download" class="sheet-get" data-download>
+      Baixar para Windows
+    </Button>
+    <Button href={site.links.code} size="lg" variant="secondary" icon="githubSolid" external>
+      GitHub
+    </Button>
+  </div>
+  <Meta class="sheet-meta" items={[`Versão ${Astro.props.release.version}`, site.systems, size]} />
+</Sheet>
+
 <script>
   import "./site-header.client";
 </script>
+
 <style>
+  /* invisível até receber o foco do teclado; aí aparece no canto, acima de tudo */
   .skip {
     position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    left: 12px;
     z-index: 60;
-    top: 8px;
-    left: 8px;
-    padding: 10px;
-    background: var(--paper);
-    transform: translateY(-160%);
+    padding: 12px 18px;
+    border-radius: var(--r-pill);
+    background: var(--ink);
+    color: var(--on-ink);
+    font: 500 var(--fs-md) / 1 var(--font-display);
+    text-decoration: none;
+    transform: translateY(calc(-100% - 24px));
   }
-  .skip:focus {
+
+  .skip:focus-visible {
     transform: none;
   }
-  header {
-    position: sticky;
+
+  .header {
+    position: fixed;
+    inset: calc(env(safe-area-inset-top, 0px) + var(--header-top)) 0 auto;
     z-index: 40;
-    top: 0;
-    background: var(--paper);
-    box-shadow: inset 0 -1px var(--line);
+    padding-inline: max(12px, env(safe-area-inset-left, 0px))
+      max(12px, env(safe-area-inset-right, 0px));
+    pointer-events: none;
   }
+
   .bar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    height: var(--header);
-    --wrap: 1220px;
+    gap: 16px;
+    max-width: calc(var(--wrap) + 2 * var(--gutter));
+    height: var(--header-h);
+    margin: 0 auto;
+    padding: 0 10px 0 20px;
+    border-radius: var(--r-pill);
+    background: var(--glass);
+    box-shadow:
+      inset 0 0 0 1px var(--edge),
+      var(--highlight);
+    backdrop-filter: saturate(1.4) blur(20px);
+    -webkit-backdrop-filter: saturate(1.4) blur(20px);
+    pointer-events: auto;
+    transition:
+      background-color var(--dur-ui) ease,
+      box-shadow var(--dur-ui) ease;
   }
-  nav,
-  .actions {
+
+  /* depois da abertura: vidro mais denso e uma sombra curta que separa a barra do conteúdo */
+  .header:global(.is-stuck) .bar {
+    background: var(--glass-dense);
+    box-shadow:
+      inset 0 0 0 1px var(--edge-2),
+      var(--highlight),
+      var(--shadow-md);
+  }
+
+  .brand {
     display: flex;
+    flex: none;
     align-items: center;
-  }
-  nav {
-    gap: clamp(20px, 2.5vw, 38px);
-  }
-  nav a,
-  .code {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    text-decoration: none;
-    color: var(--text);
-    font: 500 0.925rem/1 var(--font-text);
-    letter-spacing: -0.02em;
-    transition: color 0.16s;
-  }
-  nav a[aria-current] {
-    color: var(--signal);
-  }
-  .actions {
     gap: 10px;
-  }
-  .theme {
-    display: grid;
-    width: 38px;
-    height: 42px;
-    place-items: center;
+    margin-right: auto;
+    font: 500 var(--fs-lg) / 1 var(--font-display);
+    letter-spacing: -0.01em;
     color: var(--ink);
-    border-radius: 10px;
+    text-decoration: none;
   }
-  .theme :global(.icon) {
-    stroke-width: 1.75;
+
+  .brand :global(.logo) {
+    width: 26px;
+    height: 26px;
   }
-  .theme :global(svg:last-child),
-  :global([data-theme="dark"]) .theme :global(svg:first-child) {
+
+  /* ---- menu das seções (telas largas) ---- */
+  .nav {
+    position: relative;
     display: none;
   }
-  :global([data-theme="dark"]) .theme :global(svg:last-child) {
-    display: block;
+
+  .list {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  @media (scripting: none) {
-    .theme {
+
+  .list a,
+  .list span {
+    display: block;
+    padding: 10px 14px;
+    border-radius: var(--r-pill);
+    font: 500 var(--fs-md) / 1 var(--font-display);
+    letter-spacing: 0.005em;
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--dur-hover) ease;
+  }
+
+  /* a cópia acesa: fundo contínuo e texto claro, visíveis só dentro do recorte */
+  .lit {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r-pill);
+    background: var(--fill-2);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    opacity: 0;
+    pointer-events: none;
+    clip-path: inset(0 100% 0 0 round var(--r-pill));
+    transition:
+      clip-path var(--dur-move) var(--ease-in-out),
+      opacity var(--dur-hover) ease;
+  }
+
+  .lit span {
+    color: var(--ink);
+  }
+
+  .lit:global(.shown) {
+    opacity: 1;
+  }
+
+  .actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: var(--muted);
+    transition:
+      transform var(--dur-press) var(--ease-out),
+      color var(--dur-hover) ease,
+      background-color var(--dur-hover) ease;
+  }
+
+  .icon-btn:active {
+    transform: scale(0.94);
+  }
+
+  .icon-btn :global(.icon) {
+    width: 20px;
+    height: 20px;
+  }
+
+  .menu {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 14px 0 16px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--fill-2);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    color: var(--ink);
+    font: 500 var(--fs-md) / 1 var(--font-display);
+    cursor: pointer;
+    transition:
+      transform var(--dur-press) var(--ease-out),
+      background-color var(--dur-hover) ease;
+  }
+
+  .menu:active {
+    transform: scale(0.97);
+  }
+
+  .menu :global(.icon) {
+    width: 18px;
+    height: 18px;
+  }
+
+  .where-box {
+    display: grid;
+  }
+
+  .where-box > * {
+    grid-area: 1 / 1;
+    justify-self: end;
+    white-space: nowrap;
+  }
+
+  .sizer {
+    visibility: hidden;
+  }
+
+  .where {
+    display: inline-block;
+  }
+
+  /* o nome da seção troca com um passo curto para cima, rápido o bastante para não atrasar */
+  .where:global(.swap) {
+    animation: rise 200ms var(--ease-out);
+    --rise: 4px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .list a:hover,
+    .icon-btn:hover {
+      color: var(--ink);
+    }
+
+    .icon-btn:hover {
+      background: var(--fill-2);
+    }
+
+    .menu:hover {
+      background: var(--fill-3);
+    }
+  }
+
+  /* telas largas: o menu no meio, sem o botão de seções */
+  /* menos transparência: o vidro vira painel sólido, e o texto embaixo não aparece mais */
+  @media (prefers-reduced-transparency: reduce) {
+    .bar,
+    .header:global(.is-stuck) .bar {
+      background: var(--panel);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
+  /* telas largas: o menu fica no meio, com o logo e os botões dividindo o resto por igual */
+  @media (min-width: 1024px) {
+    .nav {
+      display: block;
+    }
+
+    .brand,
+    .actions {
+      flex: 1 1 0;
+      margin: 0;
+    }
+
+    .actions {
+      justify-content: flex-end;
+    }
+
+    .menu {
       display: none;
     }
   }
-  @media (hover: hover) and (pointer: fine) {
-    .theme:hover {
-      background: var(--tint);
+
+  /* celular: só o logo e as seções; baixar fica na abertura e na folha */
+  @media (max-width: 639px) {
+    .bar {
+      padding-left: 16px;
+      padding-right: 8px;
+    }
+
+    .github,
+    .actions :global(.get) {
+      display: none;
+    }
+
+    /*
+       * o botão de seções do tamanho do nome: quando a seção muda, a caixa anda da largura do
+       * nome antigo até a do novo (o script mede), com o nome encostado no ícone; o que ainda
+       * não cabe no meio da troca fica cortado, e o nome novo aparece inteiro quando ela chega
+       */
+    .sizer {
+      display: none;
+    }
+
+    .where-box {
+      display: flex;
+      justify-content: flex-end;
+      transition: width var(--dur-move) var(--ease-out);
+    }
+
+    .where-box[data-resizing] {
+      overflow-x: clip;
+    }
+
+    .where {
+      flex: none;
     }
   }
-  @media (max-width: 370px) {
-    .bar .actions {
-      gap: 1px;
+
+  /* menos movimento: o recorte do menu pula para o item, sem atravessar; o nome só aparece */
+  @media (prefers-reduced-motion: reduce) {
+    .lit {
+      transition: opacity var(--dur-hover) ease;
     }
-    .bar .btn.small {
-      padding-inline: 9px;
+
+    .where:global(.swap) {
+      animation-name: fade-in;
     }
   }
-  .bar .code {
-    margin-left: -6px;
+
+  /* ---- a folha das seções ---- */
+  .sheet-nav {
+    display: grid;
   }
-  .code {
-    justify-content: center;
-    width: 40px;
+
+  .sheet-nav a {
+    display: grid;
+    gap: 4px;
+    padding: 12px 8px;
+    border-top: 1px solid var(--edge);
+    text-decoration: none;
+  }
+
+  .sheet-nav a:first-child {
+    border-top: 0;
+  }
+
+  .sheet-nav b {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 500 var(--fs-xl) / 1.15 var(--font-display);
     color: var(--ink);
   }
-  .code :global(svg) {
-    width: 23px;
-    height: 23px;
+
+  .sheet-nav span {
+    font-size: var(--fs-md);
+    line-height: 1.35;
+    color: var(--faint);
   }
-  .menu {
-    display: none;
+
+  /* a seção em que a pessoa está ganha a marca verde */
+  .sheet-nav a[aria-current="true"] b::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--signal-hi);
   }
-  .sections {
-    display: grid;
-    gap: 0;
-    padding: 0 6px 16px;
+
+  .sheet-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
   }
-  .sections a {
-    min-height: 52px;
-    justify-content: space-between;
-    font-size: 1rem;
-    border-top: 1px solid var(--line);
+
+  .sheet-actions :global(.btn) {
+    flex: none;
   }
-  .sections + .btn {
-    width: 100%;
+
+  .sheet-actions :global(.sheet-get) {
+    flex: 1 1 auto;
   }
-  @media (hover: hover) and (pointer: fine) {
-    nav a:hover,
-    .code:hover {
-      color: var(--signal);
+
+  :global(.sheet-meta) {
+    margin-top: 14px;
+  }
+
+  @media (max-width: 359px) {
+    .sheet-actions {
+      flex-direction: column;
     }
   }
-  @media (max-width: 910px) {
-    .brand {
-      font-size: 1.375rem;
+
+  .theme {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    width: 36px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+  }
+  .theme:hover,
+  .theme[aria-pressed="true"] {
+    color: var(--signal-hi);
+  }
+  .bar {
+    border-radius: 16px;
+  }
+  .header:not(:global(.is-stuck)) .bar {
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .brand {
+    font-weight: 600;
+    font-size: 23px;
+  }
+  .brand :global(.logo) {
+    width: 34px;
+    height: 34px;
+  }
+  @media (max-width: 430px) {
+    .bar {
+      padding-left: 6px;
       gap: 4px;
     }
-    .brand :global(.logo) {
-      width: 36px;
+    .brand {
+      font-size: 18px;
+      gap: 4px;
     }
     .actions {
-      gap: 10px;
-    }
-    .code,
-    .bar nav {
-      display: none;
-    }
-    .menu {
-      display: grid;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      margin-right: -9px;
-    }
-    .menu :global(svg) {
-      width: 26px;
-      height: 26px;
-    }
-    .btn.small {
-      min-height: 36px;
-      padding: 9px 15px;
+      gap: 2px;
     }
   }
 </style>
+<script>
+  const theme = document.querySelector<HTMLButtonElement>(".theme");
+  if (theme) {
+    const root = document.documentElement;
+    theme.hidden = false;
+    theme.setAttribute("aria-pressed", String(root.dataset["theme"] === "light"));
+    theme.addEventListener("click", () => {
+      const light = root.dataset["theme"] !== "light";
+      root.dataset["theme"] = light ? "light" : "dark";
+      theme.setAttribute("aria-pressed", String(light));
+      try {
+        localStorage.setItem("corebi-theme", root.dataset["theme"]);
+      } catch {
+        /* Sem persistência. */
+      }
+    });
+  }
+</script>

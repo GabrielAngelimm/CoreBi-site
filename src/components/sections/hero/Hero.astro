@@ -1,166 +1,217 @@
 ---
-import Icon from "@/components/ui/Icon.astro";
+import Button from "@/components/ui/Button.astro";
 import { site } from "@/config/site";
 import { formatSize } from "@/lib/format";
 import type { Release } from "@/lib/release";
-import Orbit from "./Orbit.astro";
+import Chip from "./Chip.astro";
 interface Props {
   release: Release;
 }
 const { release } = Astro.props;
+const { installer } = release;
 ---
 
-<section id="abertura" class="hero" aria-labelledby="hero-title">
-  <Orbit />
-  <div class="wrap copy">
-    <h1 id="hero-title">
-      Seu PC por inteiro.
-      <br />
-      <span>Num app só.</span>
-    </h1>
-    <p>
-      Monitore seu hardware, acompanhe o FPS nos jogos e teste os limites do seu PC. Grátis e de
-      código aberto.
-    </p>
-    <div class="actions">
-      <a class="btn" href={release.installer.url} data-download>
-        <Icon name="windows" />
-        Baixar para Windows
-      </a>
-      <a class="btn secondary" href={site.links.code} target="_blank" rel="noopener">
-        <Icon name="githubSolid" />
-        Ver no GitHub
-      </a>
+<section id="abertura" class="hero" aria-labelledby="hero-title" data-hero>
+  <div class="wrap stage">
+    <div class="copy">
+      <h1 id="hero-title">
+        Monitore, teste
+        <br />e cuide do PC.
+        <br />
+        <span>Num app só.</span>
+      </h1>
+      <p>
+        Veja a temperatura de cada peça e o FPS nos jogos. Teste a estabilidade do PC, atualize
+        drivers e instale seus apps.
+      </p>
+      <div class="actions">
+        <Button
+          href={installer.url}
+          icon="download"
+          size="lg"
+          data-download
+          aria-label={"Baixar para Windows, " + formatSize(installer.sizeBytes)}
+        >
+          Baixar para Windows
+        </Button>
+        <Button href={site.links.code} variant="secondary" size="lg" icon="githubSolid" external>
+          GitHub
+        </Button>
+      </div>
+      <div class="meta">
+        Windows 10 e 11 · 64 bits <span>Grátis e de código aberto</span>
+      </div>
     </div>
-    <div class="meta">
-      <a
-        href={release.pageUrl}
-        target="_blank"
-        rel="noopener"
-        aria-label={"v" + release.version + " · Notas da versão"}
-      >
-        v{release.version}
-      </a>
-      <span>Windows 10 e 11 (64 bits)</span>
-      <span>{formatSize(release.installer.sizeBytes)}</span>
-    </div>
+    <Chip />
   </div>
+  <a class="next" href="#sobre">
+    <svg
+      viewBox="0 0 16 22"
+      width="16"
+      height="22"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      aria-hidden="true"
+    >
+      <path d="M8 2v17m-6-6 6 6 6-6" />
+    </svg>
+    Explorar o CoreBi
+  </a>
 </section>
 <style>
   .hero {
-    position: relative;
     isolation: isolate;
-    text-align: center;
-    background: linear-gradient(
-      var(--paper) 0%,
-      color-mix(in srgb, var(--hero-end) 42%, var(--paper)) 78%,
-      var(--hero-end) 100%
-    );
+    position: relative;
+    display: grid;
+    align-items: center;
+    min-height: 100svh;
     overflow: clip;
+    scroll-snap-align: start;
+    padding-block: 90px 104px;
+    background:
+      radial-gradient(ellipse at 78% 57%, var(--halo, #122f30), transparent 49%), var(--bg);
+  }
+  .stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: 49% 51%;
+    align-items: center;
   }
   .copy {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding-block: clamp(86px, 7.2vw, 122px) clamp(78px, 6vw, 102px);
+    z-index: 1;
   }
   h1 {
-    font: 600 clamp(3.5rem, 6.4vw, 6.375rem)/0.99 var(--font-display);
-    letter-spacing: -0.055em;
+    font: 600 clamp(50px, min(6.05vw, 10.5vh), 86px)/1 var(--font-display);
+    letter-spacing: -0.05em;
+    color: var(--ink);
+    margin: 0;
   }
   h1 span {
-    color: var(--signal);
+    color: var(--signal-hi);
   }
   p {
-    max-width: 28em;
-    margin-top: 26px;
-    color: var(--muted);
-    font-size: clamp(1.0625rem, 1.44vw, 1.3125rem);
-    line-height: 1.5;
-    letter-spacing: -0.022em;
+    font-size: clamp(17px, 1.36vw, 20px);
     text-wrap: balance;
-  }
-  .actions,
-  .meta {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    line-height: 1.55;
+    max-width: 43ch;
+    margin: 28px 0 32px;
+    letter-spacing: -0.012em;
   }
   .actions {
+    display: flex;
     gap: 12px;
-    margin-top: 34px;
+    flex-wrap: wrap;
+  }
+  .actions :global(a) {
+    border-radius: 10px;
   }
   .meta {
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 18px;
-    font-size: var(--text-sm);
-    color: var(--faint);
-  }
-  .meta a {
-    text-decoration: underline;
-    text-decoration-color: var(--line-2);
+    margin-top: 19px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
   }
   .meta span {
+    padding-left: 12px;
+    border-left: 1px solid var(--edge-3);
+  }
+  .stage :global(.machine) {
+    width: min(108%, 76svh);
+    justify-self: center;
+  }
+  .next {
+    position: absolute;
+    bottom: 32px;
+    left: max(var(--gutter), 50% - var(--wrap) / 2);
     display: flex;
-    gap: 10px;
     align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 14px;
+    text-decoration: none;
   }
-  .meta span::before {
-    content: "";
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
-    background: currentColor;
-    opacity: 0.6;
+  .next svg {
+    color: var(--signal);
   }
-  @media (hover: hover) and (pointer: fine) {
-    .meta a:hover {
-      text-decoration: underline;
-      color: var(--ink);
+  .next:hover {
+    color: var(--ink);
+  }
+  @media (max-width: 1000px) {
+    .meta {
+      font-size: 12px;
+      gap: 6px;
+    }
+    .meta span {
+      padding-left: 6px;
+    }
+    .actions {
+      gap: 6px;
+    }
+    .actions :global(a) {
+      padding-inline: 14px;
     }
   }
-  @media (max-width: 900px) {
-    p {
-      max-width: 24em;
+  @media (max-height: 700px) {
+    .next {
+      display: none;
+    }
+    .hero {
+      padding-bottom: 72px;
     }
   }
-  @media (max-width: 720px) {
+  @media (max-width: 800px) {
+    .hero {
+      padding-block: 100px 78px;
+      background:
+        radial-gradient(ellipse at 50% 79%, var(--halo, #122f30), transparent 49%), var(--bg);
+    }
+    .stage {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+    .stage :global(.machine) {
+      width: min(91%, 400px);
+    }
+    .next {
+      display: none;
+    }
     .copy {
-      padding-block: clamp(120px, 26vw, 155px) clamp(110px, 26vw, 145px);
+      text-align: center;
     }
     h1 {
-      font-size: clamp(2.25rem, 10.85vw, 4rem);
+      font-size: clamp(39px, 11.8vw, 68px);
     }
     p {
-      margin-top: 20px;
-      max-width: 23em;
-      font-size: 1rem;
+      margin: 18px auto 24px;
+      font-size: 16px;
+      max-width: 36ch;
     }
-    .actions {
-      margin-top: 26px;
-      gap: 10px;
+    .actions,
+    .meta {
+      justify-content: center;
     }
-    .btn {
-      min-height: 48px;
-      padding-inline: 14px;
-      font-size: 0.9375rem;
-      gap: 8px;
+    .actions :global(a) {
+      font-size: 14px;
+      min-height: 46px;
+      padding-inline: 12px;
     }
-    .meta,
-    .meta span {
-      gap: 7px;
-      font-size: var(--text-xs);
+    .meta {
+      margin-top: 14px;
+      flex-wrap: wrap;
     }
   }
-  @media (max-width: 440px) {
-    .actions {
-      width: 100%;
-      flex-direction: column;
+  @media (max-width: 360px) {
+    .meta span {
+      display: none;
     }
-    .btn {
-      width: min(100%, 270px);
+    .actions :global(a) {
+      padding-inline: 8px;
+      font-size: 13px;
     }
   }
 </style>

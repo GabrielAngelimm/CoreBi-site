@@ -1,0 +1,367 @@
+---
+/**
+ * Sensores: a placa-mãe de um PC comum em 3D, desenhada em escala, com as quatro peças que o
+ * CoreBi lê na cor de cada uma e as leituras logo abaixo. Ao entrar, a placa aparece sem essas
+ * peças, que descem para o lugar uma de cada vez; quando cada uma assenta, a leitura dela chega.
+ * Depois os números ficam vivos por uns segundos, como no app, e o tom de cada peça acompanha o
+ * número.
+ */
+import Section from "@/components/layout/Section.astro";
+import Split from "@/components/layout/Split.astro";
+import SectionHead from "@/components/ui/SectionHead.astro";
+import { tidy } from "@/lib/format";
+import { buildBoard } from "./board";
+
+/*
+ * A placa é uma ATX de verdade (244 × 305 mm) com as peças do PC de exemplo do site: um Ryzen 7
+ * 5700X no soquete AM4, 2 × 16 GB DDR4 em A2 e B2, um SSD M.2 2280 no encaixe de cima e uma RTX
+ * 4060 Ti de dois slots. A câmera fica do lado do painel traseiro, um pouco à direita e acima:
+ * a placa de vídeo vira o fundo da cena e nada do que o CoreBi lê fica escondido atrás dela.
+ */
+const board = buildBoard({ turn: 155, tilt: 55, scale: 2, pad: [4, 4, 4, 4] });
+
+/** As leituras, na ordem em que as peças assentam. `level` é quanto do medidor o valor enche. */
+const reads = [
+  { hook: "cpu", label: "Processador", value: "61,2", unit: "°C", sub: "4.630 MHz", level: 0.612 },
+  { hook: "memory", label: "Memória", value: "62", unit: "%", sub: "19,8 de 32 GB", level: 0.62 },
+  { hook: "storage", label: "SSD", value: "41", unit: "°C", sub: "1,2 GB/s", level: 0.41 },
+  { hook: "gpu", label: "Placa de vídeo", value: "53,8", unit: "°C", sub: "81 W", level: 0.538 },
+] as const;
+---
+
+<Section id="monitoramento" label="sensores-title" data-sensors="">
+  <Split>
+    <Fragment slot="text">
+      <SectionHead
+        id="sensores-title"
+        class="sensors-head"
+        layout="stack"
+        title="O que está esquentando"
+        soft="aí dentro?"
+      />
+      <p class="lead">
+        {tidy(
+          "Temperatura, clock, consumo e uso de cada peça, lidos direto do hardware a cada segundo. Se algo esquentar, você vê na hora.",
+        )}
+      </p>
+      <div class="reads" role="group" aria-label="Exemplo das leituras do CoreBi em cada peça">
+        {reads.map((r) => (
+          <div
+            class="read"
+            data-read={r.hook}
+            style={{ "--c": `var(--${r.hook})`, "--level": r.level }}
+          >
+            <span class="meter" aria-hidden="true">
+              <span class="fill" />
+            </span>
+            <span class="name">{r.label}</span>
+            <span class="value">
+              <b class="num" data-value>
+                {r.value}
+              </b>
+              <small>{r.unit}</small>
+            </span>
+            <span class="sub num" data-sub>
+              {r.sub}
+            </span>
+          </div>
+        ))}
+      </div>
+    </Fragment>
+
+    <div class="board" style={{ "--ratio": board.width / board.height }}>
+      <!-- data-feet: o espaço de cada conjunto na placa, em mm (o teste confere as folgas) -->
+      <svg
+        viewBox={`0 0 ${board.width} ${board.height}`}
+        class="model"
+        aria-hidden="true"
+        data-rise={board.rise}
+        data-along={board.alongX.join(" ")}
+        data-feet={JSON.stringify(board.feet)}
+        set:html={board.svg}
+      />
+    </div>
+  </Split>
+</Section>
+
+<script>
+  import "./sensors.client";
+</script>
+
+<style>
+  /* o texto quebra em linhas do mesmo tamanho, sem uma palavra sobrando no fim */
+  .lead {
+    text-wrap: balance;
+  }
+
+  /* a segunda frase começa na sua linha e quebra ao meio: "Antes que / vire problema." */
+  :global(.sensors-head .soft) {
+    display: block;
+    text-wrap: balance;
+  }
+
+  .board {
+    /* a placa ocupa a coluna, mas nunca mais que 66 % da altura da tela */
+    width: min(100%, 66svh * var(--ratio));
+    margin-inline: auto;
+  }
+
+  .model {
+    filter: drop-shadow(0 16px 13px #0003);
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  /*
+   * --- o desenho: cada sólido tem o tampo e as duas laterais que aparecem, cada um num tom, como
+   * numa luz que vem de cima. Os traços ficam com 1 px em qualquer tamanho ---
+   */
+  .model :global(*) {
+    vector-effect: non-scaling-stroke;
+    stroke-linejoin: round;
+  }
+
+  .model :global(.t) {
+    fill: var(--solid-top);
+    stroke: var(--solid-edge);
+  }
+
+  .model :global(.wx) {
+    fill: var(--solid-side);
+    stroke: var(--solid-edge-dim);
+  }
+
+  .model :global(.wy) {
+    fill: var(--solid-side-2);
+    stroke: var(--solid-edge-dim);
+  }
+
+  /* a quina de cima das laterais que aparecem, onde a luz bate */
+  .model :global(.rim) {
+    fill: none;
+    stroke: var(--solid-rim);
+  }
+
+  .model :global(.pcb.t) {
+    fill: var(--solid-base);
+    stroke: var(--solid-edge-base);
+  }
+
+  .model :global(.pcb.wx) {
+    fill: var(--solid-base-side);
+  }
+
+  .model :global(.pcb.wy) {
+    fill: var(--solid-base-side-2);
+  }
+
+  /* entradas dos conectores, furos e as fendas dos slots */
+  .model :global(.pin) {
+    fill: var(--solid-hole);
+  }
+
+  .model :global(.hole) {
+    fill: var(--bg);
+  }
+
+  .model :global(.ring) {
+    fill: var(--solid-side);
+  }
+
+  .model :global(.screw) {
+    fill: var(--solid-side);
+    stroke: var(--solid-edge-dim);
+  }
+
+  /* aletas dos dissipadores, cortadas no metal */
+  .model :global(.groove),
+  .model :global(.fin) {
+    fill: none;
+    stroke: var(--solid-groove);
+  }
+
+  .model :global(.line),
+  .model :global(.inset) {
+    fill: none;
+    stroke: var(--solid-edge-dim);
+  }
+
+  /* a linha que separa o áudio do resto da placa */
+  .model :global(.iso) {
+    fill: none;
+    stroke: var(--solid-edge-dim);
+    stroke-dasharray: 2 4;
+  }
+
+  /* os chips do SSD, pretos como os de verdade */
+  .model :global(.chip.t) {
+    fill: var(--solid-hole);
+  }
+
+  /*
+   * --- as peças que o CoreBi lê, na cor de cada uma. `--heat` é quanto da cor entra (o script
+   * muda com o número) ---
+   */
+  .model :global(.lit) {
+    --heat: 0.34;
+  }
+
+  .model :global([data-piece="gpu"]) {
+    --heat: 0.16;
+  }
+
+  .model :global(.lit .t) {
+    fill: color-mix(in oklab, var(--c) calc(var(--heat) * 100%), var(--solid-top));
+    stroke: color-mix(in oklab, var(--c) 60%, transparent);
+  }
+
+  .model :global(.lit .wx) {
+    fill: color-mix(in oklab, var(--c) calc(var(--heat) * 62%), var(--solid-side));
+    stroke: transparent;
+  }
+
+  .model :global(.lit .wy) {
+    fill: color-mix(in oklab, var(--c) calc(var(--heat) * 48%), var(--solid-side-2));
+    stroke: transparent;
+  }
+
+  .model :global(.lit .rim) {
+    stroke: color-mix(in oklab, var(--c) 80%, var(--ink));
+  }
+
+  .model :global(.lit .inset) {
+    stroke: color-mix(in oklab, var(--c) 28%, transparent);
+  }
+
+  .model :global(.lit .chip.t) {
+    fill: color-mix(in oklab, var(--c) 12%, var(--solid-hole));
+    stroke: color-mix(in oklab, var(--c) 24%, transparent);
+  }
+
+  /* nos segundos em que os números estão vivos, o tom acompanha devagar */
+  [data-sensors][data-live] .model :global(.lit :is(.t, .wx, .wy)) {
+    transition: fill 600ms ease;
+  }
+
+  /* --- as leituras: o medidor na cor da peça, o nome, o número e o detalhe --- */
+  .reads {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 48px;
+  }
+
+  .meter {
+    display: block;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--edge-2);
+    overflow: hidden;
+  }
+
+  .fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--c);
+    transform: scaleX(var(--level));
+    transform-origin: left;
+  }
+
+  [data-sensors][data-live] .fill {
+    transition: transform 600ms ease;
+  }
+
+  .name {
+    display: block;
+    margin-top: 14px;
+    font: 500 var(--fs-sm) / 1.2 var(--font-display);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .value {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-top: 8px;
+    white-space: nowrap;
+  }
+
+  .value b {
+    font: 600 clamp(var(--fs-2xl), 2.2vw, var(--num-md)) / 1 var(--font-num);
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .value small {
+    font-size: var(--fs-sm);
+    color: var(--faint);
+  }
+
+  .sub {
+    display: block;
+    margin-top: 6px;
+    font-size: var(--fs-xs);
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  /* começo da cena: a placa ainda não apareceu, as peças lidas estão fora e as leituras também */
+  [data-sensors][data-state="start"] .model,
+  [data-sensors][data-state="start"] .model :global([data-piece]),
+  [data-sensors][data-state="start"] .read {
+    opacity: 0;
+  }
+
+  [data-sensors][data-state="start"] .fill {
+    transform: scaleX(0);
+  }
+
+  /* no celular, a placa do tamanho da tela e as leituras numa grade de duas colunas */
+  @media (max-width: 720px) {
+    .board {
+      width: 100%;
+    }
+
+    .reads {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 16px;
+    }
+  }
+
+  /*
+   * celular: a placa vem logo depois do texto, menor, e as leituras embaixo dela, onde cada
+   * uma chega quando a sua peça assenta (o texto vira parte da coluna para poder trocar a ordem)
+   */
+  @media (max-width: 639px) {
+    #monitoramento :global(.split) {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+
+    #monitoramento :global(.split > .text) {
+      display: contents;
+    }
+
+    #monitoramento :global(.split > .demo) {
+      order: 1;
+      margin-top: 28px;
+    }
+
+    /* a placa num tamanho de celular: dá para ver as peças descendo sem ela tomar a tela */
+    .board {
+      width: min(72%, 272px);
+    }
+
+    .reads {
+      order: 2;
+      gap: 20px 16px;
+      margin-top: 28px;
+    }
+  }
+</style>

@@ -4,8 +4,10 @@
  * pesos que a página usa. As duas da primeira tela vêm pré-carregadas, então o título e o
  * texto da abertura já chegam na fonte certa, sem trocar de forma no meio do carregamento.
  */
+import "@fontsource/barlow/latin-500.css";
 import "@fontsource/barlow/latin-600.css";
-import "@fontsource/barlow/latin-700.css";
+import "@fontsource/barlow-semi-condensed/latin-500.css";
+import "@fontsource/barlow-semi-condensed/latin-600.css";
 import "@fontsource/ibm-plex-sans/latin-400.css";
 import "@fontsource/ibm-plex-sans/latin-500.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
@@ -52,18 +54,16 @@ const structured = app && {
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content={site.themeColor} />
+    <meta name="color-scheme" content="dark" />
     <script is:inline>
       try {
-        if (localStorage.getItem("corebi-theme") === "dark") {
-          document.documentElement.dataset.theme = "dark";
-          document.querySelector('meta[name="theme-color"]').content = "#0e1214";
-        }
+        if (localStorage.getItem("corebi-theme") === "light")
+          document.documentElement.dataset.theme = "light";
       } catch {
-        /* A escolha também funciona com o armazenamento bloqueado. */
+        /* Sem armazenamento, mantém o tema grafite. */
       }
     </script>
+    <meta name="theme-color" content={site.themeColor} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
@@ -77,15 +77,10 @@ const structured = app && {
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="CoreBi para Windows. Seu PC por inteiro. Num app só." />
+    <meta property="og:image:alt" content="CoreBi. Monitore, teste e cuide do PC. Num app só." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={ogImage} />
-    {structured && (
-      <script
-        type="application/ld+json"
-        set:html={JSON.stringify(structured).replace(/</g, "\\u003c")}
-      />
-    )}
+    {structured && <script type="application/ld+json" set:html={JSON.stringify(structured)} />}
   </head>
   <body>
     <slot />

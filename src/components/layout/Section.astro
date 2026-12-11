@@ -1,0 +1,115 @@
+---
+/**
+ * A casca de uma seção: o mesmo respiro em cima e embaixo e a largura da página.
+ * No computador cada seção ocupa uma tela e a rolagem assenta nela (scroll snap); o conteúdo
+ * fica no meio do espaço abaixo do cabeçalho. No celular a seção tem a altura do conteúdo.
+ * `stage` é o palco do app (Jogos), um degrau mais escuro que a página.
+ */
+import SceneArt from "./SceneArt.astro";
+import SceneBar from "./SceneBar.astro";
+interface Props {
+  id: string;
+  label: string;
+  tone?: "page" | "stage";
+  class?: string;
+  [key: `data-${string}`]: string | undefined;
+}
+
+// o resto (o atributo de escopo de quem usa a seção) vai para o <section>, então os estilos
+// da seção que usa esta casca alcançam o elemento
+const { id, label, tone = "page", class: className, ...rest } = Astro.props;
+---
+
+<section
+  id={id}
+  class:list={["section", tone, className]}
+  data-tone={tone}
+  aria-labelledby={label}
+  {...rest}
+>
+  {["monitoramento", "discos", "rede", "benchmark", "teste"].includes(id) && <SceneArt id={id} />}
+  <div class="wrap">
+    <slot />
+  </div>
+  <SceneBar id={id} />
+</section>
+
+<style>
+  .section {
+    position: relative;
+    isolation: isolate;
+    padding-block: var(--section-y);
+  }
+
+  .stage {
+    background: var(--stage);
+  }
+
+  @media (min-width: 1024px) and (min-height: 640px) {
+    .section {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 100vh;
+      min-height: 100svh;
+      padding-block: calc(var(--header-space) + 8px) 40px;
+      scroll-snap-align: start;
+    }
+
+    .section > .wrap {
+      width: 100%;
+    }
+  }
+
+  /* janelas baixas: o respiro embaixo encolhe, para a seção caber inteira abaixo do cabeçalho */
+  @media (min-width: 1024px) and (min-height: 640px) and (max-height: 800px) {
+    .section {
+      padding-block: var(--header-space) 20px;
+    }
+  }
+
+  #monitoramento {
+    background: radial-gradient(
+      ellipse at 74% 55%,
+      color-mix(in srgb, var(--signal) 12%, transparent),
+      transparent 53%
+    );
+  }
+  #discos {
+    --storage: color-mix(in srgb, var(--ink) 20%, #368cf7);
+    background: radial-gradient(
+      ellipse at center,
+      color-mix(in srgb, var(--storage) 12%, transparent),
+      transparent 65%
+    );
+  }
+  #rede {
+    background: radial-gradient(
+      ellipse at 50% 80%,
+      color-mix(in srgb, var(--signal) 12%, transparent),
+      transparent 62%
+    );
+  }
+  #teste {
+    background: radial-gradient(
+      ellipse at bottom right,
+      color-mix(in srgb, var(--gpu) 14%, transparent),
+      transparent 68%
+    );
+  }
+  #drivers {
+    background: var(--panel);
+  }
+  #apps {
+    background: radial-gradient(
+      ellipse at 70% 57%,
+      color-mix(in srgb, var(--memory) 10%, transparent),
+      transparent 55%
+    );
+  }
+  @media (min-width: 1024px) and (min-height: 720px) {
+    .section:has(.wrap + div) {
+      padding-block: var(--header-space) 66px;
+    }
+  }
+</style>

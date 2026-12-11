@@ -1,24 +1,22 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import Logo from "@/components/ui/Logo.astro";
+import AppIcon from "@/components/ui/AppIcon.astro";
+import Button from "@/components/ui/Button.astro";
 ---
 
 <BaseLayout title="Página não encontrada · CoreBi">
   <main class="lost">
-    <Logo class="mark" />
+    <AppIcon class="icon" />
     <p class="code num">404</p>
     <h1 class="h2">Essa página não existe.</h1>
     <p class="lead">O link pode estar errado ou a página mudou de lugar.</p>
-    <a class="btn" href="/">
+    <Button href="/" icon="arrowUpRight">
       Voltar para o início
-    </a>
+    </Button>
   </main>
 </BaseLayout>
 
 <style>
-  .lost :global(.mark) {
-    width: 84px;
-  }
   .lost {
     display: flex;
     flex-direction: column;
@@ -30,14 +28,18 @@ import Logo from "@/components/ui/Logo.astro";
     text-align: center;
   }
 
+  .lost :global(.icon) {
+    --s: 72px;
+  }
+
   .code {
     margin: 16px 0 0;
-    color: var(--signal);
-    font: 600 var(--text-lg)/1 var(--font-display);
+    font: 600 var(--fs-lg) / 1 var(--font-num);
     letter-spacing: 0.2em;
+    color: var(--signal);
   }
 
   .lead {
-    margin: 0 0 12px;
+    margin: 0 0 16px;
   }
 </style>

@@ -1,0 +1,362 @@
+---
+/**
+ * Benchmark: o resultado do benchmark de jogo antes e depois de um upgrade, como duas raias na
+ * mesma régua de pontos, com o nome do teste em cima. As duas raias saem juntas e no mesmo
+ * tempo, então a do PC novo corre na frente e vai mais longe. No fim, o pedaço que o PC novo
+ * andou além do antigo acende na cor da placa de vídeo, com uma linha tracejada onde o antigo
+ * parou, e o ganho aparece embaixo, na mesma cor e já no valor final, rente à margem do nome do
+ * teste e dos rótulos: cada caractere é uma peça, para ele subir da esquerda para a direita, no
+ * mesmo sentido em que o trecho a mais acendeu.
+ */
+import Section from "@/components/layout/Section.astro";
+import Split from "@/components/layout/Split.astro";
+import Icon from "@/components/ui/Icon.astro";
+import SectionHead from "@/components/ui/SectionHead.astro";
+import { features } from "@/data/features";
+import { decimal, integer, tidy } from "@/lib/format";
+
+// resultado de exemplo: depois de trocar a placa de vídeo, 12,6 % mais rápido
+const before = 3420;
+const after = 3850;
+const top = 4500;
+const gainValue = ((after - before) / before) * 100;
+const gain = decimal(gainValue);
+// "+12,6": um caractere por peça, para cada um subir sozinho (o "%" é a última peça)
+const gainChars = [...`+${gain}`];
+const lanes = [
+  { key: "before", label: "Antes", detail: "RTX 3060 Ti", score: before },
+  { key: "after", label: "Depois", detail: "RTX 4060 Ti", score: after },
+];
+const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
+---
+
+<Section id="benchmark" label="bench-title" tone="stage">
+  <Split>
+    <Fragment slot="text">
+      <SectionHead
+        id="bench-title"
+        layout="stack"
+        title="Quanto você ganhou"
+        soft="com o upgrade?"
+      />
+      <p class="lead">{tidy(features.benchmark.text)}</p>
+    </Fragment>
+
+    <div
+      class="race"
+      data-bench
+      style={{ "--before": before / top, "--after": after / top }}
+      role="img"
+      aria-label={`Benchmark de jogo: antes ${integer(before)} pontos, depois ${integer(after)} pontos, ${gain} % mais rápido`}
+    >
+      <div class="head" aria-hidden="true">
+        <span class="test">
+          <Icon name="gauge" />
+          Benchmark de jogo
+        </span>
+      </div>
+
+      <div class="plot" aria-hidden="true">
+        <div class="scale">
+          {ticks.map((t) => (
+            <span style={`left:${(t / top) * 100}%`}>{t % 1000 === 0 ? integer(t) : ""}</span>
+          ))}
+        </div>
+
+        {lanes.map((l) => (
+          <div class:list={["lane", l.key]}>
+            <div class="label">
+              <b>{l.label}</b>
+              <span>{l.detail}</span>
+            </div>
+            <div class="track">
+              <span class="bar" data-bar={l.key}></span>
+              {l.key === "after" && <span class="extra" data-extra />}
+            </div>
+            <span class="score num" data-score={l.key} data-final={l.score}>
+              {integer(l.score)}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div class="result" data-result aria-hidden="true">
+        <b class="num" data-gain>
+          {gainChars.map((c) => (
+            <span class="ch">{c}</span>
+          ))}
+          &nbsp;<span class="ch">%</span>
+        </b>
+        <span class="say" data-say>
+          <span>mais rápido depois da troca</span>
+          <small class="num">
+            {integer(before)} → {integer(after)} pontos
+          </small>
+        </span>
+      </div>
+    </div>
+  </Split>
+</Section>
+
+<script>
+  import "./benchmark.client";
+</script>
+
+<style>
+  /* a pergunta numa linha, a resposta curta na outra */
+  #benchmark :global(.section-head .soft) {
+    display: block;
+  }
+
+  .race {
+    --label: 128px;
+    --score: 64px;
+    --lane-gap: 28px;
+    --track: 40px;
+    display: grid;
+  }
+
+  /* --- o nome do teste --- */
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--edge);
+  }
+
+  .test {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 500 var(--fs-lg) / 1.2 var(--font-display);
+    color: var(--ink);
+  }
+
+  .test :global(.icon) {
+    width: 22px;
+    height: 22px;
+    color: var(--gpu);
+  }
+
+  /* --- a régua e as duas raias --- */
+  .plot {
+    position: relative;
+    display: grid;
+    gap: var(--lane-gap);
+    padding-top: 40px;
+  }
+
+  .scale {
+    position: absolute;
+    inset: 16px calc(var(--score) + 16px) 0 calc(var(--label) + 16px);
+    border-left: 1px solid var(--edge);
+    pointer-events: none;
+  }
+
+  .scale span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    padding-left: 6px;
+    border-left: 1px dashed var(--edge);
+    font-size: var(--fs-xs);
+    line-height: 1;
+    color: var(--faint);
+  }
+
+  .scale span:first-child {
+    border-left: 0;
+  }
+
+  .scale span:empty {
+    border-left-style: dotted;
+  }
+
+  .lane {
+    display: grid;
+    grid-template-columns: var(--label) minmax(0, 1fr) var(--score);
+    align-items: center;
+    gap: 16px;
+  }
+
+  .label {
+    display: grid;
+    gap: 4px;
+  }
+
+  .label b {
+    font: 500 var(--fs-lg) / 1.2 var(--font-display);
+    color: var(--ink);
+  }
+
+  .label span {
+    font-size: var(--fs-xs);
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  .track {
+    position: relative;
+    height: var(--track);
+  }
+
+  .bar {
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+    transform-origin: left;
+  }
+
+  .before .bar {
+    background: var(--fill-3);
+    transform: scaleX(var(--before));
+  }
+
+  .after .bar {
+    background: color-mix(in oklab, var(--gpu) 36%, var(--stage));
+    transform: scaleX(var(--after));
+  }
+
+  /* o ganho: o trecho do "depois" além de onde o "antes" parou, na cor cheia */
+  .extra {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--before) * 100%);
+    width: calc((var(--after) - var(--before)) * 100%);
+    border-radius: 0 6px 6px 0;
+    background: var(--gpu);
+  }
+
+  /* onde o "antes" parou, descendo até o fim da raia do "depois" */
+  .before .track::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    bottom: calc(-1 * (var(--lane-gap) + var(--track) + 6px));
+    left: calc(var(--before) * 100%);
+    border-left: 1.5px dashed var(--edge-3);
+  }
+
+  .score {
+    font: 600 var(--fs-xl) / 1 var(--font-num);
+    color: var(--text);
+    text-align: right;
+  }
+
+  .after .score {
+    color: var(--ink);
+  }
+
+  /* --- o ganho, embaixo das raias, na mesma margem do nome do teste e dos rótulos --- */
+  .result {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 32px;
+  }
+
+  .result b {
+    font: 600 var(--num-lg) / 1 var(--font-num);
+    letter-spacing: -0.02em;
+    color: var(--gpu);
+    white-space: nowrap;
+  }
+
+  /* cada caractere sobe sozinho; em bloco para o deslocamento valer */
+  .ch {
+    display: inline-block;
+  }
+
+  .say {
+    display: grid;
+    gap: 6px;
+  }
+
+  .say span {
+    font: 500 var(--fs-base) / 1.2 var(--font-display);
+    color: var(--ink);
+  }
+
+  .say small {
+    font-size: var(--fs-sm);
+    line-height: 1.2;
+    color: var(--faint);
+  }
+
+  .race[data-state="start"] .bar {
+    transform: scaleX(0);
+  }
+
+  .race[data-state] .extra,
+  .race[data-state] .result {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  @media (max-width: 560px) {
+    .race {
+      --label: 0px;
+      --score: 52px;
+      --lane-gap: 20px;
+      --track: 28px;
+    }
+
+    .test {
+      font-size: var(--fs-base);
+    }
+
+    .test :global(.icon) {
+      width: 18px;
+      height: 18px;
+    }
+
+    .scale {
+      inset-inline: 0 calc(var(--score) + 12px);
+    }
+
+    .lane {
+      grid-template-columns: minmax(0, 1fr) var(--score);
+      gap: 12px;
+      row-gap: 8px;
+    }
+
+    .label {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .label b {
+      font-size: var(--fs-base);
+    }
+
+    /* no celular o rótulo fica em cima da barra: a linha tracejada desce o rótulo também */
+    .before .track::after {
+      bottom: calc(-1 * (var(--lane-gap) + var(--track) + 30px));
+    }
+
+    .score {
+      font-size: var(--fs-lg);
+    }
+
+    .result {
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .result b {
+      font-size: var(--num-md);
+    }
+
+    .say span {
+      font-size: var(--fs-md);
+    }
+
+    .say small {
+      font-size: var(--fs-xs);
+    }
+  }
+</style>

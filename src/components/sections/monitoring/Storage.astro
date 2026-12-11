@@ -1,0 +1,515 @@
+---
+/**
+ * Saúde do SSD: um SSD M.2 2280 desenhado grande, como se fosse visto de perto: o encaixe com
+ * os contatos dourados e a chave M, o controlador, o cache, as duas memórias flash com as
+ * células à mostra e o parafuso na meia-lua da ponta. Ao aparecer, uma gravação passa pelas
+ * células, coluna a coluna, enquanto o total gravado sobe; a vida útil desce de 100 % até 94 %
+ * na régua embaixo. É isso que gasta um SSD, e é isso que o CoreBi acompanha. Nem as peças nem
+ * o desenho levam rótulo: o título já diz o que ele é.
+ */
+import Section from "@/components/layout/Section.astro";
+import SectionHead from "@/components/ui/SectionHead.astro";
+
+// "ainda aguenta?" fica junto: em telas médias o título quebra antes do "ainda", não no meio
+const title = "Quanto o seu SSD ainda\u00a0aguenta?";
+const life = 94;
+const written = "18,4";
+
+// --- o desenho (quadro de 1000 × 132, a partir de y 34), gerado no build ---
+const range = (from: number, to: number, step: number) =>
+  Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
+
+// cada memória flash tem 16 × 5 células; a gravação acende por coluna, de cima para baixo
+const COLS = 16;
+const ROWS = 5;
+const LIT = 0.62;
+const chips = [420, 650];
+const cells = chips.flatMap((x0, n) =>
+  Array.from({ length: COLS * ROWS }, (_, i) => {
+    const col = Math.floor(i / ROWS) + n * COLS;
+    const row = i % ROWS;
+    return { x: x0 + 15 + (col - n * COLS) * 11.5, y: 82 + row * 13.5, order: col * ROWS + row };
+  }),
+);
+const lit = Math.round(cells.length * LIT);
+// as células gravadas, na ordem da gravação
+const writtenCells = cells.filter((c) => c.order < lit).sort((a, b) => a.order - b.order);
+
+/*
+ * os contatos do encaixe, como num M.2 de verdade: em passo de 0,5 mm (a placa tem 22 mm, aqui
+ * 120 unidades), 29 contatos, a chave M e mais 5. `fingers` traz o centro de cada um
+ */
+const PITCH = 120 / 22 / 2;
+const fingers = [...range(0, 28, 1), ...range(33, 37, 1)].map((k) => 48.2 + k * PITCH);
+
+// componentes pequenos (capacitores e resistores) em fileiras
+const smd = [
+  ...range(56, 140, 12).map((y) => [222, y, 7, 4] as const),
+  ...range(60, 140, 16).map((y) => [884, y, 10, 6] as const),
+  ...range(68, 132, 16).map((y) => [902, y, 10, 6] as const),
+  ...range(354, 386, 16).map((x) => [x, 152, 6, 4] as const),
+];
+
+// trilhas: do encaixe ao controlador e do controlador às memórias, pela borda de baixo
+const traces = [
+  ...range(62, 138, 9.5).map((y) => `M40 ${y.toFixed(1)} H104`),
+  "M214 154 H646 M214 157.5 H646",
+  "M216 46 H414 M216 49.5 H414",
+].join(" ");
+
+const ticks = range(0, 100, 10);
+---
+
+<Section id="discos" label="discos-title">
+  <SectionHead
+    id="discos-title"
+    title={title}
+    soft="Ele mesmo conta."
+    lead="Acompanhe a estimativa de vida útil, o volume de dados gravados e as horas de uso de cada SSD."
+  />
+
+  <div
+    class="drive"
+    data-storage
+    role="group"
+    aria-label={`Exemplo: SSD com ${life} % de vida útil`}
+  >
+    <div class="stick" aria-hidden="true">
+      <svg viewBox="0 34 1000 132">
+        <!-- a placa: os contatos à esquerda com a chave M, a meia-lua do parafuso à direita -->
+        <path
+          d="M14 40 H948 A12 12 0 0 1 960 52 V88 A12 12 0 0 0 960 112 V148 A12 12 0 0 1 948 160 H14 A8 8 0 0 1 6 152 V136 H16 A4 4 0 0 0 16 128 H6 V48 A8 8 0 0 1 14 40 Z"
+          class="pcb"
+        ></path>
+        <path d="M40 44 V156" class="mask"></path>
+        <rect x="48" y="46" width="902" height="108" rx="7" class="silk"></rect>
+        {fingers.map((y) => (
+          <rect x="9" y={(y - 0.8).toFixed(2)} width="27" height="1.6" rx="0.6" class="finger" />
+        ))}
+        <path d={traces} class="trace"></path>
+
+        <!-- controlador: o pino 1 marcado e a gravação a laser no topo -->
+        <rect x="108" y="52" width="104" height="96" rx="6" class="pkg"></rect>
+        <rect x="124" y="66" width="72" height="68" rx="3" class="die"></rect>
+        <circle cx="118" cy="62" r="2.5" class="pin1"></circle>
+        <path d="M134 78 H170 M134 86 H184 M134 94 H160" class="laser"></path>
+
+        <!-- cache DRAM e a alimentação ao lado -->
+        <rect x="240" y="66" width="90" height="68" rx="5" class="pkg"></rect>
+        <circle cx="249" cy="75" r="2" class="pin1"></circle>
+        <path d="M256 90 H300 M256 98 H316 M256 106 H284" class="laser"></path>
+        <rect x="348" y="60" width="44" height="40" rx="6" class="coil"></rect>
+        <circle cx="370" cy="80" r="11" class="line"></circle>
+        <rect x="352" y="112" width="34" height="24" rx="3" class="pkg"></rect>
+        {smd.map(([x, y, w, h]) => (
+          <rect x={x} y={y} width={w} height={h} rx="1" class="smd" />
+        ))}
+
+        <!-- as duas memórias flash, com as células à mostra -->
+        {chips.map((x) => (
+          <>
+            <rect x={x} y="48" width="210" height="104" rx="7" class="pkg" />
+            <circle cx={x + 10} cy="58" r="2.5" class="pin1" />
+            <path
+              d={`M${x + 22} 60 H${x + 70} M${x + 22} 67 H${x + 96} M${x + 132} 60 H${x + 196}`}
+              class="laser"
+            />
+          </>
+        ))}
+        <!--
+          cada célula: o quadradinho apagado e, nas gravadas, a cor do armazenamento por cima.
+          A cópia clara (hot) só acende no instante em que a célula é gravada
+        -->
+        {cells.map((c) => (
+          <rect
+            x={c.x.toFixed(1)}
+            y={c.y.toFixed(1)}
+            width="8.5"
+            height="10"
+            rx="1.5"
+            class="cell"
+          />
+        ))}
+        {writtenCells.map((c) => (
+          <rect
+            x={c.x.toFixed(1)}
+            y={c.y.toFixed(1)}
+            width="8.5"
+            height="10"
+            rx="1.5"
+            class="cell-on"
+            data-order={c.order}
+          />
+        ))}
+        {writtenCells.map((c) => (
+          <rect
+            x={c.x.toFixed(1)}
+            y={c.y.toFixed(1)}
+            width="8.5"
+            height="10"
+            rx="1.5"
+            class="cell-hot"
+            data-order={c.order}
+          />
+        ))}
+
+        <!-- o parafuso que prende o SSD na placa-mãe -->
+        <circle cx="960" cy="100" r="10" class="screw"></circle>
+        <circle cx="960" cy="100" r="6" class="line"></circle>
+        <path d="M956.5 96.5 L963.5 103.5 M963.5 96.5 L956.5 103.5" class="screw-cross"></path>
+      </svg>
+    </div>
+
+    <div class="life">
+      <div class="life-head">
+        <span>Vida útil</span>
+        <b class="num">
+          <span data-life>{life}</span>
+          <small>%</small>
+        </b>
+      </div>
+      <div class="ruler" style={`--life:${life / 100}`}>
+        <span class="track">
+          <span class="fill" data-life-fill></span>
+        </span>
+        <span class="needle" data-life-needle></span>
+      </div>
+      <div class="ticks" aria-hidden="true">
+        {ticks.map((t) => (
+          <span class:list={{ major: t % 50 === 0 }} style={`left:${t}%`}>
+            {t % 50 === 0 ? t : ""}
+          </span>
+        ))}
+      </div>
+    </div>
+
+    <dl class="reads">
+      <div>
+        <dt>Total gravado</dt>
+        <dd>
+          <span class="num" data-written>
+            {written}
+          </span>
+          <small>TB</small>
+        </dd>
+      </div>
+      <div>
+        <dt>Temperatura</dt>
+        <dd>
+          <span class="num">41</span>
+          <small>°C</small>
+        </dd>
+      </div>
+      <div>
+        <dt>Tempo ligado</dt>
+        <dd>
+          <span class="num">3.212</span>
+          <small>h</small>
+        </dd>
+      </div>
+      <div>
+        <dt>Situação</dt>
+        <dd>Boa</dd>
+      </div>
+    </dl>
+  </div>
+</Section>
+
+<script>
+  import "./storage.client";
+</script>
+
+<style>
+  /* o texto do topo quebra em linhas do mesmo tamanho, sem uma ou duas palavras sobrando no fim */
+  :global(#discos .lead) {
+    text-wrap: balance;
+  }
+
+  .drive {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(28px, 4svh, 48px) clamp(40px, 6vw, 96px);
+    margin-top: clamp(40px, 7svh, 72px);
+  }
+
+  .stick {
+    filter: drop-shadow(0 12px 14px #0003);
+    position: relative;
+    grid-column: 1 / -1;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .pcb {
+    fill: var(--draw-fill);
+    stroke: var(--draw-line);
+    stroke-width: 1.5;
+  }
+
+  .mask,
+  .line {
+    fill: none;
+    stroke: var(--draw-line);
+  }
+
+  .silk {
+    fill: none;
+    stroke: var(--draw-faint);
+    stroke-dasharray: 2 5;
+  }
+
+  .finger {
+    fill: var(--gold);
+  }
+
+  .trace {
+    fill: none;
+    stroke: var(--draw-faint);
+    stroke-width: 1.5;
+  }
+
+  .pkg {
+    fill: var(--draw-fill-2);
+    stroke: var(--draw-line);
+  }
+
+  .die {
+    fill: none;
+    stroke: var(--draw-faint);
+  }
+
+  .pin1 {
+    fill: var(--draw-line);
+  }
+
+  /* a gravação a laser dos chips: traços apagados no lugar das letras */
+  .laser {
+    fill: none;
+    stroke: var(--draw-line);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+
+  .coil {
+    fill: var(--draw-fill);
+    stroke: var(--draw-line);
+  }
+
+  .smd {
+    fill: var(--draw-line);
+  }
+
+  .screw {
+    fill: var(--draw-fill-2);
+    stroke: var(--draw-line);
+    stroke-width: 1.5;
+  }
+
+  .screw-cross {
+    stroke: var(--draw-line);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+
+  /* cada célula: um quadradinho apagado; as gravadas ficam na cor do armazenamento, e a que
+     acabou de ser gravada fica mais clara por um instante e esfria até a cor dela */
+  .cell {
+    fill: var(--draw-faint);
+  }
+
+  .cell-on {
+    fill: color-mix(in oklab, var(--storage) 72%, var(--draw-fill-2));
+  }
+
+  .cell-hot {
+    fill: color-mix(in oklab, var(--storage) 55%, var(--ink));
+    opacity: 0;
+  }
+
+  .drive[data-state="start"] .cell-on {
+    opacity: 0;
+  }
+
+  /* --- a régua da vida útil, de 0 a 100 % --- */
+  .life-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: var(--fs-md);
+    color: var(--muted);
+  }
+
+  .life-head b {
+    font: 600 var(--num-lg) / 1 var(--font-num);
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .life-head small {
+    margin-left: 4px;
+    font: 400 var(--fs-lg) / 1 var(--font-text);
+    color: var(--faint);
+  }
+
+  .ruler {
+    position: relative;
+    height: 10px;
+    margin-top: 18px;
+    container-type: inline-size;
+  }
+
+  .track {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: var(--r-pill);
+    background: var(--fill-2);
+  }
+
+  .fill {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--storage);
+    transform: scaleX(var(--life));
+    transform-origin: left;
+  }
+
+  .needle {
+    position: absolute;
+    top: -5px;
+    bottom: -5px;
+    left: -1px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--ink);
+    transform: translateX(calc(var(--life) * 100cqw));
+  }
+
+  .ticks {
+    position: relative;
+    height: 22px;
+    margin-top: 10px;
+    font-size: var(--fs-xs);
+    color: var(--faint);
+  }
+
+  .ticks span {
+    position: absolute;
+    top: 0;
+    width: 1px;
+    height: 4px;
+    background: var(--edge-3);
+  }
+
+  .ticks span.major {
+    width: auto;
+    height: auto;
+    background: none;
+    translate: -50% 0;
+  }
+
+  .ticks span:first-child {
+    translate: 0 0;
+  }
+
+  .ticks span:last-child {
+    translate: -100% 0;
+  }
+
+  /* --- leituras ao lado da régua --- */
+  .reads {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-self: end;
+    margin: 0;
+  }
+
+  .reads div {
+    padding-left: 20px;
+    border-left: 1px solid var(--edge);
+  }
+
+  .reads dt {
+    font-size: var(--fs-sm);
+    color: var(--muted);
+  }
+
+  .reads dd {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin: 8px 0 0;
+    font: 600 var(--num-sm) / 1 var(--font-num);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .reads small {
+    font: 400 var(--fs-sm) / 1 var(--font-text);
+    color: var(--faint);
+  }
+
+  @media (max-width: 900px) {
+    .drive {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .reads {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px 0;
+    }
+
+    .reads div:nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+
+  /*
+   * celular: o SSD visto de perto, de uma ponta à outra da tela, com as duas memórias flash no
+   * meio e as células grandes o bastante para ver a gravação passar
+   */
+  @media (max-width: 639px) {
+    .drive {
+      row-gap: 28px;
+      margin-top: 32px;
+    }
+
+    .stick {
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      overflow: hidden;
+    }
+
+    .stick svg {
+      width: 180%;
+      max-width: none;
+      margin-left: -65.6%;
+    }
+
+    /* a vida útil um degrau menor, na proporção da tela */
+    .life-head b {
+      font-size: var(--num-md);
+    }
+
+    .life-head small {
+      font-size: var(--fs-base);
+    }
+
+    /* as leituras em duas colunas sem fio no meio, na mesma grade das outras seções */
+    .reads {
+      column-gap: 16px;
+    }
+
+    .reads div,
+    .reads div:nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+</style>

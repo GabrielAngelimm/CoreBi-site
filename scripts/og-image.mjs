@@ -16,14 +16,12 @@ try {
     await page.addStyleTag({
       content: `
     section:not(.hero),footer,header,.actions,.meta,.hero p{display:none!important}
-    .hero .copy{height:630px;width:100%;justify-content:center;padding-block:0;gap:36px}
-    .hero h1{font-size:74px;line-height:1.03}
+    .hero{padding:0!important}.hero .copy{display:grid;gap:24px}.next,.machine button{display:none!important}
+    .hero h1{font-size:70px!important;line-height:1.03}
     .copy .brand{font-size:36px;gap:10px}
     .copy .brand .logo{width:54px}
     .caption-og{font-size:24px;letter-spacing:-.025em;color:var(--muted)}
-    .hero .cpu{top:28%}
-    .hero .ram{top:75%;left:85%}
-    .hero .fan{top:76%;left:14%}
+
  `,
     });
     await page.evaluate(async () => {
@@ -31,7 +29,7 @@ try {
       copy.prepend(document.querySelector(".bar .brand").cloneNode(true));
       const text = document.createElement("div");
       text.className = "caption-og";
-      text.textContent = document.title.split(" · ").at(-1);
+      text.textContent = "Grátis para Windows 10 e 11";
       copy.append(text);
       await document.fonts.ready;
     });

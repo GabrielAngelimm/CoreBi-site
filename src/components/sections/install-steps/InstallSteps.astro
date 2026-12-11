@@ -1,213 +1,1527 @@
 ---
-import Icon from "@/components/ui/Icon.astro";
+/**
+ * Instalar: os três passos e o fim, como pontos numa linha à esquerda, e à direita a tela de
+ * cada um (o PowerShell conferindo o arquivo, o aviso do Windows, os extras do instalador e o
+ * app aberto). Cada passo fica alguns segundos e passa para o próximo; um clique assume.
+ */
+import Section from "@/components/layout/Section.astro";
 import CopyButton from "@/components/ui/CopyButton.astro";
-import { formatSize } from "@/lib/format";
+import Icon from "@/components/ui/Icon.astro";
+import Logo from "@/components/ui/Logo.astro";
+import SectionHead from "@/components/ui/SectionHead.astro";
+import WindowFrame from "@/components/ui/WindowFrame.astro";
+import { cpuMinute, cpuScale, firstOpen, installerExtras, installSteps } from "@/data/install";
+import { parts } from "@/data/parts";
+import { decimal, shortHash } from "@/lib/format";
 import type { Release } from "@/lib/release";
+import { curve, TRACE_H, TRACE_W, yOf } from "./trace";
+
 interface Props {
   release: Release;
 }
-const { release } = Astro.props;
-const { installer } = release;
-const command = "Get-FileHash .\\" + installer.name + " -Algorithm SHA256";
+
+const { installer, pageUrl } = Astro.props.release;
+const command = `Get-FileHash .\\${installer.name}`;
+const folder = "C:\\Users\\voce\\Downloads";
+const hash = installer.sha256;
+
+// passo 4: o menu do app, os segmentos de cada medidor e a curva do processador desde que abriu
+const appMenu = [
+  { icon: "gauge", label: "Visão geral" },
+  { icon: "cpu", label: "Sensores" },
+  { icon: "gpu", label: "Placa de vídeo" },
+  { icon: "storage", label: "Armazenamento" },
+  { icon: "net", label: "Rede" },
+] as const;
+const METER = 10;
+
+// o gráfico do processador: 60 s em 300 unidades de largura, a curva suavizada no build (a mesma
+// conta do navegador, em trace.ts) para já vir desenhada sem JavaScript
+const now = cpuMinute.at(-1) ?? 0;
+const plot = curve(cpuMinute, cpuScale);
+const nowY = yOf(now, cpuScale) / TRACE_H;
 ---
 
-<section id="instalar" aria-labelledby="install-title">
-  <div class="wrap" id="baixar">
-    <div class="download">
-      <h2 class="h2" id="install-title">
-        Baixe o CoreBi.
-      </h2>
-      <p class="lead">
-        Para Windows 10 e 11 de 64 bits.
-        <br />
-        Grátis, sem conta e sem telemetria.
-      </p>
-      <a class="btn" href={installer.url} data-download>
-        <Icon name="windows" />
-        Baixar para Windows
-      </a>
-      <p class="file">
-        Versão {release.version} · {formatSize(installer.sizeBytes)}
-      </p>
-      <a class="text-link" href={release.pageUrl} target="_blank" rel="noopener">
-        Versão portátil e notas da versão
-        <Icon name="arrowUpRight" />
-      </a>
+<Section id="instalar" label="install-title">
+  <SectionHead id="install-title" title="Pronto em um minuto." soft="Em três passos." />
+
+  <div class="layout" data-install>
+    <div class="tabs" role="tablist" aria-label="Passos da instalação">
+      {installSteps.map((step, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`tab-${step.id}`}
+          aria-controls={`panel-${step.id}`}
+          aria-selected={i === 0 ? "true" : "false"}
+          tabindex={i === 0 ? 0 : -1}
+          class="tab"
+          data-tab={i}
+          data-ms={"ms" in step ? step.ms : undefined}
+        >
+          <span class="marker num" aria-hidden="true">
+            {i === installSteps.length - 1 ? <Icon name="check" /> : i + 1}
+          </span>
+          <span class="tab-text">
+            <b>{step.title}</b>
+            <span class="desc">{step.text}</span>
+          </span>
+          {i < installSteps.length - 1 && <span class="seg" aria-hidden="true" />}
+        </button>
+      ))}
     </div>
-    <ol>
-      <li>
-        <h3>Confira o arquivo</h3>
-        <p>
-          Compare o SHA256 do instalador com o valor publicado. Se forem diferentes, descarte o
-          arquivo.
-        </p>
-        {installer.sha256 ? (
-          <details>
-            <summary>
-              Como verificar o SHA256 <Icon name="chevronDown" />
-            </summary>
-            <p>Abra o PowerShell na pasta do download e execute este comando.</p>
-            <div class="code">
-              <code>{command}</code>
-              <CopyButton label="Copiar comando do PowerShell" text={command} />
-            </div>
-            <p>SHA256 esperado</p>
-            <div class="code">
-              <code>{installer.sha256}</code>
-              <CopyButton label="Copiar SHA256 esperado" text={installer.sha256} />
-            </div>
-          </details>
-        ) : (
-          <a class="text-link" href={release.pageUrl}>
-            Consultar SHA256SUMS.txt no GitHub
-            <Icon name="arrowUpRight" />
-          </a>
-        )}
-      </li>
-      <li>
-        <h3>Abra o instalador</h3>
-        <p>
-          O instalador pede permissão de administrador. Como ainda não tem assinatura digital, o
-          Windows pode exibir um aviso. Prossiga apenas se confiar na origem do arquivo.
-        </p>
-      </li>
-      <li>
-        <h3>Escolha os componentes opcionais</h3>
-        <p>
-          O <b>PawnIO</b> habilita sensores internos da CPU. O <b>RTSS</b> permite usar o OverlayBi
-          em jogos compatíveis com tela cheia exclusiva.
-        </p>
-      </li>
+
+    <!--
+      no celular: os passos numa lista parada, com o texto de cada um à vista; o código para
+      conferir vem embaixo (a tela do passo 1 sem o PowerShell)
+    -->
+    <ol class="phone-steps" data-install-phone>
+      {installSteps.map((step, i) => (
+        <li class="p-step" data-step>
+          <span class="p-marker num" aria-hidden="true">
+            {i === installSteps.length - 1 ? <Icon name="check" /> : i + 1}
+          </span>
+          <span class="p-text">
+            <b>{step.title}</b>
+            <span class="p-desc">{step.text}</span>
+          </span>
+          {i < installSteps.length - 1 && <span class="p-seg" aria-hidden="true" />}
+        </li>
+      ))}
     </ol>
+
+    <div class="stage">
+      <!-- 1. conferir o arquivo -->
+      <div
+        class="panel current playing"
+        role="tabpanel"
+        id="panel-conferir"
+        aria-labelledby="tab-conferir"
+        data-panel
+      >
+        <WindowFrame title="Windows PowerShell" tone="stage" class="win">
+          <div class="shell num">
+            <p class="cmd">
+              <span class="path">PS {folder}&gt;</span>{" "}
+              <span class="typed" style={`--chars:${command.length}`}>
+                {command}
+              </span>
+            </p>
+            {hash && (
+              <div class="out">
+                <span class="col">Algorithm</span>
+                <span class="col">Hash</span>
+                <span class="col">---------</span>
+                <span class="col">----</span>
+                <span>SHA256</span>
+                <span class="hash">
+                  {[hash.slice(0, 32), hash.slice(32)].map((half) => (
+                    <span>{half.toUpperCase()}</span>
+                  ))}
+                </span>
+              </div>
+            )}
+          </div>
+        </WindowFrame>
+        {hash ? (
+          <div class="check">
+            <span class="match">
+              <Icon name="check" />
+            </span>
+            <span class="check-text">
+              <b>Tem que dar este código</b>
+              <code title={hash}>{shortHash(hash, 10, 10)}</code>
+            </span>
+            <span class="copies">
+              <CopyButton
+                text={`${command} -Algorithm SHA256`}
+                label="Copiar comando do PowerShell"
+              >
+                Copiar comando
+              </CopyButton>
+              <CopyButton text={hash} label="Copiar código SHA256 esperado">
+                Copiar código
+              </CopyButton>
+            </span>
+          </div>
+        ) : (
+          // sem o SHA256 no build, a caixa leva até a página da versão, onde o GitHub mostra
+          // o código de cada arquivo: a promessa do passo continua de pé
+          <div class="check">
+            <span class="match pending">
+              <Icon name="arrowUpRight" />
+            </span>
+            <span class="check-text">
+              <b>Compare com o código da versão</b>
+              <span class="hint">O SHA256 de cada arquivo está na página da versão.</span>
+            </span>
+            <span class="copies">
+              <CopyButton
+                text={`${command} -Algorithm SHA256`}
+                label="Copiar comando do PowerShell"
+              >
+                Copiar comando
+              </CopyButton>
+              <a class="release-link" href={pageUrl} target="_blank" rel="noopener">
+                Ver a versão
+              </a>
+            </span>
+          </div>
+        )}
+      </div>
+
+      <!-- 2. aviso do SmartScreen -->
+      <div
+        class="panel"
+        role="tabpanel"
+        id="panel-aviso"
+        aria-labelledby="tab-aviso"
+        data-panel
+        inert
+      >
+        <div class="smartscreen" aria-hidden="true">
+          <b class="ss-title">O Windows protegeu o computador</b>
+          <p>
+            O Microsoft Defender SmartScreen impediu a inicialização de um aplicativo não
+            reconhecido. A execução desse aplicativo pode representar um risco para o computador.
+          </p>
+          <span class="ss-more">Mais informações</span>
+          <dl class="ss-details">
+            <dt>Aplicativo:</dt>
+            <dd>{installer.name}</dd>
+            <dt>Editor:</dt>
+            <dd>Editor desconhecido</dd>
+          </dl>
+          <div class="ss-actions">
+            <span class="ss-run">Executar assim mesmo</span>
+            <span class="ss-no">Não executar</span>
+          </div>
+        </div>
+        <p class="note">
+          Clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>.
+        </p>
+      </div>
+
+      <!-- 3. extras do instalador -->
+      <div
+        class="panel"
+        role="tabpanel"
+        id="panel-extras"
+        aria-labelledby="tab-extras"
+        data-panel
+        inert
+      >
+        <WindowFrame title="Instalação do CoreBi" class="win">
+          <div class="setup">
+            <b class="setup-title">Selecionar componentes</b>
+            <p>Quais componentes devem ser instalados?</p>
+            <ul>
+              <li class="fixed">
+                <span class="box">
+                  <Icon name="check" />
+                </span>
+                <b>CoreBi</b>
+                <em>obrigatório</em>
+              </li>
+              {installerExtras.map((x) => (
+                <li>
+                  <span class="box">
+                    <Icon name="check" />
+                  </span>
+                  <b>{x.name}</b>
+                  <em>{x.detail}</em>
+                </li>
+              ))}
+            </ul>
+            <div class="setup-actions" aria-hidden="true">
+              <span>Voltar</span>
+              <span class="primary">Instalar</span>
+            </div>
+          </div>
+        </WindowFrame>
+      </div>
+
+      <!-- 4. o app aberto pela primeira vez -->
+      <div
+        class="panel"
+        role="tabpanel"
+        id="panel-pronto"
+        aria-labelledby="tab-pronto"
+        data-panel
+        inert
+      >
+        <WindowFrame title="CoreBi" class="win">
+          <div class="app" aria-hidden="true">
+            <nav class="side">
+              <span class="brand">
+                <Logo class="side-logo" />
+                CoreBi
+              </span>
+              {appMenu.map((item, i) => (
+                <span class:list={["item", { on: i === 0 }]}>
+                  <Icon name={item.icon} />
+                  {item.label}
+                </span>
+              ))}
+            </nav>
+            <div class="main">
+              <div class="head">
+                <span>
+                  <b class="app-title">Visão geral</b>
+                  <span class="app-sub">Ryzen 7 5700X · RTX 4060 Ti · 32&nbsp;GB</span>
+                </span>
+                <span class="stamp">Lido às 21:04</span>
+              </div>
+              <div class="band">
+                {firstOpen.map((r, i) => (
+                  <div class="read" style={`--c:${parts[r.part].color};--i:${i}`}>
+                    <span class="read-label">
+                      <Icon name={parts[r.part].icon} />
+                      {r.label}
+                    </span>
+                    <b class="num">
+                      {r.value}
+                      <small>{r.unit}</small>
+                    </b>
+                    <span class="meter">
+                      {Array.from({ length: METER }, (_, k) => (
+                        <i
+                          class:list={{ lit: k < Math.round(r.meter * METER) }}
+                          style={`--k:${k}`}
+                        />
+                      ))}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div
+                class="trace"
+                data-trace
+                data-samples={JSON.stringify(cpuMinute)}
+                data-scale={JSON.stringify(cpuScale)}
+                style={`--now-y:${nowY.toFixed(4)}`}
+              >
+                <div class="trace-head">
+                  <span class="read-label">
+                    <Icon name="cpu" />
+                    Processador nos últimos 60&nbsp;s
+                  </span>
+                  <span class="trace-now num">
+                    <b data-now>{decimal(now)}</b>
+                    <small>°C</small>
+                  </span>
+                </div>
+                <div class="plot" data-plot>
+                  {cpuScale.lines.map((t) => (
+                    <span class="grid" style={`--y:${(yOf(t, cpuScale) / TRACE_H).toFixed(4)}`}>
+                      <span class="num">{t}°</span>
+                    </span>
+                  ))}
+                  <svg viewBox={`0 0 ${TRACE_W} ${TRACE_H}`} preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="cpu-fade" x1="0" y1="0" x2="0" y2="1">
+                        <stop class="fade-top" offset="0" />
+                        <stop class="fade-end" offset="1" />
+                      </linearGradient>
+                    </defs>
+                    <g data-scroll>
+                      <path class="trace-area" d={plot.area} fill="url(#cpu-fade)" data-area />
+                      <path class="trace-line" d={plot.line} data-line />
+                    </g>
+                  </svg>
+                  <span class="tip" data-tip></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </WindowFrame>
+      </div>
+    </div>
   </div>
-</section>
+</Section>
+
+<script>
+  import "./install-steps.client";
+</script>
+
 <style>
-  section {
-    padding-block: var(--section);
-    background: var(--bg);
-    border-block: 1px solid var(--line);
-  }
-  .wrap {
-    --wrap: 1080px;
+  .layout {
     display: grid;
-    grid-template-columns: 0.92fr 1.2fr;
-    gap: 60px;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    gap: clamp(40px, 5vw, 72px);
+    align-items: center;
+    margin-top: var(--head-gap);
   }
-  .btn {
-    margin-top: 32px;
+
+  /*
+   * Os passos, como um trajeto: cada passo é um ponto numa linha vertical. O trecho até o
+   * próximo ponto enche enquanto o passo está na tela, então a própria linha mostra quanto
+   * falta; os pontos já percorridos ficam cheios.
+   */
+  .tabs {
+    display: flex;
+    flex-direction: column;
   }
-  .file {
-    font-size: var(--text-md);
-    margin-block: 12px 22px;
-    color: var(--muted);
-  }
-  .text-link {
-    font-size: 0.94rem;
-  }
-  ol {
-    padding: 0;
-    list-style: none;
-    margin: 0;
-    counter-reset: step;
-  }
-  li {
+
+  .tab {
     position: relative;
-    padding-left: 50px;
-    counter-increment: step;
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 20px;
+    padding: 0 0 32px;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
   }
-  li + li {
-    margin-top: 32px;
+
+  .tab:last-child {
+    padding-bottom: 0;
   }
-  li::before {
-    content: counter(step);
+
+  /* trilho e o trecho que enche, do ponto deste passo até o próximo */
+  .tab:not(:last-child)::before,
+  .seg {
+    content: "";
     position: absolute;
-    inset: 0 auto auto 0;
-    width: 32px;
-    height: 32px;
+    left: 19px;
+    top: 44px;
+    bottom: 4px;
+    width: 2px;
+    border-radius: 2px;
+  }
+
+  .tab:not(:last-child)::before {
+    background: var(--panel-3);
+  }
+
+  /*
+   * o trecho do passo da vez enche no tempo dele (install-steps.client.ts, linear: é tempo
+   * passando) e para enquanto o mouse ou o foco estão nos passos, para dar tempo de ler
+   */
+  .seg {
+    background: var(--signal-hi);
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform 300ms var(--ease-out);
+  }
+
+  .tab:global(.done) .seg {
+    transform: none;
+  }
+
+  .marker {
+    position: relative;
+    z-index: 1;
     display: grid;
     place-items: center;
-    background: var(--selected);
-    color: var(--action);
-    font: 600 1.05rem var(--font-display);
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
+    background: var(--bg);
+    box-shadow: inset 0 0 0 2px var(--panel-3);
+    font: 600 var(--fs-lg) / 1 var(--font-num);
+    color: var(--faint);
+    transition:
+      background-color var(--dur-ui) ease,
+      box-shadow var(--dur-ui) ease,
+      color var(--dur-ui) ease;
   }
-  h3 {
-    font: 600 1.375rem/1.38 var(--font-display);
-    letter-spacing: -0.03em;
+
+  .marker :global(.icon) {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2.4;
   }
-  li p {
+
+  .tab[aria-selected="true"] .marker {
+    box-shadow: inset 0 0 0 2px var(--signal-hi);
+    color: var(--signal-hi);
+  }
+
+  .tab:global(.done) .marker {
+    background: var(--signal);
+    box-shadow: none;
+    color: var(--on-signal);
+  }
+
+  .tab-text {
+    padding-top: 8px;
+  }
+
+  .tab-text b {
+    display: block;
+    font: 500 var(--fs-xl) / 1.2 var(--font-display);
     color: var(--muted);
-    margin-top: 6px;
-    line-height: 1.56;
+    transition: color var(--dur-ui) ease;
   }
-  li b {
-    font-weight: 500;
-    color: var(--text);
+
+  .tab[aria-selected="true"] .tab-text b,
+  .tab:global(.done) .tab-text b {
+    color: var(--ink);
   }
-  summary {
-    display: inline-flex;
+
+  /*
+   * o texto de todos os passos fica sempre à vista, então a lista nunca muda de altura;
+   * só a cor diz qual é o passo da vez
+   */
+  .desc {
+    display: block;
+    padding-top: 8px;
+    font-size: var(--fs-base);
+    line-height: 1.5;
+    color: var(--faint);
+    text-wrap: pretty;
+    transition: color var(--dur-ui) ease;
+  }
+
+  .tab[aria-selected="true"] .desc {
+    color: var(--muted);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tab:hover .marker {
+      box-shadow: inset 0 0 0 2px var(--edge-3);
+    }
+
+    .tab[aria-selected="true"]:hover .marker {
+      box-shadow: inset 0 0 0 2px var(--signal-hi);
+    }
+
+    .tab:hover .tab-text b {
+      color: var(--ink);
+    }
+  }
+
+  /*
+   * O palco: as quatro telas empilhadas na mesma célula, então ele tem sempre a altura da
+   * maior e nada em volta se mexe. A troca é um cruzamento: a que sai e a que entra ao mesmo
+   * tempo, como um objeto só mudando de estado.
+   */
+  .stage {
+    display: grid;
     align-items: center;
-    gap: 6px;
-    list-style: none;
-    color: var(--signal);
-    min-height: 40px;
-    font-size: var(--text-md);
-    font-weight: 500;
   }
-  summary::-webkit-details-marker {
-    display: none;
+
+  .panel {
+    grid-area: 1 / 1;
+    transition:
+      opacity 300ms var(--ease-out),
+      visibility 300ms;
   }
-  summary :global(svg) {
-    width: 16px;
+
+  .panel:not(:global(.current)) {
+    visibility: hidden;
+    opacity: 0;
   }
-  details[open] :global(svg) {
-    transform: rotate(180deg);
+
+  .panel :global(.win) {
+    width: 100%;
   }
-  details p {
-    font-size: var(--text-md);
+
+  @keyframes show {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
   }
-  .code {
+
+  /* passo 1: o PowerShell */
+  .shell {
+    padding: 24px 24px 32px;
+    color: var(--ink);
+    font: 400 var(--fs-md) / 1.8 var(--font-mono);
+  }
+
+  .shell p {
+    margin: 0;
+  }
+
+  .path {
+    color: var(--muted);
+  }
+
+  /*
+   * O comando aparece letra a letra: o recorte anda um caractere por passo (é digitação).
+   * Ele é uma caixa só (o recorte de um elemento em linha cobriria só a primeira linha):
+   * cabe ao lado do prompt no computador e, sem espaço, desce e quebra na borda, como no terminal.
+   */
+  .typed {
+    display: inline-block;
+    max-width: 100%;
+    word-break: break-all;
+  }
+
+  .panel:global(.playing) .typed {
+    animation: type 900ms steps(var(--chars)) both;
+  }
+
+  @keyframes type {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  .out {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 3ch;
+    margin-top: 16px;
+  }
+
+  .col {
+    color: var(--muted);
+  }
+
+  /* o hash quebra ao meio, em duas linhas iguais, em vez de deixar dois caracteres sozinhos */
+  .hash {
+    color: var(--signal-hi);
+    overflow-wrap: anywhere;
+  }
+
+  .hash span {
+    display: inline-block;
+  }
+
+  .panel:global(.playing) .out {
+    animation: show 300ms var(--ease-out) 1s both;
+  }
+
+  .check {
     display: flex;
     align-items: center;
-    background: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 8px 12px;
-    gap: 12px;
-    margin: 8px 0 16px;
+    gap: 14px;
+    margin-top: 12px;
+    padding: 14px 16px;
+    border-radius: var(--r-md);
+    background: var(--panel);
+    box-shadow:
+      inset 0 0 0 1px var(--edge),
+      var(--highlight);
   }
-  code {
+
+  .panel:global(.playing) .check {
+    animation: show 350ms var(--ease-out) 1.4s both;
+  }
+
+  .match {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+
+  .match :global(.icon) {
+    width: 16px;
+    height: 16px;
+    stroke-width: 2.4;
+  }
+
+  .check-text {
+    flex: 1;
     min-width: 0;
-    overflow-wrap: anywhere;
+  }
+
+  .check-text b {
+    display: block;
+    font: 500 var(--fs-base) / 1.2 var(--font-display);
+    color: var(--ink);
+  }
+
+  .check-text code {
+    font: 400 var(--fs-sm) / 1.4 var(--font-mono);
+    color: var(--muted);
+  }
+
+  .check-text .hint {
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  /* sem o código no build: um aro em vez do selo cheio, porque nada foi conferido ainda */
+  .match.pending {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--signal-hi);
+    color: var(--signal-hi);
+  }
+
+  /* o link da versão tem a forma dos botões de copiar ao lado */
+  .release-link {
+    display: inline-grid;
+    place-items: center;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: var(--r-pill);
+    background: var(--fill-2);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    font: 500 var(--fs-xs) / 1 var(--font-display);
     color: var(--text);
-    font: 400 0.78rem/1.65 var(--font-mono);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      transform var(--dur-press) var(--ease-out),
+      background-color var(--dur-hover) ease,
+      color var(--dur-hover) ease;
   }
-  @media (max-width: 830px) {
-    .wrap {
-      grid-template-columns: 1fr;
-      gap: 48px;
-    }
-    .lead {
-      margin-top: 14px;
-    }
-    .btn {
-      margin-top: 22px;
+
+  .release-link:active {
+    transform: scale(0.96);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .release-link:hover {
+      background: var(--fill-3);
+      color: var(--ink);
     }
   }
-  @media (max-width: 540px) {
-    li {
-      padding-left: 38px;
+
+  .copies {
+    display: flex;
+    flex: none;
+    gap: 8px;
+  }
+
+  /* passo 2: o aviso azul do Windows, com os dois cliques destacados */
+  .smartscreen {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 32px 32px 24px;
+    border-radius: var(--r-md);
+    background: var(--win-blue);
+    box-shadow: var(--shadow-md);
+    color: var(--on-color);
+  }
+
+  .ss-title {
+    font: 400 var(--fs-2xl) / 1.2 var(--font-text);
+  }
+
+  .smartscreen p {
+    max-width: 52ch;
+    margin: 0;
+    font-size: var(--fs-base);
+    line-height: 1.55;
+    opacity: 0.92;
+  }
+
+  .ss-more {
+    align-self: flex-start;
+    margin-left: -6px;
+    padding: 2px 6px;
+    border-radius: var(--r-xs);
+    font-size: var(--fs-base);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .ss-details {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 14px;
+    margin: 0;
+    font-size: var(--fs-md);
+  }
+
+  .ss-details dd {
+    margin: 0;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .ss-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .ss-actions span {
+    padding: 8px 24px;
+    border: 1px solid color-mix(in srgb, var(--on-color) 55%, transparent);
+    font-size: var(--fs-md);
+  }
+
+  .ss-no {
+    background: color-mix(in srgb, var(--on-color) 14%, transparent);
+  }
+
+  .panel:global(.playing) .ss-more {
+    animation: tap 900ms 0.4s both;
+  }
+
+  .panel:global(.playing) .ss-details {
+    animation: show 350ms var(--ease-out) 1.1s both;
+  }
+
+  .panel:global(.playing) .ss-run {
+    animation: tap 900ms 1.8s both;
+  }
+
+  /* o toque: um aro claro que aparece e some no lugar do clique */
+  @keyframes tap {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--on-color) 0%, transparent);
     }
-    li::before {
-      width: 26px;
-      height: 26px;
+
+    40% {
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--on-color) 55%, transparent);
+      background: color-mix(in srgb, var(--on-color) 16%, transparent);
     }
-    h3 {
-      font-size: 1.2rem;
+
+    100% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--on-color) 0%, transparent);
     }
-    .code {
+  }
+
+  .note {
+    margin: 16px 0 0;
+    font-size: var(--fs-base);
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .note b {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  /* passo 3: a tela de componentes do instalador */
+  .setup {
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+  }
+
+  .setup-title {
+    font: 500 var(--fs-xl) / 1.2 var(--font-display);
+    color: var(--ink);
+  }
+
+  .setup p {
+    margin: 6px 0 16px;
+    font-size: var(--fs-base);
+    color: var(--muted);
+  }
+
+  .setup ul {
+    margin: 0;
+    padding: 0;
+    border-radius: var(--r-sm);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    list-style: none;
+  }
+
+  .setup li {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .setup li + li {
+    border-top: 1px solid var(--edge);
+  }
+
+  .box {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: var(--r-xs);
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+
+  .box :global(.icon) {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.6;
+  }
+
+  .fixed .box {
+    background: var(--soft);
+  }
+
+  .setup li b {
+    font: 500 var(--fs-base) / 1 var(--font-display);
+    color: var(--ink);
+  }
+
+  .setup li em {
+    justify-self: end;
+    font: 500 var(--fs-md) / 1 var(--font-display);
+    font-style: normal;
+    color: var(--faint);
+  }
+
+  /* as duas caixas dos extras se marcam, uma depois da outra */
+  .panel:global(.playing) .setup li:not(.fixed) .box {
+    animation: tick 300ms var(--ease-out) both;
+  }
+
+  .panel:global(.playing) .setup li:nth-child(2) .box {
+    animation-delay: 0.4s;
+  }
+
+  .panel:global(.playing) .setup li:nth-child(3) .box {
+    animation-delay: 0.8s;
+  }
+
+  @keyframes tick {
+    from {
+      background: var(--panel-3);
+      transform: scale(0.9);
+    }
+  }
+
+  .setup-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+  }
+
+  .setup-actions span {
+    padding: 10px 20px;
+    border-radius: var(--r-xs);
+    box-shadow: inset 0 0 0 1px var(--edge-2);
+    font: 500 var(--fs-md) / 1 var(--font-display);
+    color: var(--muted);
+  }
+
+  .setup-actions .primary {
+    background: var(--ink);
+    box-shadow: none;
+    color: var(--on-ink);
+  }
+
+  .panel:global(.playing) .setup-actions .primary {
+    animation: press 400ms 1.4s both;
+  }
+
+  @keyframes press {
+    50% {
+      transform: scale(0.96);
+    }
+  }
+
+  /* passo 4: o app aberto pela primeira vez: menu à esquerda e a visão geral */
+  .app {
+    display: grid;
+    grid-template-columns: 176px minmax(0, 1fr);
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px 12px;
+    border-right: 1px solid var(--edge);
+    background: var(--panel-2);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px 8px;
+    font: 500 var(--fs-md) / 1 var(--font-display);
+    color: var(--ink);
+  }
+
+  .side :global(.side-logo) {
+    width: 20px;
+    height: 20px;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: var(--r-sm);
+    font: 500 var(--fs-sm) / 1 var(--font-display);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .item :global(.icon) {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: var(--faint);
+  }
+
+  .item.on {
+    background: var(--app-nav-on);
+    color: var(--ink);
+  }
+
+  .item.on :global(.icon) {
+    color: currentColor;
+  }
+
+  .main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    background: var(--bg);
+  }
+
+  .head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .app-title {
+    display: block;
+    font: 500 var(--fs-2xl) / 1.1 var(--font-display);
+    color: var(--ink);
+  }
+
+  .app-sub {
+    display: block;
+    margin-top: 4px;
+    font-size: var(--fs-sm);
+    color: var(--faint);
+  }
+
+  .stamp {
+    flex: none;
+    padding: 6px 10px;
+    border-radius: var(--r-pill);
+    background: var(--panel-2);
+    font: 500 var(--fs-xs) / 1 var(--font-display);
+    color: var(--muted);
+  }
+
+  /* as quatro leituras numa faixa só, cada uma com um medidor em segmentos, como no app */
+  .band {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-radius: var(--r-sm);
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+
+  .read {
+    padding: 16px;
+  }
+
+  .read + .read {
+    border-left: 1px solid var(--edge);
+  }
+
+  .read-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: 500 var(--fs-xs) / 1 var(--font-display);
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  .read-label :global(.icon) {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--c);
+  }
+
+  .read b {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-top: 12px;
+    font: 600 var(--num-sm) / 1 var(--font-num);
+    color: var(--ink);
+  }
+
+  .read small {
+    font: 500 var(--fs-sm) / 1 var(--font-display);
+    color: var(--faint);
+  }
+
+  .meter {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 2px;
+    margin-top: 12px;
+  }
+
+  .meter i {
+    height: 6px;
+    border-radius: 1px;
+    background: var(--panel-3);
+  }
+
+  .meter i.lit {
+    background: var(--c);
+  }
+
+  /*
+   * o processador no último minuto, como o gráfico do app: a curva suavizada com a área
+   * esmaecendo embaixo, duas linhas de referência discretas e a leitura de agora na ponta
+   */
+  .trace {
+    padding: 16px;
+    border-radius: var(--r-sm);
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+
+  .trace-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+
+  .trace-now {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    color: var(--ink);
+  }
+
+  .trace-now b {
+    font: 600 var(--fs-lg) / 1 var(--font-num);
+  }
+
+  .trace-now small {
+    font: 500 var(--fs-xs) / 1 var(--font-display);
+    color: var(--faint);
+  }
+
+  /* a curva ocupa a área até a margem da direita, onde ficam as marcas de temperatura */
+  .plot {
+    --gutter: 28px;
+    position: relative;
+    height: 72px;
+    margin-top: 14px;
+  }
+
+  .grid {
+    position: absolute;
+    inset: calc(var(--y) * 100%) var(--gutter) auto 0;
+    border-top: 1px dashed var(--edge);
+  }
+
+  .grid span {
+    position: absolute;
+    top: -6px;
+    right: calc(-1 * var(--gutter));
+    width: calc(var(--gutter) - 2px);
+    font-size: 10px;
+    line-height: 1;
+    color: var(--faint);
+    text-align: right;
+  }
+
+  .plot svg {
+    position: absolute;
+    inset: 0 var(--gutter) 0 0;
+    width: calc(100% - var(--gutter));
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .plot path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .trace-line {
+    fill: none;
+    stroke: color-mix(in oklab, var(--cpu), var(--ink) 22%);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .fade-top {
+    stop-color: var(--cpu);
+    stop-opacity: 0.32;
+  }
+
+  .fade-end {
+    stop-color: var(--cpu);
+    stop-opacity: 0;
+  }
+
+  /* a ponta: a leitura de agora, encostada na borda direita, com um aro que abre a cada leitura */
+  .tip {
+    position: absolute;
+    top: 0;
+    right: var(--gutter);
+    width: 10px;
+    height: 10px;
+    margin: -5px -5px 0 0;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--cpu), var(--ink) 22%);
+    box-shadow: 0 0 0 3px var(--panel);
+    transform: translateY(calc(var(--now-y) * 72px));
+  }
+
+  .tip::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px var(--cpu);
+    opacity: 0;
+  }
+
+  .tip:global(.ping)::after {
+    animation: ping 900ms var(--ease-out);
+  }
+
+  @keyframes ping {
+    from {
+      opacity: 0.9;
+      transform: scale(0.5);
+    }
+
+    to {
+      opacity: 0;
+      transform: scale(1.6);
+    }
+  }
+
+  /*
+   * a janela já vem desenhada e as leituras chegam: os números sobem um a um, os medidores
+   * acendem segmento por segmento e a curva se desenha da esquerda para a direita
+   * (install-steps.client.ts), com a ponta andando junto
+   */
+  .panel:global(.playing) .read b {
+    animation: rise 500ms var(--ease-out) calc(0.25s + var(--i) * 0.09s) both;
+  }
+
+  @keyframes rise {
+    from {
+      clip-path: inset(100% 0 0 0);
+      transform: translateY(8px);
+    }
+  }
+
+  .panel:global(.playing) .meter i.lit {
+    animation: lit 240ms var(--ease-out) calc(0.4s + var(--i) * 0.09s + var(--k) * 0.035s) both;
+  }
+
+  @keyframes lit {
+    from {
+      background: var(--panel-3);
+    }
+  }
+
+  .panel:global(.playing) .grid {
+    animation: grid 600ms var(--ease-out) 0.3s both;
+  }
+
+  @keyframes grid {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+  }
+
+  /* menos movimento: cada tela já aparece pronta, e só a troca entre elas continua */
+  @media (prefers-reduced-motion: reduce) {
+    .panel :global(*) {
+      animation: none !important;
+    }
+  }
+
+  @media (max-width: 1100px) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+
+    .tabs {
+      flex-direction: row;
+    }
+
+    .tab {
+      flex: 1;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+      padding: 0;
+    }
+
+    .desc {
+      display: none;
+    }
+
+    /* na fila deitada, o trecho liga um ponto ao seguinte pela direita e enche para o lado */
+    .tab:not(:last-child)::before,
+    .seg {
+      top: 19px;
+      right: 8px;
+      bottom: auto;
+      left: 48px;
+      width: auto;
+      height: 2px;
+    }
+
+    .seg {
+      transform: scaleX(0);
+      transform-origin: left;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .app {
+      grid-template-columns: 56px minmax(0, 1fr);
+    }
+
+    .brand,
+    .item {
+      justify-content: center;
+      font-size: 0;
+    }
+
+    .brand {
+      margin: 0 0 12px;
+    }
+
+    .item {
+      padding: 0;
+    }
+
+    .band {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .read:nth-child(3) {
+      border-left: 0;
+    }
+
+    .read:nth-child(n + 3) {
+      border-top: 1px solid var(--edge);
+    }
+
+    .stamp {
+      display: none;
+    }
+
+    .check {
+      flex-wrap: wrap;
+    }
+
+    .check-text {
+      flex-basis: calc(100% - 48px);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .tab-text b {
+      font-size: var(--fs-md);
+    }
+
+    .marker {
+      width: 32px;
+      height: 32px;
+      font-size: var(--fs-md);
+    }
+
+    .tab:not(:last-child)::before,
+    .seg {
+      top: 15px;
+      right: 6px;
+      left: 38px;
+    }
+
+    .shell {
+      padding: 16px;
+      font-size: var(--fs-xs);
+    }
+
+    .out {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .out .col {
+      display: none;
+    }
+
+    .smartscreen {
+      padding: 24px 20px 20px;
+    }
+
+    .ss-title {
+      font-size: var(--fs-xl);
+    }
+
+    .ss-actions span {
+      padding: 8px 14px;
+    }
+
+    .setup {
+      padding: 20px 16px 16px;
+    }
+
+    .setup li {
+      grid-template-columns: auto 1fr;
+    }
+
+    .setup li em {
+      grid-column: 2;
+      justify-self: start;
+    }
+
+    .main {
+      padding: 16px;
+    }
+  }
+
+  /* --- no celular, os passos em lista (fica de fora no computador) --- */
+  .phone-steps {
+    display: none;
+  }
+
+  @media (max-width: 639px) {
+    .layout {
+      display: block;
+      margin-top: 32px;
+    }
+
+    .tabs {
+      display: none;
+    }
+
+    .phone-steps {
+      display: flex;
       flex-direction: column;
-      align-items: start;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    /* o mesmo trajeto do computador: cada passo é um ponto numa linha que desce */
+    .p-step {
+      position: relative;
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr);
+      gap: 16px;
+      padding-bottom: 24px;
+    }
+
+    .p-step:last-child {
+      padding-bottom: 0;
+    }
+
+    .p-step:not(:last-child)::before,
+    .p-seg {
+      content: "";
+      position: absolute;
+      left: 15px;
+      top: 38px;
+      bottom: 6px;
+      width: 2px;
+      border-radius: 2px;
+    }
+
+    .p-step:not(:last-child)::before {
+      background: var(--panel-3);
+    }
+
+    .p-seg {
+      background: var(--signal-hi);
+      transform-origin: top;
+      transition: transform 280ms linear;
+    }
+
+    .p-marker {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--signal);
+      color: var(--on-signal);
+      font: 600 var(--fs-md) / 1 var(--font-num);
+      transition:
+        background-color 200ms ease,
+        box-shadow 200ms ease,
+        color 200ms ease;
+    }
+
+    .p-marker :global(.icon) {
+      width: 16px;
+      height: 16px;
+      stroke-width: 2.4;
+    }
+
+    .p-text {
+      padding-top: 5px;
+    }
+
+    .p-text b {
+      display: block;
+      font: 500 var(--fs-lg) / 1.25 var(--font-display);
+      color: var(--ink);
+    }
+
+    .p-desc {
+      display: block;
+      padding-top: 4px;
+      font-size: var(--fs-md);
+      line-height: 1.5;
+      color: var(--muted);
+      text-wrap: pretty;
+    }
+
+    /*
+     * começo da cena (install-steps.client.ts): os pontos são aros vazios e a linha está
+     * apagada; cada passo acende na sua vez (data-lit). O texto fica sempre à vista
+     */
+    [data-install-phone][data-state="start"] .p-step:not([data-lit]) .p-marker {
+      background: var(--bg);
+      box-shadow: inset 0 0 0 2px var(--panel-3);
+      color: var(--faint);
+    }
+
+    [data-install-phone][data-state="start"] .p-step:not([data-lit]) .p-seg {
+      transform: scaleY(0);
+    }
+
+    /* do palco, só o código para conferir: sem o PowerShell e sem as outras telas */
+    .stage {
+      display: block;
+      margin-top: 28px;
+    }
+
+    .panel:not(#panel-conferir),
+    #panel-conferir :global(.win) {
+      display: none;
+    }
+
+    #panel-conferir .check {
+      margin-top: 0;
+    }
+  }
+
+  /* notebooks: o título chega mais perto dos passos, para tudo caber numa tela */
+  @media (min-width: 1024px) and (max-height: 800px) {
+    .layout {
+      margin-top: 32px;
     }
   }
 </style>
