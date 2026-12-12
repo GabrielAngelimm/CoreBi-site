@@ -3,26 +3,24 @@ import Button from "@/components/ui/Button.astro";
 import { site } from "@/config/site";
 import { formatSize } from "@/lib/format";
 import type { Release } from "@/lib/release";
-import Chip from "./Chip.astro";
+import Cooler from "./Cooler.astro";
 interface Props {
   release: Release;
 }
-const { release } = Astro.props;
-const { installer } = release;
+const { installer, version } = Astro.props.release;
 ---
 
 <section id="abertura" class="hero" aria-labelledby="hero-title" data-hero>
   <div class="wrap stage">
     <div class="copy">
       <h1 id="hero-title">
-        Monitore, teste
-        <br />e cuide do PC.
+        Seu PC em
         <br />
-        <span>Num app só.</span>
+        tempo real<span>.</span>
       </h1>
       <p>
-        Veja a temperatura de cada peça e o FPS nos jogos. Teste a estabilidade do PC, atualize
-        drivers e instale seus apps.
+        Acompanhe a temperatura das peças, teste o desempenho e mantenha os drivers em dia. O CoreBi
+        é grátis e de código aberto.
       </p>
       <div class="actions">
         <Button
@@ -39,152 +37,144 @@ const { installer } = release;
         </Button>
       </div>
       <div class="meta">
-        Windows 10 e 11 · 64 bits <span>Grátis e de código aberto</span>
+        Windows 10 e 11 · 64 bits{" "}
+        <span>
+          v{version} · {formatSize(installer.sizeBytes)}
+        </span>
       </div>
     </div>
-    <Chip />
+    <Cooler />
   </div>
 </section>
 <style>
   .hero {
-    isolation: isolate;
     position: relative;
     display: grid;
     align-items: center;
-    min-height: 100svh;
     overflow: clip;
+    isolation: isolate;
+    min-height: 100svh;
     scroll-snap-align: start;
-    padding-block: 100px 66px;
-    background:
-      radial-gradient(ellipse at 78% 57%, var(--halo, #122f30), transparent 49%), var(--bg);
+    padding-block: 94px 48px;
   }
   .stage {
     position: relative;
-    display: grid;
-    grid-template-columns: 49% 51%;
-    align-items: center;
   }
   .copy {
     position: relative;
     z-index: 1;
+    width: 47%;
   }
   h1 {
-    font: 600 clamp(50px, min(6.05vw, 10.5vh), 86px)/1 var(--font-display);
-    letter-spacing: -0.05em;
     color: var(--ink);
+    font: 600 clamp(68px, min(7.85vw, 13svh), 112px)/0.96 var(--font-display);
+    letter-spacing: -0.055em;
     margin: 0;
   }
   h1 span {
     color: var(--signal-hi);
   }
   p {
-    font-size: clamp(17px, 1.36vw, 20px);
-    text-wrap: balance;
-    line-height: 1.55;
-    max-width: 43ch;
-    margin: 28px 0 32px;
-    letter-spacing: -0.012em;
+    max-width: 39ch;
+    font: 400 clamp(17px, 1.34vw, 20px)/1.58 var(--font-text);
+    letter-spacing: -0.015em;
+    margin: 30px 0 36px;
+    text-wrap: pretty;
   }
   .actions {
     display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
   }
-  .actions :global(a) {
-    border-radius: 10px;
+  .actions :global(.primary) {
+    border-radius: 12px;
+    --h: 54px;
+    font-size: 17px;
+  }
+  .actions :global(.secondary) {
+    box-shadow: none;
+    background: none;
+    font-size: 17px;
+    padding-inline: 12px;
+  }
+  .actions :global(.secondary:hover) {
+    color: var(--signal-hi);
   }
   .meta {
-    margin-top: 19px;
-    font-size: 14px;
     display: flex;
     align-items: center;
-    gap: 12px;
     color: var(--muted);
+    font-size: 14px;
+    gap: 12px;
+    margin-top: 20px;
   }
   .meta span {
-    padding-left: 12px;
     border-left: 1px solid var(--edge-3);
-  }
-  .stage :global(.machine) {
-    width: min(110%, 78svh);
-    justify-self: center;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    h1 span {
-      animation: power 0.85s 0.2s ease-out backwards;
-    }
-    @keyframes power {
-      from {
-        color: var(--ink);
-      }
-    }
+    padding-left: 12px;
   }
   @media (max-width: 1000px) {
-    .meta {
-      font-size: 12px;
-      gap: 6px;
-    }
-    .meta span {
-      padding-left: 6px;
-    }
     .actions {
-      gap: 6px;
+      gap: 8px;
     }
-    .actions :global(a) {
-      padding-inline: 14px;
+    .actions :global(.primary) {
+      padding-inline: 16px;
     }
-  }
-  @media (max-height: 700px) {
-    .hero {
-      padding-block: 84px 36px;
+    .actions :global(.btn) {
+      font-size: 15px;
+    }
+    .meta {
+      font-size: 13px;
     }
   }
   @media (max-width: 800px) {
     .hero {
-      padding-block: 96px 48px;
-      background:
-        radial-gradient(ellipse at 50% 79%, var(--halo, #122f30), transparent 49%), var(--bg);
+      padding-block: 100px 0;
     }
     .stage {
-      display: flex;
-      flex-direction: column;
-      gap: 32px;
-    }
-    .stage :global(.machine) {
-      width: min(91%, 400px);
+      display: grid;
+      justify-items: center;
+      gap: 42px;
     }
     .copy {
+      width: 100%;
       text-align: center;
     }
     h1 {
-      font-size: clamp(39px, 11.8vw, 68px);
+      font-size: clamp(54px, 15vw, 88px);
     }
     p {
-      margin: 18px auto 24px;
+      margin: 20px auto 24px;
       font-size: 16px;
-      max-width: 36ch;
+      max-width: 37ch;
+      text-wrap: balance;
     }
     .actions,
     .meta {
       justify-content: center;
     }
-    .actions :global(a) {
-      font-size: 14px;
-      min-height: 46px;
-      padding-inline: 12px;
+    .actions :global(.btn) {
+      --h: 48px;
+      gap: 8px;
     }
     .meta {
       margin-top: 14px;
-      flex-wrap: wrap;
+      font-size: 12px;
+      gap: 8px;
+    }
+    .meta span {
+      padding-left: 8px;
     }
   }
-  @media (max-width: 360px) {
-    .meta span {
-      display: none;
+  @media (max-width: 365px) {
+    .actions :global(.btn) {
+      font-size: 14px;
+      padding-inline: 10px;
     }
-    .actions :global(a) {
-      padding-inline: 8px;
-      font-size: 13px;
+    .actions {
+      gap: 4px;
+    }
+    .meta {
+      font-size: 11px;
     }
   }
 </style>

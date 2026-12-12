@@ -1,341 +1,239 @@
 ---
-/**
- * Drivers: as duas fontes de um driver novo.
- * Em cima, a placa de vídeo baixa do site da NVIDIA: um fio fino enche enquanto o driver
- * chega, e a versão gira para a nova como um hodômetro, só nos algarismos que mudam, ganhando a
- * cor de pronto. Embaixo, o Windows Update no mesmo padrão: procura, acha três drivers e
- * instala um depois do outro, cada um com o seu fio de download e a versão girando para a nova,
- * na mesma cor de pronto. Sem ícones de visto: a versão nova é o aviso de pronto. O backup e a
- * restauração ficam no texto. Sem JavaScript, tudo já vem atualizado.
- */
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
-import Icon from "@/components/ui/Icon.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
-import { drivers as d } from "@/data/drivers";
-import { parts } from "@/data/parts";
-import { tidy } from "@/lib/format";
-import GraphicsCard from "./GraphicsCard.astro";
-import Version from "./Version.astro";
-
-const gpu = d.gpu;
-const updates = d.windowsUpdate;
+import Logo from "@/components/ui/Logo.astro";
+import Icon from "@/components/ui/Icon.astro";
 ---
 
 <Section id="drivers" label="drivers-title">
   <Split reverse>
     <Fragment slot="text">
-      <SectionHead id="drivers-title" layout="stack" title={d.title} soft={d.soft} />
-      <p class="lead">{tidy(d.lead)}</p>
+      <SectionHead
+        id="drivers-title"
+        layout="stack"
+        title="Vai formatar?"
+        soft="Leve os drivers com você."
+      />
+      <p class="lead">
+        Atualize os drivers pelo CoreBi e salve uma cópia em um pendrive. Depois de reinstalar o
+        Windows, você pode restaurar os drivers mesmo sem internet.
+      </p>
     </Fragment>
-
-    <div
-      class="feed"
-      data-drivers
-      data-status={JSON.stringify(d.status)}
-      role="img"
-      aria-label={`Exemplo: o driver da ${gpu.device} atualizado de ${gpu.installed} para ${gpu.latest}, baixado de ${gpu.source}, e ${updates.length} drivers atualizados pelo Windows Update`}
+    <figure
+      class="backup"
+      data-backup
+      aria-label="Exemplo de restauração de uma cópia dos drivers salva em um pendrive."
     >
-      <!-- a placa de vídeo: o download que vem do site da NVIDIA -->
-      <GraphicsCard />
-      <div class="source nv" aria-hidden="true">
-        <div class="head">
-          <span class="ico" style={`--c:${parts.gpu.color}`}>
-            <Icon name={parts.gpu.icon} />
-          </span>
-          <b class="name">{gpu.device}</b>
-          <span class="sub">
-            {parts.gpu.label} · direto de {gpu.source}
-          </span>
-        </div>
-
-        <!-- a versão e, embaixo, o fio do download, da largura dela -->
-        <div class="version">
-          <Version class="big" from={gpu.installed} to={gpu.latest} />
-          <span class="wire" data-wire>
-            <span class="wire-fill" data-wire-fill></span>
-          </span>
-        </div>
-      </div>
-
-      <!-- o resto do PC: o que o Windows Update achou -->
-      <div class="source wu" aria-hidden="true">
-        <div class="head">
-          <span class="ico" style="--c:var(--text)">
-            <Icon name="download" />
-          </span>
-          <b class="name">Windows Update</b>
-          <span class="sub ticker" data-wu>
-            <span>{d.status.done}</span>
-          </span>
-        </div>
-
-        <!-- um driver por coluna, cada um como a placa de vídeo em escala menor: a versão e o fio -->
-        <ul class="tiles">
-          {updates.map((u) => (
-            <li data-row>
-              <span class="dev">{u.device}</span>
-              <span class="version">
-                <Version class="mid" from={u.installed} to={u.latest} />
-                <span class="wire" data-wire>
-                  <span class="wire-fill" data-wire-fill></span>
-                </span>
-              </span>
-            </li>
+      <svg class="usb" viewBox="0 0 640 340" aria-hidden="true">
+        <defs>
+          <linearGradient id="connector" x2=".06" y2="1">
+            {["#636864", "#e1e3df", "#888f91", "#b5bcbe", "#8e979c", "#f2f6f7", "#64696d"].map(
+              (stop, i) => (
+                <stop offset={i / 6} stop-color={stop} />
+              ),
+            )}
+          </linearGradient>
+          <linearGradient id="drive-edge" x2="0" y2="1">
+            {["#979ea0", "#262d33", "#535a5c", "#303537", "#12171b", "#585e61"].map((stop, i) => (
+              <stop offset={i / 5} stop-color={stop} />
+            ))}
+          </linearGradient>
+          <linearGradient id="drive-case" x1="0" y1=".1" x2=".23" y2=".9">
+            <stop stop-color="#e5e8eb" />
+            <stop offset=".1" stop-color="#aeb7bb" />
+            <stop offset=".4" stop-color="#818b92" />
+            <stop offset=".78" stop-color="#afb6ba" />
+            <stop offset="1" stop-color="#d0d5d8" />
+          </linearGradient>
+          <linearGradient id="drive-lip" x1="0" y1="0" x2="1" y2=".1">
+            <stop stop-color="#f8fafb" />
+            <stop offset=".16" stop-color="#bfc3c7" />
+            <stop offset=".8" stop-color="#e4e7ea" />
+            <stop offset="1" stop-color="#798185" />
+          </linearGradient>
+          <pattern id="machined" width="18" height="7" patternUnits="userSpaceOnUse">
+            <path
+              d="M0 .5H18 M0 3H18 M0 5.5H18"
+              stroke="#12222b"
+              stroke-width=".65"
+              opacity=".16"
+            />
+            <path d="M0 4.5H18" stroke="white" opacity=".28" stroke-width=".7" />
+          </pattern>
+          <path
+            id="shell"
+            fill-rule="evenodd"
+            d="M166 78H506a83 83 0 0 1 0 166H166Q160 244 160 238V84Q160 78 166 78Zm333 83a23 23 0 1 0 46 0a23 23 0 1 0 -46 0"
+          />
+        </defs>
+        <g transform="rotate(-17 320 170)">
+          <rect x="42" y="107" width="152" height="129" rx="3" fill="#4d5154" stroke="#93999b" />
+          <rect
+            x="42"
+            y="96"
+            width="152"
+            height="130"
+            rx="2"
+            fill="url(#connector)"
+            stroke="#e0e6e8"
+          />
+          <rect x="42" y="96" width="152" height="130" fill="url(#machined)" />
+          {[118, 181].map((y) => (
+            <g>
+              <rect
+                x="77"
+                y={y}
+                width="24"
+                height="22"
+                rx="1"
+                fill="#090e12"
+                stroke="#d0d6d5"
+                stroke-width="2"
+              />
+              <rect x="78" y={y + 6} width="22" height="15" fill="#0f556f" />
+            </g>
           ))}
-        </ul>
-      </div>
-    </div>
+          <path d="M114 96V226" stroke="#171d20" opacity=".32" />
+          <rect x="147" y="87" width="22" height="162" rx="3" fill="#131a1e" />
+          <rect x="153" y="85" width="8" height="165" fill="#495056" />
+          <use href="#shell" transform="translate(0 16)" fill="url(#drive-edge)" stroke="#444b4e" />
+          <use href="#shell" transform="translate(0 6)" fill="url(#drive-edge)" />
+          <use href="#shell" fill="url(#drive-case)" stroke="url(#drive-lip)" stroke-width="2" />
+          <use href="#shell" fill="url(#machined)" />
+          <circle cx="522" cy="161" r="24" fill="none" stroke="#616869" stroke-width="2" />
+          <g transform="translate(212 123)" class="stamp">
+            <Logo size={76} />
+            <text x="83" y="56" font-size="52" letter-spacing="-2" fill="#293337" font-weight="600">
+              CoreBi
+            </text>
+          </g>
+          <rect x="187" y="139" width="8" height="44" rx="4" fill="#161d21" stroke="#c5ced1" />
+          <rect class="light" x="189" y="141" width="4" height="40" rx="2" fill="#60f8d8" />
+        </g>
+      </svg>
+      <figcaption>
+        <span class="done">
+          <Icon name="check" />
+        </span>
+        <span data-restore>Drivers restaurados</span>
+      </figcaption>
+    </figure>
   </Split>
 </Section>
-
 <script>
-  import "./drivers.client";
+  import { required, scene, wait } from "@/scripts/motion";
+  const backup = required(document, "[data-backup]");
+  const label = required(backup, "[data-restore]");
+  const complete = label.textContent;
+  function start() {
+    backup.dataset["phase"] = "save";
+    label.textContent = "Salvando os drivers…";
+  }
+  scene(backup, {
+    reset: start,
+    async play() {
+      start();
+      await wait(1450);
+      backup.dataset["phase"] = "restore";
+      label.textContent = "Restaurando os drivers…";
+      await wait(1550);
+      delete backup.dataset["phase"];
+      label.textContent = complete;
+    },
+  });
 </script>
-
 <style>
-  .lead {
-    text-wrap: pretty;
+  .backup {
+    margin: 0 auto;
+    width: min(100%, 580px);
+    text-align: center;
   }
-
-  .feed {
-    display: grid;
-    gap: clamp(16px, 2.8svh, 32px);
-    width: min(100%, 560px);
-    margin-inline: auto;
+  .usb {
+    width: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 24px 18px #0003);
   }
-
-  .nv {
+  .stamp {
+    --logo-core: #293337;
+    --logo-frame: #293337;
+    font-family: var(--font-display);
+  }
+  .light {
+    filter: drop-shadow(0 0 5px #5cffe1);
+  }
+  figcaption {
+    margin-top: 36px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .nv .version {
-    margin-top: 8px;
-  }
-  /* --- o cabeçalho de cada fonte: ícone, nome e de onde vem --- */
-  .head {
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    grid-template-areas:
-      "ico name"
-      "ico sub";
-    column-gap: 14px;
-    row-gap: 2px;
-    align-items: baseline;
-  }
-
-  .ico {
-    grid-area: ico;
-    align-self: center;
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    color: var(--c);
-  }
-
-  .ico :global(.icon) {
-    width: 26px;
-    height: 26px;
-  }
-
-  .name {
-    grid-area: name;
-    font: 500 var(--fs-lg) / 1.25 var(--font-display);
+    justify-content: center;
+    gap: 12px;
+    font: 500 18px/1 var(--font-display);
     color: var(--ink);
   }
-
-  .sub {
-    grid-area: sub;
-    font-size: var(--fs-sm);
-    color: var(--faint);
-  }
-
-  /* um texto que troca: as frases ocupam o mesmo lugar, a velha saindo e a nova chegando */
-  .ticker {
-    display: inline-grid;
-    justify-self: start;
-  }
-
-  .ticker > :global(span) {
-    grid-area: 1 / 1;
-    white-space: nowrap;
-  }
-
-  /* --- a versão da placa de vídeo, grande, e o fio do download embaixo dela --- */
-  .version {
-    display: inline-grid;
-    justify-items: stretch;
-    row-gap: 6px;
-    margin-top: clamp(10px, 2svh, 20px);
-  }
-
-  .version :global(.big) {
-    font: 600 clamp(44px, 6.4svh, 68px) / 1 var(--font-num);
-    letter-spacing: -0.02em;
-    color: var(--signal-hi);
-    transition: color 700ms var(--ease-out);
-  }
-
-  .wire {
-    display: block;
-    height: 2px;
-    overflow: hidden;
-    border-radius: 1px;
-    background: var(--edge-2);
-    opacity: 0;
-  }
-
-  .wire-fill {
-    display: block;
-    height: 100%;
+  .done {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    color: var(--on-signal);
     background: var(--signal);
-    transform-origin: left center;
+    border-radius: 50%;
+  }
+  .done :global(.icon) {
+    width: 16px;
+    height: 16px;
+    stroke-width: 2.6;
+  }
+  [data-phase] .done {
+    background: none;
+    border: 2px solid var(--edge-3);
+    border-top-color: var(--signal-hi);
+  }
+  [data-phase] .done :global(.icon) {
+    display: none;
   }
 
-  /* --- o Windows Update: um driver por coluna, no padrão da placa de vídeo --- */
-  .wu {
-    padding-top: clamp(20px, 3svh, 32px);
-    border-top: 1px solid var(--edge-2);
-  }
-
-  .tiles {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: clamp(16px, 2vw, 28px);
-    margin: clamp(14px, 2.4svh, 24px) 0 0;
-    padding: 0 0 0 46px;
-    list-style: none;
-  }
-
-  .tiles li {
-    display: grid;
-    align-content: start;
-    row-gap: 8px;
-    min-width: 0;
-  }
-
-  .dev {
-    overflow: hidden;
-    font-size: var(--fs-sm);
-    color: var(--muted);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* o fio da largura da versão, como na placa de vídeo, e não da coluna toda */
-  .tiles .version {
-    justify-self: start;
-    margin-top: 0;
-  }
-
-  .tiles :global(.mid) {
-    font: 600 clamp(22px, 3.3svh, 30px) / 1 var(--font-num);
-    letter-spacing: -0.01em;
-    color: var(--signal-hi);
-    transition: color 600ms var(--ease-out);
-  }
-
-  /* --- o começo da cena, montado fora da tela: as versões instaladas, ainda sem cor --- */
-  .feed[data-state] .version :global(.big.old) {
-    color: var(--muted);
-  }
-
-  .feed[data-state] .tiles :global(.mid.old) {
-    color: var(--muted);
-  }
-
-  .feed[data-state="start"] :global(.ver) {
-    transition: none;
-  }
-
-  /* a cor de pronto chega com os algarismos novos: começa quando a fita já está andando */
-  .feed[data-state="run"] .version :global(.big) {
-    transition-delay: 220ms;
-  }
-
-  .feed[data-state="run"] .tiles :global(.mid) {
-    transition-delay: 160ms;
-  }
-
-  /* os drivers que o Windows Update ainda não achou: o lugar fica guardado, nada anda */
-  .feed[data-state] .tiles li:not(.found) {
-    opacity: 0;
-  }
-
-  @media (max-width: 560px) {
-    .feed {
-      gap: 28px;
+  @media (prefers-reduced-motion: no-preference) {
+    [data-phase] .done {
+      animation: spin 0.72s linear infinite;
     }
-
-    .name {
-      font-size: var(--fs-base);
+    [data-phase] .light {
+      animation: blink 0.26s 12 alternate;
     }
-
-    .ico {
-      width: 28px;
-      height: 28px;
+    .backup:not([data-phase]) .done {
+      animation: confirm 0.45s var(--ease-out);
     }
-
-    .ico :global(.icon) {
-      width: 22px;
-      height: 22px;
+    @keyframes blink {
+      to {
+        opacity: 0.25;
+      }
     }
-
-    .head {
-      grid-template-columns: 28px minmax(0, 1fr);
-      column-gap: 12px;
+    @keyframes confirm {
+      from {
+        transform: scale(0.65);
+      }
+      55% {
+        transform: scale(1.12);
+      }
     }
-
-    /* no celular, um driver por linha: o nome à esquerda e a versão à direita */
-    .tiles {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 14px;
-      padding-left: 0;
-    }
-
-    .tiles li {
-      grid-template-columns: minmax(0, 1fr) auto;
-      column-gap: 14px;
-      align-items: center;
-    }
-
-    .tiles :global(.mid) {
-      font-size: var(--fs-lg);
-    }
-
-    .wu {
-      padding-top: 28px;
+    @supports (animation-timeline: view()) {
+      .usb {
+        animation: arrive linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 100%;
+      }
+      @keyframes arrive {
+        from {
+          transform: translateY(32px) rotate(8deg) scale(0.94);
+        }
+      }
     }
   }
-
   @media (max-width: 639px) {
-    .nv .version :global(.big) {
-      font-size: clamp(28px, 8.8vw, 44px);
-    }
-    .nv .sub {
-      font-size: 12px;
-    }
-    .nv .head {
-      grid-template-columns: auto;
-      grid-template-areas: "name" "sub";
-    }
-    .nv .ico {
-      display: none;
-    }
-    .feed {
-      gap: 16px;
-    }
-    .wu {
-      padding-top: 20px;
-    }
-  }
-  @media (min-width: 961px) and (max-height: 730px) {
-    .feed :global(.card) {
-      max-height: 26svh;
-      margin-bottom: 0;
+    figcaption {
+      font-size: 16px;
+      margin-top: 24px;
     }
   }
 </style>

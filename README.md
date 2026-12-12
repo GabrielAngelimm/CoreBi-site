@@ -31,9 +31,9 @@ npm run dev        # http://localhost:4321, recarrega ao salvar
 
 A página em `src/pages/index.astro` segue a ordem das nove cenas e termina com a instalação, as dúvidas e o download. Os dados das demonstrações são locais. Esta página não mede o computador de quem a visita.
 
-- `src/components/sections/hero/Chip.astro` desenha a vista em camadas do processador. As camadas se separam na abertura.
+- `src/components/sections/hero/Cooler.astro` desenha a ventoinha e o visor com uma leitura de temperatura de exemplo.
 - `src/config/site.ts` define os nomes e a ordem usados na navegação.
-- `src/components/sections/` reúne a placa-mãe, a gravação no SSD, a medição de rede, o OverlayBi, o benchmark, a comparação de refrigeração e as filas de drivers e aplicativos. Cada seção tem seus próprios dados e tempos. A imagem do jogo vem de `src/assets/valley.webp`.
+- `src/components/sections/` reúne a placa-mãe, a leitura de vida útil do SSD, a medição de rede, o OverlayBi, o benchmark, a comparação de refrigeração, a restauração de drivers e a instalação de aplicativos. Cada seção tem seus próprios dados e tempos. A imagem do jogo vem de `src/assets/valley.webp`.
 - `src/scripts/motion.ts` inicia cada cena ao entrar na tela. Quem volta encontra o resultado. Com movimento reduzido, o resultado aparece diretamente.
 - `src/styles/` contém o tema grafite inicial e a variante clara. A preferência é salva no navegador quando disponível.
 - `src/layouts/BaseLayout.astro` reúne os metadados e o carregamento das fontes. Para atualizar a imagem de compartilhamento, rode `npm run build` e `npm run og` e inclua o novo JPEG no próximo build.
@@ -76,7 +76,7 @@ O CI (`.github/workflows/ci.yml`) roda em todo PR:
 2. Playwright em três telas (1920×1080, 1366×768 e celular), depois do build:
    - **em todas:** página sem erros no console, links de download válidos, todas as seções visíveis, nenhuma rolagem lateral de 320 a 1920 px, abrir uma pergunta do FAQ fechando a que estava aberta, o teste de carga parando o cooler fraco sozinho, nenhuma peça da placa dos sensores encostando na outra e as quatro lidas assentando no lugar, a fila de apps acabando com os dez instalados, cada cena tocando uma vez (quem volta encontra a seção como ela terminou), botão Copiar, links antigos do celular, movimento reduzido, todo número com algarismos de largura fixa, nada pulando ao carregar em 4G lento, o fundo da folha fechando só com um toque que começa nele e, no Windows, baixar sem aviso;
    - **só no computador:** o Tab pulando para o conteúdo, as abas da instalação, o cabeçalho com vidro, a seção acesa e o menu parando a seção sob o cabeçalho, cada seção do tamanho da tela e, nas perguntas, o título parado com qualquer resposta aberta;
-   - **só no celular:** download e GitHub na primeira tela, montagem do chip, o Sobre como lista, os passos da instalação em lista, a folha de seções, o botão de seções do tamanho do nome, o arraste da folha (curto e lento volta, peteleco fecha, pegar no meio da descida traz de volta), o aviso de que o CoreBi é para o PC e o Enviar o link para o PC.
+   - **só no celular:** download e GitHub na primeira tela, visor de temperatura, o Sobre como lista, os passos da instalação em lista, a folha de seções, o botão de seções do tamanho do nome, o arraste da folha (curto e lento volta, peteleco fecha, pegar no meio da descida traz de volta), o aviso de que o CoreBi é para o PC e o Enviar o link para o PC.
 
    As capturas de cada seção ficam no relatório do job.
 

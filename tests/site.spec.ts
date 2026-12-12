@@ -60,7 +60,7 @@ test.describe("página inicial", () => {
     const errors = collectErrors(page);
     await page.goto("/");
     await expect(page).toHaveTitle(/CoreBi/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Monitore, teste");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Seu PC em\s*tempo real\./);
     await page.waitForLoadState("networkidle");
     expect(errors).toEqual([]);
   });
@@ -159,10 +159,8 @@ test.describe("página inicial", () => {
     await expect(page.locator('[data-state="start"], [data-state="pile"]')).toHaveCount(0);
     await expect(page.locator('#monitoramento [data-read="cpu"] [data-value]')).not.toHaveText("0");
     await expect(page.locator("#discos [data-life]")).toHaveText("94");
-    // os drivers já vêm atualizados: cada versão mostra a nova, sem fita montada
-    for (const ver of await page.locator("#drivers [data-ver]").all()) {
-      await expect(ver).toHaveText((await ver.getAttribute("data-to")) ?? "");
-    }
+    await expect(page.locator("#drivers [data-restore]")).toHaveText("Drivers restaurados");
+    await expect(page.locator("#abertura [data-temperature]")).toHaveText("61");
   });
 
   test("no teste de carga, o cooler fraco para sozinho e o bom vai até o fim", async ({ page }) => {
@@ -227,22 +225,19 @@ test.describe("página inicial", () => {
     }
   });
 
-  test("na formatação, o botão vira o trilho e a fila acaba com os dez apps instalados", async ({
-    page,
-  }) => {
+  test("na pasta, a fila termina com os dez apps instalados", async ({ page }) => {
     await page.goto("/");
     const pack = page.locator("#apps [data-apps]");
     await page
       .locator("#apps")
       .evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
-    // o clique vira o trilho e a fila corre; a cena termina no mesmo estado que o HTML traz
+    // O status acompanha a fila e a pasta termina com todos os ícones em cores.
     await expect(pack).toHaveAttribute("data-state", "run", { timeout: 5_000 });
     await expect(pack).not.toHaveAttribute("data-state", /./, { timeout: 8_000 });
-    await expect(pack.locator("[data-cta]")).toBeHidden();
+    await expect(pack.locator("[data-current]")).toBeHidden();
     await expect(pack.locator("[data-finish]")).toHaveCSS("opacity", "1");
     await expect(pack.locator("[data-n]")).toHaveText("10");
-    for (const seg of await pack.locator("[data-seg]").all())
-      await expect(seg).toHaveCSS("transform", "none");
+    await expect(pack.locator("[data-tile].ok")).toHaveCount(10);
   });
 
   test("cada cena toca uma vez: quem volta encontra a seção como ela terminou", async ({
@@ -271,7 +266,7 @@ test.describe("página inicial", () => {
     await visit("apps");
     await page.waitForTimeout(600);
     await expect(pack).not.toHaveAttribute("data-state", /./);
-    await expect(pack.locator("[data-cta]")).toBeHidden();
+    await expect(pack.locator("[data-current]")).toBeHidden();
     await expect(pack.locator("[data-n]")).toHaveText("10");
     expect(await apps.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
     await visit("monitoramento");
@@ -285,8 +280,6 @@ test.describe("página inicial", () => {
   test("todo número usa algarismos de largura fixa", async ({ page }) => {
     await page.goto("/");
     // o atalho `font:` de um componente zera o font-variant-numeric; `.num` tem de vencer sempre
-    // a cena dos drivers troca as células das versões ao entrar; uma célula que já saiu da
-    // página não tem estilo calculado, então só contam as que continuam nela
     const proportional = await page.locator(".num, .num *").evaluateAll((els) =>
       els
         .filter((el) => el.isConnected)
@@ -435,10 +428,10 @@ test.describe("computador", () => {
 test.describe("celular", () => {
   test.skip(({ isMobile }) => !isMobile, "só no celular");
 
-  test("as ações principais cabem na primeira tela e o chip fica visível", async ({ page }) => {
+  test("as ações principais cabem na primeira tela e o visor fica visível", async ({ page }) => {
     await page.goto("/");
     const hero = page.locator("#abertura");
-    await expect(hero.locator(".chip")).toBeInViewport();
+    await expect(hero.locator(".lcd")).toBeInViewport();
     const height = page.viewportSize()?.height ?? 0;
     for (const button of await hero.locator(".actions > *").all()) {
       await expect(button).toBeVisible();
@@ -644,15 +637,18 @@ test.describe("celular", () => {
   });
 });
 
-test("montagem do chip, tema e OverlayBi", async ({ page }) => {
+test("leitura de temperatura, tema e OverlayBi", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".machine button, [data-repeat]")).toHaveCount(0);
-  await expect(page.locator(".chip .plane")).toHaveCount(3);
+  await expect(page.locator("#abertura [data-temperature]")).toHaveText("61");
+  await expect(page.locator("#abertura .rotor")).toBeVisible();
   const theme = page.getByRole("button", { name: "Tema claro" });
   await theme.click();
   await page.reload();
   await expect(theme).toHaveAttribute("aria-pressed", "true");
   await page.locator("#jogos").evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
+  const screen = await page.locator("#jogos .screen").boundingBox();
+  const overlay = await page.locator("#overlay").boundingBox();
+  expect(overlay && screen && overlay.width / screen.width).toBeLessThan(0.42);
   const toggle = page.getByRole("switch");
   await toggle.click();
   await expect(page.locator("#overlay")).toBeHidden();
