@@ -23,7 +23,7 @@ const verdict = tidy(t.verdict)
     layout="center"
     title="O lag vem do Wi-Fi"
     soft="ou da operadora?"
-    lead="O CoreBi mede o ping até o roteador e até a internet, depois testa download e upload. Tudo em meio minuto."
+    lead="Compare o ping até o roteador e até a internet. Depois, confira as velocidades de download e upload."
   />
 
   <div
@@ -150,7 +150,7 @@ const verdict = tidy(t.verdict)
     --lit: var(--signal-hi);
     display: grid;
     justify-items: center;
-    max-width: 880px;
+    max-width: 960px;
     margin: clamp(36px, 7svh, 80px) auto 0;
   }
 
@@ -192,10 +192,10 @@ const verdict = tidy(t.verdict)
   }
 
   /*
-   * A luz que corre no fio: uma faixa um pouco maior que o trecho, com a ponta da frente
-   * esmaecida. Ela entra pela esquerda (translateX) e, parada no fim, a ponta suave fica escondida
-   * além do trecho, embaixo do próximo ponto.
-   */
+     * A luz que corre no fio: uma faixa um pouco maior que o trecho, com a ponta da frente
+     * esmaecida. Ela entra pela esquerda (translateX) e, parada no fim, a ponta suave fica escondida
+     * além do trecho, embaixo do próximo ponto.
+     */
   .fill {
     --front: 64px;
     display: block;
@@ -278,10 +278,29 @@ const verdict = tidy(t.verdict)
   /* --- a velocidade --- */
   .speeds {
     display: flex;
-    gap: clamp(48px, 8vw, 120px);
-    margin-top: clamp(28px, 5svh, 56px);
+    gap: clamp(76px, 13vw, 206px);
+    margin-top: clamp(36px, 6.4svh, 76px);
+    position: relative;
   }
-
+  .speeds::after {
+    content: "";
+    position: absolute;
+    inset: 6% auto 6% 50%;
+    width: 1px;
+    background: var(--edge-2);
+  }
+  @media (min-width: 760px) {
+    .test .node b,
+    .test .label {
+      font-size: 16px;
+    }
+    .test .value b {
+      font-size: clamp(44px, 6.5svh, 66px);
+    }
+    .test .speed {
+      gap: 10px;
+    }
+  }
   .speed {
     display: grid;
     justify-items: center;
@@ -300,7 +319,7 @@ const verdict = tidy(t.verdict)
     width: 16px;
     height: 16px;
     fill: none;
-    stroke: var(--net);
+    stroke: var(--signal-hi);
     stroke-width: 1.75;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -335,10 +354,10 @@ const verdict = tidy(t.verdict)
   }
 
   /*
-   * O começo do teste (o script põe `data-state` enquanto a cena roda): o fio apagado, os
-   * pontos sem resposta, o ping num traço e a velocidade em zero, tudo um tom abaixo. Sem o
-   * atributo vale o fim, que é o que o HTML traz.
-   */
+     * O começo do teste (o script põe `data-state` enquanto a cena roda): o fio apagado, os
+     * pontos sem resposta, o ping num traço e a velocidade em zero, tudo um tom abaixo. Sem o
+     * atributo vale o fim, que é o que o HTML traz.
+     */
   .test[data-state] .fill {
     transform: translateX(-100%);
   }
@@ -377,9 +396,9 @@ const verdict = tidy(t.verdict)
   }
 
   /*
-   * celular: tudo alinha à esquerda, como nas outras seções. Só o caminho fica de ponta a ponta;
-   * a velocidade vira duas colunas, como as leituras dos sensores, e o veredito fecha embaixo
-   */
+     * celular: tudo alinha à esquerda, como nas outras seções. Só o caminho fica de ponta a ponta;
+     * a velocidade vira duas colunas, como as leituras dos sensores, e o veredito fecha embaixo
+     */
   @media (max-width: 639px) {
     #rede :global(.section-head.center) {
       justify-items: start;

@@ -119,9 +119,8 @@ function arrive(read: HTMLElement, delay: number): void {
 /** O tom da peça segue o número, de leve: um pouco mais forte quando ele sobe. */
 function heatOf(hook: Hook, value: number): void {
   const spec = live[hook];
-  const base = hook === "gpu" ? 0.16 : 0.34;
-  const level = base * (1 + ((value - spec.base) / spec.spread) * 0.18);
-  for (const piece of piecesOf(hook)) piece.style.setProperty("--heat", level.toFixed(3));
+  const level = 1 + ((value - spec.base) / spec.spread) * 0.18;
+  for (const piece of piecesOf(hook)) piece.style.setProperty("--pulse", level.toFixed(3));
 }
 
 function reset(): void {
@@ -132,7 +131,7 @@ function reset(): void {
   delete board.dataset["live"];
   // o tom e os medidores voltam aos valores do HTML, os mesmos em que a cena termina
   for (const piece of model.querySelectorAll<SVGGElement>("[data-piece]"))
-    piece.style.removeProperty("--heat");
+    piece.style.removeProperty("--pulse");
   board.dataset["state"] = "start";
 }
 

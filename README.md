@@ -31,10 +31,10 @@ npm run dev        # http://localhost:4321, recarrega ao salvar
 
 A página em `src/pages/index.astro` segue a ordem das nove cenas e termina com a instalação, as dúvidas e o download. Os dados das demonstrações são locais. Esta página não mede o computador de quem a visita.
 
-- `src/components/sections/hero/Chip.astro` desenha a vista em camadas do processador. O botão alterna a montagem.
-- `src/config/site.ts` define os nomes e a ordem usados na navegação e na régua de progresso em `layout/SceneBar.astro`.
+- `src/components/sections/hero/Chip.astro` desenha a vista em camadas do processador. As camadas se separam na abertura.
+- `src/config/site.ts` define os nomes e a ordem usados na navegação.
 - `src/components/sections/` reúne a placa-mãe, a gravação no SSD, a medição de rede, o OverlayBi, o benchmark, a comparação de refrigeração e as filas de drivers e aplicativos. Cada seção tem seus próprios dados e tempos. A imagem do jogo vem de `src/assets/valley.webp`.
-- `src/scripts/motion.ts` inicia cada cena ao entrar na tela. Quem volta encontra o resultado e pode repetir a animação. Com movimento reduzido, o resultado aparece diretamente.
+- `src/scripts/motion.ts` inicia cada cena ao entrar na tela. Quem volta encontra o resultado. Com movimento reduzido, o resultado aparece diretamente.
 - `src/styles/` contém o tema grafite inicial e a variante clara. A preferência é salva no navegador quando disponível.
 - `src/layouts/BaseLayout.astro` reúne os metadados e o carregamento das fontes. Para atualizar a imagem de compartilhamento, rode `npm run build` e `npm run og` e inclua o novo JPEG no próximo build.
 

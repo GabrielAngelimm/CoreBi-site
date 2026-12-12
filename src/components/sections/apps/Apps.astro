@@ -6,7 +6,7 @@
  * à frente, a cor sobe de baixo até cobrir o ícone e o trecho dele no trilho enche no mesmo
  * compasso. Em cima do trilho, o letreiro mostra o app da vez e a conta "N de 10" acompanha; no
  * fim, o letreiro pousa em quantos chegaram e o visto aparece. Sem JavaScript, ou com movimento
- * reduzido, fica o fim: tudo colorido e o trilho cheio.
+ * reduzido, fica o fim: todos os ícones coloridos e marcados.
  */
 import { Image } from "astro:assets";
 import Section from "@/components/layout/Section.astro";
@@ -33,7 +33,7 @@ const names = queue.map((a) => a.name);
       />
       <p class="lead">
         {tidy(
-          "Escolha seus apps preferidos e clique em Instalar. Cada\u00a0um vem do site oficial e se instala sozinho, sem nenhum\u00a0Avançar. Pegue um café, que o CoreBi cuida do\u00a0resto.",
+          "Marque os programas que você usa e clique em Instalar. O CoreBi organiza a fila e o WinGet instala um por vez, sem você precisar abrir cada instalador.",
         )}
       </p>
     </Fragment>
@@ -44,34 +44,40 @@ const names = queue.map((a) => a.name);
       role="img"
       aria-label={`Exemplo: ${names.join(", ")}, instalados um por vez pelo CoreBi`}
     >
-      <!-- o pacote: cada app no seu lugar, na ordem em que vai instalar -->
-      <ol class="grid" aria-hidden="true">
-        {queue.map((app, i) => (
-          <li class="tile" data-tile={i}>
-            <span class="plate">
-              <span class="art">
-                <Image
-                  src={app.icon}
-                  alt=""
-                  width={64}
-                  height={64}
-                  class="icon gray"
-                  loading="lazy"
-                />
-                <Image
-                  src={app.icon}
-                  alt=""
-                  width={64}
-                  height={64}
-                  class="icon color"
-                  loading="lazy"
-                />
+      <div class="folder" aria-hidden="true">
+        <div class="folder-tab">Meus apps</div>
+        <!-- o pacote: cada app no seu lugar, na ordem em que vai instalar -->
+        <ol class="grid" aria-hidden="true">
+          {queue.map((app, i) => (
+            <li class="tile" data-tile={i} style={`--i:${i}`}>
+              <span class="plate">
+                <span class="art">
+                  <Image
+                    src={app.icon}
+                    alt=""
+                    width={64}
+                    height={64}
+                    class="icon gray"
+                    loading="lazy"
+                  />
+                  <Image
+                    src={app.icon}
+                    alt=""
+                    width={64}
+                    height={64}
+                    class="icon color"
+                    loading="lazy"
+                  />
+                </span>
+                <span class="badge">
+                  <Icon name="check" />
+                </span>
               </span>
-            </span>
-            <span class="name">{app.name}</span>
-          </li>
-        ))}
-      </ol>
+              <span class="name">{app.name}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
 
       <!--
         a fila: a frase da vez e, embaixo, o trilho, com um trecho por app. Antes do clique, o botão
@@ -134,11 +140,128 @@ const names = queue.map((a) => a.name);
     --icon: 40px;
     --bar-h: 56px;
     display: grid;
-    gap: 40px;
-    width: min(100%, 560px);
+    gap: 22px;
+    width: min(100%, 610px);
     margin-inline: auto;
   }
 
+  .folder {
+    position: relative;
+    isolation: isolate;
+    padding-top: 44px;
+    --folder: color-mix(in srgb, var(--signal) 27%, var(--panel));
+  }
+  .folder-tab {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 36%;
+    height: 65px;
+    padding: 13px 0 0 6%;
+    color: var(--ink);
+    font: 500 15px var(--font-display);
+    background: var(--folder);
+    border-radius: 17px 12px 0 0;
+    box-shadow: inset 0 1px #ffffff36;
+  }
+  .folder-tab:before {
+    content: "";
+    position: absolute;
+    inset: 0 -23px 0 auto;
+    width: 48px;
+    background: inherit;
+    transform: skew(39deg);
+    border-radius: 0 9px 0 0;
+    z-index: -1;
+    box-shadow: inset 0 1px #ffffff36;
+  }
+  .folder:before,
+  .folder:after {
+    content: "";
+    position: absolute;
+    inset: 25px 0 18px 0;
+    background: var(--folder);
+    border-radius: 16px;
+    z-index: -2;
+    box-shadow: inset 0 1px #ffffff26;
+  }
+  .folder:after {
+    inset: 35px 3% 16px 3%;
+    background: color-mix(in srgb, var(--signal) 14%, var(--panel));
+    z-index: -1;
+  }
+  .folder .grid {
+    position: relative;
+    background: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--signal) 12%, var(--panel)),
+      var(--panel) 95%
+    );
+    padding: 36px 4%;
+    border-radius: 18px;
+    box-shadow:
+      inset 0 1px 0 #ffffff29,
+      inset 0 0 0 1px var(--edge-2),
+      0 12px 24px #0001;
+    transform-origin: bottom;
+  }
+  .plate {
+    position: relative;
+  }
+  .badge {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    background: var(--signal);
+    color: var(--on-signal);
+    width: 20px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--panel);
+    transition: transform 0.27s cubic-bezier(0.2, 0.8, 0.24, 1.5);
+  }
+  .badge :global(.icon) {
+    width: 64%;
+    height: 64%;
+    stroke-width: 3;
+  }
+  .pack[data-state] .tile:not(.ok) .badge {
+    transform: scale(0);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .pack[data-state="start"] .tile {
+      opacity: 0;
+      transform: translateY(16px) scale(0.86);
+    }
+    .tile {
+      transition:
+        opacity 0.25s calc(var(--i) * 35ms),
+        transform 0.48s var(--ease-out) calc(var(--i) * 35ms);
+    }
+    .pack[data-state="fold"] .grid {
+      animation: open-folder 0.68s var(--ease-out);
+    }
+    @keyframes open-folder {
+      from {
+        transform: perspective(900px) rotateX(-12deg);
+      }
+    }
+  }
+  @media (max-width: 639px) {
+    .folder .grid {
+      padding: 24px 2%;
+      column-gap: 3px;
+    }
+    .folder-tab {
+      font-size: 13px;
+      padding-left: 5%;
+    }
+    .badge {
+      width: 14px;
+    }
+  }
   /* --- o pacote --- */
   .grid {
     display: grid;
@@ -163,7 +286,7 @@ const names = queue.map((a) => a.name);
     width: var(--plate);
     height: var(--plate);
     border-radius: var(--r-lg);
-    background: var(--fill);
+    background: color-mix(in srgb, var(--bg) 55%, transparent);
     box-shadow:
       inset 0 0 0 1px var(--edge),
       var(--highlight);
@@ -240,6 +363,12 @@ const names = queue.map((a) => a.name);
     height: var(--rail);
   }
 
+  .pack:not([data-state]) .rail {
+    opacity: 0;
+  }
+  .rail {
+    transition: opacity 0.25s;
+  }
   .seg {
     overflow: hidden;
     border-radius: 999px;
@@ -270,10 +399,10 @@ const names = queue.map((a) => a.name);
   }
 
   /*
-   * A janela do letreiro tem 2 em, e cada frase também: a letra fica no miolo, de 0,69 em
-   * (topo das maiúsculas) a 1,61 em (fundo do p e do y). A máscara esmaece só as bordas, então
-   * a frase que sai some subindo, a que chega aparece vindo de baixo, e a parada fica inteira.
-   */
+     * A janela do letreiro tem 2 em, e cada frase também: a letra fica no miolo, de 0,69 em
+     * (topo das maiúsculas) a 1,61 em (fundo do p e do y). A máscara esmaece só as bordas, então
+     * a frase que sai some subindo, a que chega aparece vindo de baixo, e a parada fica inteira.
+     */
   .what {
     flex: 1;
     min-width: 0;
@@ -346,10 +475,10 @@ const names = queue.map((a) => a.name);
   }
 
   /*
-   * o botão Instalar, por cima da fila até o clique. Depois do clique, o script o achata até a
-   * altura do trilho, no lugar dele, com a cor escorrendo até a do trilho vazio, e o apaga em cima
-   * do trilho: só as frestas entre os trechos se abrem
-   */
+     * o botão Instalar, por cima da fila até o clique. Depois do clique, o script o achata até a
+     * altura do trilho, no lugar dele, com a cor escorrendo até a do trilho vazio, e o apaga em cima
+     * do trilho: só as frestas entre os trechos se abrem
+     */
   .cta {
     position: absolute;
     inset: 0;
@@ -359,9 +488,9 @@ const names = queue.map((a) => a.name);
     color: var(--on-signal);
     visibility: hidden;
     /*
-     * a forma de pílula vem do recorte, não da borda: o script desce o topo do recorte, e o que
-     * sobra é sempre uma pílula inteira, com as pontas redondas, até a espessura do trilho
-     */
+       * a forma de pílula vem do recorte, não da borda: o script desce o topo do recorte, e o que
+       * sobra é sempre uma pílula inteira, com as pontas redondas, até a espessura do trilho
+       */
     clip-path: inset(0 round var(--r-pill));
   }
 
@@ -383,9 +512,9 @@ const names = queue.map((a) => a.name);
   }
 
   /*
-   * antes do clique, a fila fica escondida atrás do botão; a frase aparece enquanto ele desce e o
-   * trilho só quando ele já está achatado em cima dele
-   */
+     * antes do clique, a fila fica escondida atrás do botão; a frase aparece enquanto ele desce e o
+     * trilho só quando ele já está achatado em cima dele
+     */
   .pack[data-state="start"] .line,
   .pack[data-state="start"] .rail,
   .pack[data-state="fold"] .rail {
@@ -428,7 +557,7 @@ const names = queue.map((a) => a.name);
   /* celular: os ícones um pouco menores, com mais ar entre eles */
   @media (max-width: 639px) {
     .pack {
-      --plate: 48px;
+      --plate: min(48px, 13vw);
       --icon: 26px;
       gap: 24px;
     }

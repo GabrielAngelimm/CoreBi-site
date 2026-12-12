@@ -16,7 +16,7 @@ try {
     await page.addStyleTag({
       content: `
     section:not(.hero),footer,header,.actions,.meta,.hero p{display:none!important}
-    .hero{padding:0!important}.hero .copy{display:grid;gap:24px}.next,.machine button{display:none!important}
+    .hero{padding:0!important}.hero .copy{display:grid;gap:24px}
     .hero h1{font-size:70px!important;line-height:1.03}
     .copy .brand{font-size:36px;gap:10px}
     .copy .brand .logo{width:54px}

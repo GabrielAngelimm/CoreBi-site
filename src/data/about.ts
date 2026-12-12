@@ -12,8 +12,8 @@ export const replacedTools: readonly { label: string; part: Part; icon?: IconNam
 ];
 
 export const facts: readonly { value: string; text: string }[] = [
-  { value: "14", text: "páginas, do monitoramento às ferramentas" },
-  { value: "6", text: "benchmarks de processador, placa\u00a0de\u00a0vídeo, memória e disco" },
-  { value: "73", text: "apps prontos para instalar pelo winget" },
-  { value: "0", text: "servidores, e nada sai do PC sem você pedir" },
+  { value: "14", text: "páginas em um só app" },
+  { value: "6", text: "benchmarks de hardware" },
+  { value: "73", text: "apps para instalar via WinGet" },
+  { value: "0", text: "contas para criar" },
 ];

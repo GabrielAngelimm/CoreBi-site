@@ -6,7 +6,6 @@
  * `stage` é o palco do app (Jogos), um degrau mais escuro que a página.
  */
 import SceneArt from "./SceneArt.astro";
-import SceneBar from "./SceneBar.astro";
 interface Props {
   id: string;
   label: string;
@@ -27,11 +26,10 @@ const { id, label, tone = "page", class: className, ...rest } = Astro.props;
   aria-labelledby={label}
   {...rest}
 >
-  {["monitoramento", "discos", "rede", "benchmark", "teste"].includes(id) && <SceneArt id={id} />}
+  {["monitoramento", "discos", "rede", "benchmark"].includes(id) && <SceneArt id={id} />}
   <div class="wrap">
     <slot />
   </div>
-  <SceneBar id={id} />
 </section>
 
 <style>
@@ -90,26 +88,7 @@ const { id, label, tone = "page", class: className, ...rest } = Astro.props;
       transparent 62%
     );
   }
-  #teste {
-    background: radial-gradient(
-      ellipse at bottom right,
-      color-mix(in srgb, var(--gpu) 14%, transparent),
-      transparent 68%
-    );
-  }
   #drivers {
     background: var(--panel);
-  }
-  #apps {
-    background: radial-gradient(
-      ellipse at 70% 57%,
-      color-mix(in srgb, var(--memory) 10%, transparent),
-      transparent 55%
-    );
-  }
-  @media (min-width: 1024px) and (min-height: 720px) {
-    .section:has(.wrap + div) {
-      padding-block: var(--header-space) 66px;
-    }
   }
 </style>

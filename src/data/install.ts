@@ -7,25 +7,25 @@ export const installSteps = [
   {
     id: "conferir",
     title: "Baixe e confira",
-    text: "Rode o comando no PowerShell, na pasta do download, e veja se o código bate.",
+    text: "Na pasta do download, use o PowerShell para comparar o SHA256 do arquivo.",
     ms: 8000,
   },
   {
     id: "aviso",
-    title: "Passe pelo aviso",
-    text: "O instalador não tem assinatura paga, então o Windows dá um susto. É normal.",
+    title: "Verifique o aviso",
+    text: "O instalador não é assinado. Se o Windows exibir um alerta, confira a origem do arquivo.",
     ms: 7500,
   },
   {
     id: "extras",
     title: "Escolha os extras",
-    text: "Dois extras grátis, já marcados. Desmarque se não quiser.",
+    text: "PawnIO para os sensores e RTSS para o overlay em tela cheia. Ambos são opcionais.",
     ms: 6500,
   },
   {
     id: "pronto",
     title: "Pronto para usar",
-    text: "O CoreBi abre já lendo os sensores. Sem conta e sem configurar nada.",
+    text: "Abra o CoreBi e veja as primeiras leituras dos sensores. Não precisa criar conta.",
   },
 ] as const;
 

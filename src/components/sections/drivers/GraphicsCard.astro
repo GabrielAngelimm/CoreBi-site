@@ -1,0 +1,91 @@
+---
+import Logo from "@/components/ui/Logo.astro";
+---
+
+<svg class="card" viewBox="0 0 520 217" aria-hidden="true">
+  <defs>
+    <linearGradient id="shroud" x2=".36" y2="1">
+      <stop stop-color="#79828a" />
+      <stop offset=".17" stop-color="#434b53" />
+      <stop offset=".67" stop-color="#222931" />
+      <stop offset="1" stop-color="#101417" />
+    </linearGradient>
+    <linearGradient id="alloy" x2="1" y2=".22">
+      <stop stop-color="#666e74" />
+      <stop offset=".31" stop-color="#c9d1d4" />
+      <stop offset=".49" stop-color="#747d82" />
+      <stop offset=".8" stop-color="#393f42" />
+      <stop offset="1" stop-color="#afb8be" />
+    </linearGradient>
+    <linearGradient id="blade" x2=".85" y2=".28">
+      <stop stop-color="#151a1d" />
+      <stop offset=".6" stop-color="#353c41" />
+      <stop offset="1" stop-color="#62696e" />
+    </linearGradient>
+    <pattern id="sink" width="5" height="6" patternUnits="userSpaceOnUse">
+      <rect width="2" height="6" fill="#4e5359" />
+    </pattern>
+    <pattern id="gold" width="5" height="12" patternUnits="userSpaceOnUse">
+      <rect width="4" height="12" fill="#eaca88" />
+    </pattern>
+  </defs>
+  <path fill="url(#alloy)" d="M0 3h27v185H16V9H0zM26 22h45v147H26z" />
+  <path fill="#131b1b" d="M7 45h10v27H7zM7 99h10v25H7z" />
+  <path fill="#1c3939" d="M47 162H443v30h-72l-9 12H82v-12H47z" />
+  <path fill="url(#gold)" d="M87 189h32v12H87zm40 0h221v12H127z" />
+  <path
+    d="M37 30 56 11h419l33 25v121l-29 27H53l-16-16Z"
+    fill="url(#shroud)"
+    stroke="url(#alloy)"
+    stroke-width="2"
+  />
+  <path d="M37 94 123 11h52L57 128H37zM507 86l-95 98h-49L486 61h21Z" fill="#ffffff0f" />
+  <path d="M249 12h51l-27 58h-6zM246 183h48l-21-59h-6z" fill="url(#sink)" />
+  <path d="M42 156h70l26 24H56zM406 16h69l27 23h-70z" fill="url(#alloy)" />
+  <path d="M50 148h76l28 29h71m99-159h63l28 31h74" stroke="#57d6bd" stroke-width="2" fill="none" />
+  {[153, 387].map((x) => (
+    <g transform={`translate(${x} 97)`}>
+      <circle r="84" fill="#090d10" stroke="url(#alloy)" stroke-width="4" />
+      <circle r="79" fill="url(#sink)" />
+      <g class="rotor">
+        {Array.from({ length: 11 }, (_, i) => (
+          <path
+            transform={`rotate(${(360 * i) / 11})`}
+            d="M-10-15Q-21-46 4-76Q22-79 39-64Q5-47 6-15Z"
+            stroke="#646b72"
+            stroke-width=".55"
+            fill="url(#blade)"
+          />
+        ))}
+      </g>
+      <circle r="25" fill="#14191e" stroke="#06090c" stroke-width="3" />
+      <circle r="22" fill="url(#shroud)" stroke="#ffffff45" />
+      <g transform="translate(-17 -17)">
+        <Logo size={34} />
+      </g>
+    </g>
+  ))}
+  {[54, 490].map((x) =>
+    [40, 152].map((y) => <circle cx={x} cy={y} r="3.6" stroke="#858a91" fill="#101418" />),
+  )}
+</svg>
+<style>
+  .card {
+    display: block;
+    width: 90%;
+    margin: 0 auto 16px;
+    --logo-frame: #edf3f5;
+    --logo-core: #5ee7ce;
+    filter: drop-shadow(0 12px 10px #0002);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.feed[data-state="run"]) .rotor {
+      animation: spin 4.2s cubic-bezier(0.4, 0, 0.42, 1);
+    }
+    @keyframes spin {
+      to {
+        transform: rotate(4turn);
+      }
+    }
+  }
+</style>

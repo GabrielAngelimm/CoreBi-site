@@ -8,11 +8,11 @@ import Section from "@/components/layout/Section.astro";
 import CopyButton from "@/components/ui/CopyButton.astro";
 import Icon from "@/components/ui/Icon.astro";
 import Logo from "@/components/ui/Logo.astro";
-import SectionHead from "@/components/ui/SectionHead.astro";
+
 import WindowFrame from "@/components/ui/WindowFrame.astro";
 import { cpuMinute, cpuScale, firstOpen, installerExtras, installSteps } from "@/data/install";
 import { parts } from "@/data/parts";
-import { decimal, shortHash } from "@/lib/format";
+import { decimal, shortHash, formatSize } from "@/lib/format";
 import type { Release } from "@/lib/release";
 import { curve, TRACE_H, TRACE_W, yOf } from "./trace";
 
@@ -20,7 +20,7 @@ interface Props {
   release: Release;
 }
 
-const { installer, pageUrl } = Astro.props.release;
+const { installer, pageUrl, version } = Astro.props.release;
 const command = `Get-FileHash .\\${installer.name}`;
 const folder = "C:\\Users\\voce\\Downloads";
 const hash = installer.sha256;
@@ -43,7 +43,23 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
 ---
 
 <Section id="instalar" label="install-title">
-  <SectionHead id="install-title" title="Pronto em um minuto." soft="Em três passos." />
+  <div class="install-head">
+    <h2 class="h2" id="install-title">
+      Instale o CoreBi<span>.</span>
+    </h2>
+    <a class="package" data-download href={installer.url}>
+      <span class="executable">
+        <Logo size={32} />
+      </span>
+      <span>
+        Baixar para Windows
+        <small>
+          v{version} · 64 bits · {formatSize(installer.sizeBytes)}
+        </small>
+      </span>
+      <Icon name="download" />
+    </a>
+  </div>
 
   <div class="layout" data-install>
     <div class="tabs" role="tablist" aria-label="Passos da instalação">
@@ -129,7 +145,7 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
               <Icon name="check" />
             </span>
             <span class="check-text">
-              <b>Tem que dar este código</b>
+              <b>SHA256 esperado</b>
               <code title={hash}>{shortHash(hash, 10, 10)}</code>
             </span>
             <span class="copies">
@@ -197,9 +213,7 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
             <span class="ss-no">Não executar</span>
           </div>
         </div>
-        <p class="note">
-          Clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>.
-        </p>
+        <p class="note">Só prossiga se o arquivo veio da página oficial e o SHA256 confere.</p>
       </div>
 
       <!-- 3. extras do instalador -->
@@ -345,6 +359,106 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
 </script>
 
 <style>
+  .install-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: clamp(20px, 4vh, 42px);
+    border-bottom: 1px solid var(--edge-2);
+  }
+  h2 {
+    margin: 0;
+    letter-spacing: -0.045em;
+  }
+  h2 span {
+    color: var(--signal-hi);
+  }
+  .package {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--ink);
+    font: 500 17px/1.3 var(--font-display);
+    text-decoration: none;
+    flex: none;
+  }
+  .executable {
+    display: grid;
+    place-items: center;
+    background: var(--panel);
+    border-radius: 12px;
+    border: 1px solid var(--edge-2);
+    width: 52px;
+    height: 52px;
+  }
+  .package small {
+    display: block;
+    margin-top: 4px;
+    font: 400 13px var(--font-text);
+    color: var(--muted);
+  }
+  .package :global(.icon) {
+    width: 22px;
+    height: 22px;
+    margin-left: 16px;
+    color: var(--signal-hi);
+    transition: transform 0.2s var(--ease-out);
+  }
+  .package:hover :global(.icon) {
+    transform: translateY(3px);
+  }
+  .package:hover {
+    color: var(--signal-hi);
+  }
+  @media (max-width: 740px) {
+    .install-head {
+      flex-direction: column;
+      align-items: start;
+    }
+    .package {
+      width: 100%;
+    }
+    .package :global(.icon) {
+      margin-left: auto;
+    }
+  }
+  @media (min-width: 1024px) {
+    .stage {
+      isolation: isolate;
+      position: relative;
+      min-height: 380px;
+    }
+    .stage:before {
+      content: "";
+      position: absolute;
+      inset: 0 0;
+      z-index: -1;
+      border-radius: 22px;
+      background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--signal) 18%, var(--panel)),
+        var(--panel) 68%
+      );
+      box-shadow: inset 0 0 0 1px var(--edge);
+    }
+    .panel {
+      margin: 24px clamp(18px, 2vw, 32px);
+      min-width: 0;
+    }
+    .panel :global(.win) {
+      box-shadow: 0 16px 26px #0002;
+    }
+    .tab-text {
+      padding-top: 5px;
+    }
+  }
+  @media (max-height: 800px) and (min-width: 1024px) {
+    .tabs .tab:not(:last-child) {
+      padding-bottom: 22px;
+    }
+  }
+
   .layout {
     display: grid;
     grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
@@ -354,10 +468,10 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
   }
 
   /*
-   * Os passos, como um trajeto: cada passo é um ponto numa linha vertical. O trecho até o
-   * próximo ponto enche enquanto o passo está na tela, então a própria linha mostra quanto
-   * falta; os pontos já percorridos ficam cheios.
-   */
+       * Os passos, como um trajeto: cada passo é um ponto numa linha vertical. O trecho até o
+       * próximo ponto enche enquanto o passo está na tela, então a própria linha mostra quanto
+       * falta; os pontos já percorridos ficam cheios.
+       */
   .tabs {
     display: flex;
     flex-direction: column;
@@ -396,9 +510,9 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
   }
 
   /*
-   * o trecho do passo da vez enche no tempo dele (install-steps.client.ts, linear: é tempo
-   * passando) e para enquanto o mouse ou o foco estão nos passos, para dar tempo de ler
-   */
+       * o trecho do passo da vez enche no tempo dele (install-steps.client.ts, linear: é tempo
+       * passando) e para enquanto o mouse ou o foco estão nos passos, para dar tempo de ler
+       */
   .seg {
     background: var(--signal-hi);
     transform: scaleY(0);
@@ -462,15 +576,15 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
   }
 
   /*
-   * o texto de todos os passos fica sempre à vista, então a lista nunca muda de altura;
-   * só a cor diz qual é o passo da vez
-   */
+       * o texto de todos os passos fica sempre à vista, então a lista nunca muda de altura;
+       * só a cor diz qual é o passo da vez
+       */
   .desc {
     display: block;
     padding-top: 8px;
     font-size: var(--fs-base);
     line-height: 1.5;
-    color: var(--faint);
+    color: var(--muted);
     text-wrap: pretty;
     transition: color var(--dur-ui) ease;
   }
@@ -494,10 +608,10 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
   }
 
   /*
-   * O palco: as quatro telas empilhadas na mesma célula, então ele tem sempre a altura da
-   * maior e nada em volta se mexe. A troca é um cruzamento: a que sai e a que entra ao mesmo
-   * tempo, como um objeto só mudando de estado.
-   */
+       * O palco: as quatro telas empilhadas na mesma célula, então ele tem sempre a altura da
+       * maior e nada em volta se mexe. A troca é um cruzamento: a que sai e a que entra ao mesmo
+       * tempo, como um objeto só mudando de estado.
+       */
   .stage {
     display: grid;
     align-items: center;
@@ -506,11 +620,13 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
   .panel {
     grid-area: 1 / 1;
     transition:
-      opacity 300ms var(--ease-out),
-      visibility 300ms;
+      opacity 280ms var(--ease-out),
+      transform 0.36s var(--ease-out),
+      visibility 280ms;
   }
 
   .panel:not(:global(.current)) {
+    transform: translateY(9px) scale(0.985);
     visibility: hidden;
     opacity: 0;
   }
@@ -542,10 +658,10 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
   }
 
   /*
-   * O comando aparece letra a letra: o recorte anda um caractere por passo (é digitação).
-   * Ele é uma caixa só (o recorte de um elemento em linha cobriria só a primeira linha):
-   * cabe ao lado do prompt no computador e, sem espaço, desce e quebra na borda, como no terminal.
-   */
+       * O comando aparece letra a letra: o recorte anda um caractere por passo (é digitação).
+       * Ele é uma caixa só (o recorte de um elemento em linha cobriria só a primeira linha):
+       * cabe ao lado do prompt no computador e, sem espaço, desce e quebra na borda, como no terminal.
+       */
   .typed {
     display: inline-block;
     max-width: 100%;
@@ -1075,9 +1191,9 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
   }
 
   /*
-   * o processador no último minuto, como o gráfico do app: a curva suavizada com a área
-   * esmaecendo embaixo, duas linhas de referência discretas e a leitura de agora na ponta
-   */
+       * o processador no último minuto, como o gráfico do app: a curva suavizada com a área
+       * esmaecendo embaixo, duas linhas de referência discretas e a leitura de agora na ponta
+       */
   .trace {
     padding: 16px;
     border-radius: var(--r-sm);
@@ -1204,10 +1320,10 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
   }
 
   /*
-   * a janela já vem desenhada e as leituras chegam: os números sobem um a um, os medidores
-   * acendem segmento por segmento e a curva se desenha da esquerda para a direita
-   * (install-steps.client.ts), com a ponta andando junto
-   */
+       * a janela já vem desenhada e as leituras chegam: os números sobem um a um, os medidores
+       * acendem segmento por segmento e a curva se desenha da esquerda para a direita
+       * (install-steps.client.ts), com a ponta andando junto
+       */
   .panel:global(.playing) .read b {
     animation: rise 500ms var(--ease-out) calc(0.25s + var(--i) * 0.09s) both;
   }
@@ -1246,7 +1362,7 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
     }
   }
 
-  @media (max-width: 1100px) {
+  @media (max-width: 1023px) {
     .layout {
       grid-template-columns: minmax(0, 1fr);
       gap: 32px;
@@ -1489,9 +1605,9 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
     }
 
     /*
-     * começo da cena (install-steps.client.ts): os pontos são aros vazios e a linha está
-     * apagada; cada passo acende na sua vez (data-lit). O texto fica sempre à vista
-     */
+         * começo da cena (install-steps.client.ts): os pontos são aros vazios e a linha está
+         * apagada; cada passo acende na sua vez (data-lit). O texto fica sempre à vista
+         */
     [data-install-phone][data-state="start"] .p-step:not([data-lit]) .p-marker {
       background: var(--bg);
       box-shadow: inset 0 0 0 2px var(--panel-3);
@@ -1522,6 +1638,67 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
   @media (min-width: 1024px) and (max-height: 800px) {
     .layout {
       margin-top: 32px;
+    }
+  }
+  @media (min-width: 1024px) and (max-width: 1439px) {
+    .app {
+      grid-template-columns: 58px minmax(0, 1fr);
+    }
+    .brand,
+    .item {
+      justify-content: center;
+      font-size: 0;
+      margin-left: 0;
+      gap: 0;
+      padding: 0;
+    }
+    .main {
+      padding: 16px;
+    }
+    .read {
+      padding: 12px 8px;
+    }
+    .read-label {
+      font-size: 12px;
+      gap: 4px;
+    }
+  }
+  @media (min-width: 1024px) and (max-width: 1200px) {
+    .layout {
+      gap: 32px;
+    }
+    .tab {
+      gap: 14px;
+    }
+    .desc {
+      font-size: 14px;
+    }
+    .panel {
+      margin: 18px;
+    }
+    .check {
+      flex-wrap: wrap;
+    }
+    .shell {
+      padding-inline: 16px;
+    }
+    .read-label :global(.icon) {
+      display: none;
+    }
+  }
+  @media (min-width: 1024px) and (max-height: 720px) {
+    .install-head {
+      padding-bottom: 16px;
+    }
+    .layout {
+      margin-top: 22px;
+    }
+    .tabs .tab:not(:last-child) {
+      padding-bottom: 16px;
+    }
+    .desc {
+      font-size: 14px;
+      padding-top: 4px;
     }
   }
 </style>

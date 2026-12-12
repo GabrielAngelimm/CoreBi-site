@@ -132,7 +132,8 @@ section[id] {
   html {
     scroll-snap-type: y mandatory;
   }
-
+}
+@media (min-width: 1024px) and (min-height: 640px) {
   section[id] {
     scroll-margin-top: 0;
   }

@@ -9,5 +9,5 @@ export const networkTest = {
   /** Velocidade, em Mbps. */
   speed: { download: 486, upload: 243 },
   /** A frase que aparece no fim, quando o teste termina. */
-  verdict: "Conexão estável. Hoje a culpa não é da rede.",
+  verdict: "Conexão estável. Ping baixo nos dois trechos.",
 } as const;

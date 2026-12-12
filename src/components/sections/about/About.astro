@@ -207,7 +207,9 @@ const lead = tidy(
   <dl class="facts">
     {facts.map((f) => (
       <div>
-        <dt class="num">{f.value}</dt>
+        <dt class="num" data-fact={f.value}>
+          {f.value}
+        </dt>
         <dd>{tidy(f.text)}</dd>
       </div>
     ))}
@@ -559,17 +561,19 @@ const lead = tidy(
   .facts {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin: clamp(40px, 7svh, 88px) 0 0;
+    margin: clamp(44px, 9svh, 92px) 0 0;
     border-top: 1px solid var(--edge);
   }
 
   .facts div {
-    padding: 24px 24px 0 0;
+    padding: clamp(24px, 4svh, 42px) 12px 0 0;
   }
 
   .facts div + div {
-    padding-left: 28px;
-    border-left: 1px solid var(--edge);
+    padding-left: 14px;
+  }
+  .facts div:last-child dt {
+    color: var(--signal-hi);
   }
 
   .facts dt {

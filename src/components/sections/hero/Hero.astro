@@ -44,20 +44,6 @@ const { installer } = release;
     </div>
     <Chip />
   </div>
-  <a class="next" href="#sobre">
-    <svg
-      viewBox="0 0 16 22"
-      width="16"
-      height="22"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.6"
-      aria-hidden="true"
-    >
-      <path d="M8 2v17m-6-6 6 6 6-6" />
-    </svg>
-    Explorar o CoreBi
-  </a>
 </section>
 <style>
   .hero {
@@ -68,7 +54,7 @@ const { installer } = release;
     min-height: 100svh;
     overflow: clip;
     scroll-snap-align: start;
-    padding-block: 90px 104px;
+    padding-block: 100px 66px;
     background:
       radial-gradient(ellipse at 78% 57%, var(--halo, #122f30), transparent 49%), var(--bg);
   }
@@ -120,25 +106,18 @@ const { installer } = release;
     border-left: 1px solid var(--edge-3);
   }
   .stage :global(.machine) {
-    width: min(108%, 76svh);
+    width: min(110%, 78svh);
     justify-self: center;
   }
-  .next {
-    position: absolute;
-    bottom: 32px;
-    left: max(var(--gutter), 50% - var(--wrap) / 2);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--muted);
-    font-size: 14px;
-    text-decoration: none;
-  }
-  .next svg {
-    color: var(--signal);
-  }
-  .next:hover {
-    color: var(--ink);
+  @media (prefers-reduced-motion: no-preference) {
+    h1 span {
+      animation: power 0.85s 0.2s ease-out backwards;
+    }
+    @keyframes power {
+      from {
+        color: var(--ink);
+      }
+    }
   }
   @media (max-width: 1000px) {
     .meta {
@@ -156,16 +135,13 @@ const { installer } = release;
     }
   }
   @media (max-height: 700px) {
-    .next {
-      display: none;
-    }
     .hero {
-      padding-bottom: 72px;
+      padding-block: 84px 36px;
     }
   }
   @media (max-width: 800px) {
     .hero {
-      padding-block: 100px 78px;
+      padding-block: 96px 48px;
       background:
         radial-gradient(ellipse at 50% 79%, var(--halo, #122f30), transparent 49%), var(--bg);
     }
@@ -176,9 +152,6 @@ const { installer } = release;
     }
     .stage :global(.machine) {
       width: min(91%, 400px);
-    }
-    .next {
-      display: none;
     }
     .copy {
       text-align: center;

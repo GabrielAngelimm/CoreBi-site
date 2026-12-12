@@ -130,7 +130,7 @@ const reads = [
 
   .model :global(.wx) {
     fill: var(--solid-side);
-    stroke: var(--solid-edge-dim);
+    stroke: var(--solid-edge);
   }
 
   .model :global(.wy) {
@@ -145,7 +145,7 @@ const reads = [
   }
 
   .model :global(.pcb.t) {
-    fill: var(--solid-base);
+    fill: color-mix(in srgb, var(--solid-base) 93%, var(--signal));
     stroke: var(--solid-edge-base);
   }
 
@@ -179,7 +179,7 @@ const reads = [
   .model :global(.groove),
   .model :global(.fin) {
     fill: none;
-    stroke: var(--solid-groove);
+    stroke: color-mix(in srgb, var(--solid-groove) 90%, var(--ink));
   }
 
   .model :global(.line),
@@ -205,25 +205,25 @@ const reads = [
    * muda com o número) ---
    */
   .model :global(.lit) {
-    --heat: 0.34;
+    --heat: calc(0.46 * var(--pulse, 1));
   }
 
   .model :global([data-piece="gpu"]) {
-    --heat: 0.16;
+    --heat: calc(0.26 * var(--pulse, 1));
   }
 
   .model :global(.lit .t) {
-    fill: color-mix(in oklab, var(--c) calc(var(--heat) * 100%), var(--solid-top));
+    fill: color-mix(in oklab, var(--c) calc(var(--heat) * 118%), var(--solid-top));
     stroke: color-mix(in oklab, var(--c) 60%, transparent);
   }
 
   .model :global(.lit .wx) {
-    fill: color-mix(in oklab, var(--c) calc(var(--heat) * 62%), var(--solid-side));
+    fill: color-mix(in oklab, var(--c) calc(var(--heat) * 80%), var(--solid-side));
     stroke: transparent;
   }
 
   .model :global(.lit .wy) {
-    fill: color-mix(in oklab, var(--c) calc(var(--heat) * 48%), var(--solid-side-2));
+    fill: color-mix(in oklab, var(--c) calc(var(--heat) * 56%), var(--solid-side-2));
     stroke: transparent;
   }
 
@@ -232,7 +232,7 @@ const reads = [
   }
 
   .model :global(.lit .inset) {
-    stroke: color-mix(in oklab, var(--c) 28%, transparent);
+    stroke: color-mix(in oklab, var(--c) 48%, transparent);
   }
 
   .model :global(.lit .chip.t) {
@@ -321,6 +321,14 @@ const reads = [
   }
 
   /* no celular, a placa do tamanho da tela e as leituras numa grade de duas colunas */
+  @media (min-width: 961px) and (max-width: 1120px) {
+    .reads {
+      gap: 12px;
+    }
+    .name {
+      font-size: 13px;
+    }
+  }
   @media (max-width: 720px) {
     .board {
       width: 100%;
@@ -355,7 +363,7 @@ const reads = [
 
     /* a placa num tamanho de celular: dá para ver as peças descendo sem ela tomar a tela */
     .board {
-      width: min(72%, 272px);
+      width: min(84%, 320px);
     }
 
     .reads {

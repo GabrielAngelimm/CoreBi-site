@@ -11,8 +11,7 @@ export const faq: readonly FaqItem[] = [
   {
     question: "O Windows disse que protegeu o computador. É vírus?",
     answer: [
-      "Não. O aviso aparece para qualquer programa sem assinatura digital paga, e o CoreBi não tem uma. Para ter certeza de que o arquivo é o publicado, compare o SHA256 dele com o código mostrado na seção Instalar. Se bater, use **Mais informações** e **Executar assim mesmo**.",
-      "O código inteiro está no GitHub, e o instalador é gerado pelo GitHub Actions a partir dele.",
+      "O aviso, por si só, não confirma que há um vírus. O instalador do CoreBi não tem assinatura digital. Confira se veio do GitHub oficial e compare o SHA256 com o da seção **Instalar**. Se os códigos forem diferentes, não execute o arquivo.",
     ],
   },
   {

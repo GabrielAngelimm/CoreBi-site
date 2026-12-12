@@ -47,7 +47,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
       data-bench
       style={{ "--before": before / top, "--after": after / top }}
       role="img"
-      aria-label={`Benchmark de jogo: antes ${integer(before)} pontos, depois ${integer(after)} pontos, ${gain} % mais rápido`}
+      aria-label={`Benchmark de jogo: antes ${integer(before)} pontos, depois ${integer(after)} pontos, ganho de ${gain} % na pontuação`}
     >
       <div class="head" aria-hidden="true">
         <span class="test">
@@ -88,7 +88,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
           &nbsp;<span class="ch">%</span>
         </b>
         <span class="say" data-say>
-          <span>mais rápido depois da troca</span>
+          <span>na pontuação do teste</span>
           <small class="num">
             {integer(before)} → {integer(after)} pontos
           </small>
@@ -111,7 +111,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
   .race {
     --label: 128px;
     --score: 64px;
-    --lane-gap: 28px;
+    --lane-gap: 36px;
     --track: 40px;
     display: grid;
   }
@@ -144,7 +144,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
     position: relative;
     display: grid;
     gap: var(--lane-gap);
-    padding-top: 40px;
+    padding-top: 52px;
   }
 
   .scale {
@@ -160,7 +160,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
     bottom: 0;
     width: 0;
     padding-left: 6px;
-    border-left: 1px dashed var(--edge);
+    border-left: 1px dashed var(--edge-2);
     font-size: var(--fs-xs);
     line-height: 1;
     color: var(--faint);
@@ -210,7 +210,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
   }
 
   .before .bar {
-    background: var(--fill-3);
+    background: color-mix(in srgb, var(--ink) 20%, var(--stage));
     transform: scaleX(var(--before));
   }
 
@@ -227,7 +227,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
     left: calc(var(--before) * 100%);
     width: calc((var(--after) - var(--before)) * 100%);
     border-radius: 0 6px 6px 0;
-    background: var(--gpu);
+    background: repeating-linear-gradient(115deg, transparent 0 5px, #0002 5px 7px), var(--gpu);
   }
 
   /* onde o "antes" parou, descendo até o fim da raia do "depois" */
@@ -247,7 +247,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
   }
 
   .after .score {
-    color: var(--ink);
+    color: var(--gpu);
   }
 
   /* --- o ganho, embaixo das raias, na mesma margem do nome do teste e dos rótulos --- */
@@ -255,7 +255,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
     display: flex;
     align-items: center;
     gap: 16px;
-    margin-top: 32px;
+    margin-top: clamp(32px, 6svh, 60px);
   }
 
   .result b {

@@ -137,7 +137,7 @@ test.describe("página inicial", () => {
     test.skip(isMobile, "no celular os passos são uma lista, sem abas");
     await page.goto("/");
     await page.locator("#instalar").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
-    const tab = page.getByRole("tab", { name: /Passe pelo aviso/ });
+    const tab = page.getByRole("tab", { name: /Verifique o aviso/ });
     await tab.click();
     await expect(tab).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("#panel-aviso")).toBeVisible();
@@ -215,7 +215,7 @@ test.describe("página inicial", () => {
     const section = page.locator("#monitoramento");
     await section.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
     // a cena termina no mesmo estado que o HTML traz: sem começo pendurado e cada leitura à vista
-    await expect(section).not.toHaveAttribute("data-state", "start", { timeout: 8_000 });
+    await expect(section).toHaveAttribute("data-live", "", { timeout: 8_000 });
     for (const hook of ["cpu", "memory", "storage", "gpu"]) {
       const pieces = section.locator(`[data-piece="${hook}"]`);
       expect(await pieces.count()).toBeGreaterThan(0);
@@ -262,7 +262,7 @@ test.describe("página inicial", () => {
     };
     // a primeira visita toca a cena até o fim
     await visit("monitoramento");
-    await expect(board).not.toHaveAttribute("data-state", "start", { timeout: 8_000 });
+    await expect(board).toHaveAttribute("data-live", "", { timeout: 8_000 });
     await visit("apps");
     await expect(pack).toHaveAttribute("data-state", "run", { timeout: 5_000 });
     await expect(pack).not.toHaveAttribute("data-state", /./, { timeout: 8_000 });
@@ -646,11 +646,8 @@ test.describe("celular", () => {
 
 test("montagem do chip, tema e OverlayBi", async ({ page }) => {
   await page.goto("/");
-  const chip = page.locator(".machine button");
-  await chip.click();
-  await expect(chip).toHaveText("Separar camadas");
-  await chip.click();
-  await expect(chip).toHaveText("Montar chip");
+  await expect(page.locator(".machine button, [data-repeat]")).toHaveCount(0);
+  await expect(page.locator(".chip .plane")).toHaveCount(3);
   const theme = page.getByRole("button", { name: "Tema claro" });
   await theme.click();
   await page.reload();
@@ -662,12 +659,15 @@ test("montagem do chip, tema e OverlayBi", async ({ page }) => {
   await toggle.click();
   await expect(page.locator("#overlay")).toBeVisible();
 });
-test("repetição da cena de rede", async ({ page }) => {
+test("resultado de rede ao voltar", async ({ page }) => {
   await page.goto("/#rede");
   const scene = page.locator("[data-network]");
   await expect(scene.locator("[data-speed=down]")).toHaveText("486", { timeout: 12000 });
-  await page.locator("#rede [data-repeat]").click();
-  await expect(scene.locator("[data-speed=down]")).toHaveText("0");
+  await page.locator("#benchmark").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+  await expect(scene).not.toBeInViewport();
+  await page.locator("#rede").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+  await expect(scene).toBeInViewport();
+  await expect(scene.locator("[data-speed=down]")).toHaveText("486");
 });
 test("página 404", async ({ page }) => {
   const response = await page.goto("/nao-existe");

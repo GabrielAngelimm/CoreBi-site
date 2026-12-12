@@ -11,11 +11,11 @@ const windowsUpdate = [
 ] as const;
 
 export const drivers = {
-  title: "Drivers em dia,",
-  soft: "e um backup quando precisar.",
+  title: "Drivers em dia.",
+  soft: "Backup à mão.",
   // "Windows Update" não se separa numa quebra de linha. Sem "Formatou?" nem "de uma vez": é
   // o título da seção logo abaixo (Instalar apps), e as duas frases ficariam repetidas.
-  lead: "O de vídeo vem fresquinho, direto do site da NVIDIA. O resto chega pelo Windows Update. Ao reinstalar o Windows, o backup traz todos de volta.",
+  lead: "Atualize o driver de vídeo direto da NVIDIA e os demais pelo Windows Update. Vai formatar? Salve uma cópia dos drivers e restaure tudo depois.",
   gpu: {
     device: "GeForce RTX 4060 Ti",
     source: "nvidia.com",
@@ -31,6 +31,6 @@ export const drivers = {
   status: {
     searching: "Procurando atualizações…",
     found: `Instalando ${windowsUpdate.length} drivers…`,
-    done: "Outras peças · direto da Microsoft",
+    done: "3 drivers atualizados",
   },
 } as const;

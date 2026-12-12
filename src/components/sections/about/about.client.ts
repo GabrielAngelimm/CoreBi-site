@@ -20,7 +20,7 @@
  *   barras da esquerda e da direita ficam cada uma no seu lado;
  * - as da direita só entram no menu quando já estão na altura do seu item.
  */
-import { required, scene, wait } from "@/scripts/motion";
+import { required, scene, tween, wait } from "@/scripts/motion";
 
 type Box = { x: number; y: number; w: number; h: number };
 type Point = { x: number; y: number };
@@ -373,3 +373,12 @@ if (phone) {
     },
   });
 }
+
+const summary = required(document, "#sobre .facts");
+const counters = [...summary.querySelectorAll<HTMLElement>("[data-fact]")];
+function updateFacts(progress: number) {
+  for (const el of counters) {
+    el.textContent = String(Math.round(Number(el.dataset["fact"]) * progress));
+  }
+}
+scene(summary, { reset: () => updateFacts(0), play: () => void tween(920, updateFacts) });

@@ -125,10 +125,10 @@ import { emphasis } from "@/lib/format";
   }
 
   /*
-   * o + gira até virar X e volta no mesmo caminho. Com JavaScript vale para onde a pergunta
-   * vai (data-target), então o X já começa a voltar no clique, junto com a resposta fechando;
-   * sem ele, vale o [open] nativo
-   */
+     * o + gira até virar X e volta no mesmo caminho. Com JavaScript vale para onde a pergunta
+     * vai (data-target), então o X já começa a voltar no clique, junto com a resposta fechando;
+     * sem ele, vale o [open] nativo
+     */
   details[open]:not([data-target]) .toggle,
   details[data-target="open"] .toggle {
     transform: rotate(135deg);
@@ -159,9 +159,9 @@ import { emphasis } from "@/lib/format";
   }
 
   /*
-   * A altura anima no .answer, que não tem padding; o respiro fica no .answer-inner.
-   * Assim fechar chega a zero de verdade, sem sobrar um degrau no fim.
-   */
+     * A altura anima no .answer, que não tem padding; o respiro fica no .answer-inner.
+     * Assim fechar chega a zero de verdade, sem sobrar um degrau no fim.
+     */
   .answer {
     overflow: hidden;
     font-size: var(--fs-base);
@@ -218,6 +218,18 @@ import { emphasis } from "@/lib/format";
 
     .answer-inner {
       padding-bottom: 16px;
+    }
+  }
+  @media (min-width: 1024px) and (max-height: 740px) {
+    summary {
+      padding: 11px 0;
+    }
+    .answer p {
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .answer-inner {
+      padding: 0 18px 12px 0;
     }
   }
 </style>

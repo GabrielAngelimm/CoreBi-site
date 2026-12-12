@@ -75,7 +75,24 @@ const ticks = range(0, 100, 10);
     aria-label={`Exemplo: SSD com ${life} % de vida útil`}
   >
     <div class="stick" aria-hidden="true">
-      <svg viewBox="0 34 1000 132">
+      <svg viewBox="0 34 976 132">
+        <defs>
+          <linearGradient id="memory-pcb" x2=".14" y2="1">
+            <stop stop-color="var(--board-highlight)" />
+            <stop offset=".65" stop-color="var(--draw-fill)" />
+            <stop offset="1" stop-color="var(--board-base)" />
+          </linearGradient>
+          <linearGradient id="memory-pkg" x2=".54" y2="1">
+            <stop stop-color="var(--pkg-highlight)" />
+            <stop offset=".65" stop-color="var(--draw-fill-2)" />
+            <stop offset="1" stop-color="var(--draw-fill)" />
+          </linearGradient>
+          <linearGradient id="plating">
+            <stop stop-color="#997341" />
+            <stop offset=".36" stop-color="#ffe0a1" />
+            <stop offset="1" stop-color="#b38748" />
+          </linearGradient>
+        </defs>
         <!-- a placa: os contatos à esquerda com a chave M, a meia-lua do parafuso à direita -->
         <path
           d="M14 40 H948 A12 12 0 0 1 960 52 V88 A12 12 0 0 0 960 112 V148 A12 12 0 0 1 948 160 H14 A8 8 0 0 1 6 152 V136 H16 A4 4 0 0 0 16 128 H6 V48 A8 8 0 0 1 14 40 Z"
@@ -93,6 +110,17 @@ const ticks = range(0, 100, 10);
         <rect x="124" y="66" width="72" height="68" rx="3" class="die"></rect>
         <circle cx="118" cy="62" r="2.5" class="pin1"></circle>
         <path d="M134 78 H170 M134 86 H184 M134 94 H160" class="laser"></path>
+        {range(0, 14, 1).map((i) => (
+          <path
+            stroke="var(--muted)"
+            opacity=".7"
+            stroke-width={i % 4 === 0 ? 2 : 1}
+            d={`M${134 + i * 3.5} 112v10`}
+          />
+        ))}
+        {range(0, 8, 1).map((i) => (
+          <path stroke="var(--draw-line)" stroke-width="2" d={`M${127 + i * 8} 49v-4m0 105v4`} />
+        ))}
 
         <!-- cache DRAM e a alimentação ao lado -->
         <rect x="240" y="66" width="90" height="68" rx="5" class="pkg"></rect>
@@ -244,8 +272,13 @@ const ticks = range(0, 100, 10);
     height: auto;
   }
 
+  .stick {
+    --board-highlight: color-mix(in srgb, var(--storage) 22%, var(--draw-fill));
+    --board-base: color-mix(in srgb, var(--storage) 10%, var(--draw-fill));
+    --pkg-highlight: color-mix(in srgb, var(--ink) 10%, var(--draw-fill-2));
+  }
   .pcb {
-    fill: var(--draw-fill);
+    fill: url(#memory-pcb);
     stroke: var(--draw-line);
     stroke-width: 1.5;
   }
@@ -263,7 +296,7 @@ const ticks = range(0, 100, 10);
   }
 
   .finger {
-    fill: var(--gold);
+    fill: url(#plating);
   }
 
   .trace {
@@ -273,7 +306,7 @@ const ticks = range(0, 100, 10);
   }
 
   .pkg {
-    fill: var(--draw-fill-2);
+    fill: url(#memory-pkg);
     stroke: var(--draw-line);
   }
 
@@ -300,11 +333,11 @@ const ticks = range(0, 100, 10);
   }
 
   .smd {
-    fill: var(--draw-line);
+    fill: url(#plating);
   }
 
   .screw {
-    fill: var(--draw-fill-2);
+    fill: var(--pkg-highlight);
     stroke: var(--draw-line);
     stroke-width: 1.5;
   }
@@ -316,7 +349,7 @@ const ticks = range(0, 100, 10);
   }
 
   /* cada célula: um quadradinho apagado; as gravadas ficam na cor do armazenamento, e a que
-     acabou de ser gravada fica mais clara por um instante e esfria até a cor dela */
+       acabou de ser gravada fica mais clara por um instante e esfria até a cor dela */
   .cell {
     fill: var(--draw-faint);
   }
@@ -471,9 +504,9 @@ const ticks = range(0, 100, 10);
   }
 
   /*
-   * celular: o SSD visto de perto, de uma ponta à outra da tela, com as duas memórias flash no
-   * meio e as células grandes o bastante para ver a gravação passar
-   */
+     * celular: o SSD visto de perto, de uma ponta à outra da tela, com as duas memórias flash no
+     * meio e as células grandes o bastante para ver a gravação passar
+     */
   @media (max-width: 639px) {
     .drive {
       row-gap: 28px;

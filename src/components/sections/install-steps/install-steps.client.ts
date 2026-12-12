@@ -16,7 +16,7 @@ const root = required(document, "[data-install]");
 const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-tab]")];
 const panels = [...root.querySelectorAll<HTMLElement>("[data-panel]")];
 const last = tabs.length - 1;
-const row = matchMedia("(max-width: 1100px)");
+const row = matchMedia("(max-width: 1023px)");
 // no celular os passos viram uma lista parada (veja o fim do arquivo): sem passeio nem gráfico
 const phone = matchMedia("(max-width: 639px)");
 const fine = matchMedia("(hover: hover) and (pointer: fine)");

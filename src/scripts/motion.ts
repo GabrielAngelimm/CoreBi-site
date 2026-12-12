@@ -79,7 +79,7 @@ export const random = (min: number, max: number) => min + Math.random() * (max -
 /**
  * Uma cena que toca quando aparece: `reset` põe o começo (sem animar) e `play` conta a
  * história. Ela toca uma vez por visita, na primeira vez que a seção aparece; ao voltar, a seção
- * já está como terminou, e pode usar o botão de repetição para revê-la. O começo é posto antes de a pessoa ver,
+ * já está como terminou. O começo é posto antes de a pessoa ver,
  * no carregamento, enquanto a cena ainda não está à vista. `again`, se houver, roda a cada volta
  * depois da primeira: serve para as leituras ao vivo mexerem de novo, sem refazer a entrada.
  * Sem JavaScript, ou com movimento reduzido, fica o estado final que veio no HTML.
@@ -94,14 +94,6 @@ export function scene(
   }: { reset: () => void; play: () => void; again?: () => void; threshold?: number },
 ): void {
   if (prefersReducedMotion()) return;
-  const repeat = el.closest("section")?.querySelector<HTMLButtonElement>("[data-repeat]");
-  repeat?.addEventListener("click", () => {
-    if (el.getClientRects().length && !prefersReducedMotion()) {
-      played = true;
-      play();
-    }
-  });
-  if (repeat) repeat.hidden = false;
   let first = true;
   let played = false;
   let away = true;
