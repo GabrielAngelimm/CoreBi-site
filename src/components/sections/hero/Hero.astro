@@ -18,8 +18,8 @@ const { installer } = Astro.props.release;
         tempo real<span>.</span>
       </h1>
       <p>
-        Acompanhe a temperatura das peças, teste o desempenho e mantenha os drivers em dia. O CoreBi
-        é grátis e de código aberto.
+        <span>Monitore a temperatura das peças, teste o desempenho e atualize os drivers.</span>
+        <span>O CoreBi é grátis e de código aberto.</span>
       </p>
       <div class="actions">
         <Button href={installer.url} icon="download" size="lg" data-download>
@@ -62,11 +62,14 @@ const { installer } = Astro.props.release;
     color: var(--signal-hi);
   }
   p {
-    max-width: 40ch;
-    font: 400 clamp(18px, min(1.5vw, 2.6svh), 27px)/1.54 var(--font-text);
+    max-width: 42ch;
+    font: 400 clamp(17px, min(1.46vw, 2.55svh), 26px)/1.54 var(--font-text);
     letter-spacing: -0.015em;
     margin: clamp(26px, 3.9svh, 46px) 0 clamp(30px, 4.4svh, 54px);
-    text-wrap: pretty;
+    text-wrap: balance;
+  }
+  p span {
+    display: block;
   }
   .actions {
     display: flex;
@@ -123,8 +126,8 @@ const { installer } = Astro.props.release;
     }
     p {
       margin: 20px auto 24px;
-      font-size: clamp(16px, 4.3vw, 19px);
-      max-width: 37ch;
+      font-size: clamp(15px, 4.25vw, 19px);
+      max-width: 42ch;
       text-wrap: balance;
     }
     .actions {
@@ -136,6 +139,9 @@ const { installer } = Astro.props.release;
     }
   }
   @media (max-width: 365px) {
+    p {
+      font-size: 14.5px;
+    }
     .actions :global(.btn) {
       font-size: 14px;
       padding-inline: 10px;

@@ -37,20 +37,14 @@ const peak = Math.round(Math.max(...good.cpu));
 const marks = [0, 2, 4, 6, 8, 10];
 
 const lead = tidy(
-  "Processador, placa de vídeo e memória a 100\u00a0% por 10\u00a0minutos, para ver se o " +
-    "cooler dá conta. Se esquentar demais, o teste para\u00a0sozinho.",
+  "Teste o processador, a placa de vídeo e a memória sob carga máxima por até 10 minutos. Se a temperatura passar do limite, o teste para sozinho.",
 );
 ---
 
 <Section id="teste" label="teste-title">
   <Split>
     <Fragment slot="text">
-      <SectionHead
-        id="teste-title"
-        layout="stack"
-        title="Leve o PC ao limite."
-        soft={"Sem passar do\u00a0ponto."}
-      />
+      <SectionHead id="teste-title" layout="stack" title="O cooler" soft="dá conta?" />
       <p class="lead">{lead}</p>
     </Fragment>
 
@@ -126,6 +120,9 @@ const lead = tidy(
 </script>
 
 <style>
+  #teste :global(.section-head .soft) {
+    display: block;
+  }
   .lead {
     text-wrap: balance;
   }

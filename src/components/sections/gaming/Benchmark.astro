@@ -33,12 +33,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
 <Section id="benchmark" label="bench-title" tone="stage">
   <Split>
     <Fragment slot="text">
-      <SectionHead
-        id="bench-title"
-        layout="stack"
-        title="Quanto você ganhou"
-        soft="com o upgrade?"
-      />
+      <SectionHead id="bench-title" layout="stack" title="O que mudou" soft="com o upgrade?" />
       <p class="lead">{tidy(features.benchmark.text)}</p>
     </Fragment>
 

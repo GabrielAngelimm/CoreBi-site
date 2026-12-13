@@ -5,7 +5,7 @@
  * fica no meio do espaço abaixo do cabeçalho. No celular, o conteúdo pode crescer além de uma tela.
  * `stage` é o palco do app (Jogos), um degrau mais escuro que a página.
  */
-import SceneArt from "./SceneArt.astro";
+import BenchmarkLines from "../sections/gaming/BenchmarkLines.astro";
 interface Props {
   id: string;
   label: string;
@@ -26,7 +26,7 @@ const { id, label, tone = "page", class: className, ...rest } = Astro.props;
   aria-labelledby={label}
   {...rest}
 >
-  {["monitoramento", "discos", "rede", "benchmark"].includes(id) && <SceneArt id={id} />}
+  {id === "benchmark" && <BenchmarkLines />}
   <div class="wrap">
     <slot />
   </div>
@@ -92,28 +92,15 @@ const { id, label, tone = "page", class: className, ...rest } = Astro.props;
   }
 
   #monitoramento {
-    background: radial-gradient(
-      ellipse at 74% 55%,
-      color-mix(in srgb, var(--signal) 12%, transparent),
-      transparent 53%
-    );
+    background: #030405;
   }
   #discos {
-    --storage: color-mix(in srgb, var(--ink) 20%, #368cf7);
-    background: radial-gradient(
-      ellipse at center,
-      color-mix(in srgb, var(--storage) 12%, transparent),
-      transparent 65%
-    );
+    background: #101417;
   }
   #rede {
-    background: radial-gradient(
-      ellipse at 50% 80%,
-      color-mix(in srgb, var(--signal) 12%, transparent),
-      transparent 62%
-    );
+    background: var(--bg);
   }
   #drivers {
-    background: var(--panel);
+    background: #101417;
   }
 </style>

@@ -44,7 +44,7 @@ const overview = [
 ];
 
 const lead = tidy(
-  "Comece pela visão geral do CoreBi. Confira a temperatura do processador, o uso da memória e a saúde do SSD. Se a lentidão só aparece nos jogos online, teste também a conexão.",
+  "Confira a temperatura do processador, o uso da memória e a saúde do SSD. Se a lentidão só aparece nos jogos online, teste também a conexão.",
 );
 ---
 
@@ -207,10 +207,11 @@ const lead = tidy(
   <dl class="facts">
     {facts.map((f) => (
       <div>
-        <dt class="num" data-fact={f.value}>
-          {f.value}
+        <dt class="num">
+          <span data-fact={f.value}>{f.value}</span>
+          {f.unit && <small>{f.unit}</small>}
         </dt>
-        <dd>{tidy(f.text)}</dd>
+        <dd>{f.text}</dd>
       </div>
     ))}
   </dl>
@@ -555,25 +556,22 @@ const lead = tidy(
     font-variant-numeric: tabular-nums;
   }
 
-  /* --- os números do app, numa linha com fios entre eles --- */
   .facts {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin: clamp(44px, 9svh, 92px) 0 0;
-    border-top: 1px solid var(--edge);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    text-align: center;
+    margin: clamp(38px, 7svh, 82px) auto 0;
+    padding-top: clamp(26px, 4.5svh, 56px);
+    border-top: 1px solid var(--edge-2);
   }
-
-  .facts div {
-    padding: clamp(24px, 4svh, 42px) 12px 0 0;
-  }
-
   .facts div + div {
-    padding-left: 14px;
+    border-left: 1px solid var(--edge-2);
   }
-  .facts div:last-child dt {
-    color: var(--signal-hi);
+  .facts dt small {
+    font-size: 0.68em;
+    font-weight: 500;
+    margin-left: 0.15em;
   }
-
   .facts dt {
     font: 600 clamp(var(--num-md), 3.6vw, var(--num-lg)) / 1 var(--font-num);
     letter-spacing: -0.02em;
@@ -583,7 +581,7 @@ const lead = tidy(
   /* linhas de tamanho parecido: nenhuma palavra sozinha embaixo */
   .facts dd {
     max-width: 26ch;
-    margin: 10px 0 0;
+    margin: 10px auto 0;
     font-size: var(--fs-md);
     line-height: 1.5;
     color: var(--muted);
@@ -598,20 +596,6 @@ const lead = tidy(
 
     .desk {
       width: min(100%, 620px);
-    }
-
-    .facts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      margin-top: 56px;
-    }
-
-    .facts div:nth-child(3) {
-      padding-left: 0;
-      border-left: 0;
-    }
-
-    .facts div:nth-child(n + 3) {
-      margin-top: 8px;
     }
   }
 
@@ -755,18 +739,19 @@ const lead = tidy(
       margin-left: auto;
     }
 
-    /* os números do app, mais juntos e um degrau menores: cada um cabe em três linhas, e a
-       segunda coluna começa onde começam as das outras seções */
     .facts {
-      column-gap: 16px;
-      margin-top: 32px;
+      margin-top: 34px;
+      padding-top: 24px;
     }
-
+    .facts div {
+      padding-inline: 4px;
+    }
     .facts dt {
       font-size: var(--num-sm);
     }
 
     .facts dd {
+      max-width: 12ch;
       margin-top: 8px;
       font-size: var(--fs-sm);
     }
@@ -781,12 +766,6 @@ const lead = tidy(
     .desk {
       --app-x: 0%;
       --app-y: 2%;
-    }
-
-    .facts div,
-    .facts div + div {
-      padding: 20px 12px 0 0;
-      border-left: 0;
     }
   }
 </style>

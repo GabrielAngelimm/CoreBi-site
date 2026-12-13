@@ -38,7 +38,8 @@ function relief(root: HTMLElement) {
   for (let j = -radius; j <= radius; j++) {
     for (let i = -radius; i <= radius; i++) {
       const { x, y } = project(i, j);
-      const fade = clamp((1 - Math.hypot(x / 560, y / 480)) * 3.3);
+      const edge = clamp((1 - Math.hypot(x / 550, y / 452)) * 2.75);
+      const fade = edge * edge * (3 - 2 * edge);
       if (fade === 0) continue;
       const part = outlines.find((o) => ctx.isPointInPath(o.path, 128 + 5 * i, 128 + 5 * j));
       const material = part ? (part.core ? "mint" : "metal") : "base";
@@ -131,11 +132,9 @@ function relief(root: HTMLElement) {
   let begin = reduce.matches ? -Infinity : last;
   let frame = 0;
   let hovering = false;
+  let entered = -Infinity;
   let x = 0,
     y = 0;
-  let tapX = 0,
-    tapY = 0,
-    tapped = -Infinity;
 
   // A distância é medida até a face visível em repouso, e não até a base do pino.
   // A subida rápida e a volta mais lenta deixam um rastro curto sob o cursor.
@@ -143,12 +142,14 @@ function relief(root: HTMLElement) {
     if (!ctx) return;
     frame = 0;
     const elapsed = reduce.matches ? Infinity : now - begin;
-    const age = reduce.matches ? Infinity : now - tapped;
     const dt = Math.min(64, Math.max(1, now - last));
     last = now;
     const up = 1 - Math.exp(-dt / 36);
     const down = 1 - Math.exp(-dt / 115);
-    let moving = elapsed < 1810 || age < 1050;
+    // Uma única ondulação ao entrar na área visível. Parar o mouse encerra o efeito.
+    const age = now - entered;
+    const ripple = hovering && age >= 0 && age < 640;
+    let moving = elapsed < 1810 || ripple;
     let left = canvas.width,
       right = 0,
       upper = canvas.height,
@@ -167,14 +168,13 @@ function relief(root: HTMLElement) {
         pin.pressure += delta * (delta > 0 ? up : down);
         moving = true;
       }
-      const ring =
-        age < 1050
-          ? Math.exp(
-              -(((Math.sqrt((pin.x - tapX) ** 2 + (faceY - tapY) ** 2) - age * 0.7) / 60) ** 2),
-            ) *
-            (1 - age / 1050)
+      const crest =
+        ripple && distance < 6
+          ? 0.42 *
+            Math.sin((Math.PI * age) / 640) *
+            Math.exp(-(((Math.sqrt(distance) * 125 - age * 0.39) / 42) ** 2))
           : 0;
-      const touch = Math.max(pin.pressure, ring);
+      const touch = Math.max(crest, pin.pressure);
       const lift = Math.round(height * rise + wave * 18 + touch * (height ? 24 : 38));
       const accent = Math.round(touch * accents);
       const row = height && rise > 0 ? (pin.material === "mint" ? 2 : 1) : accent ? 2 + accent : 0;
@@ -203,7 +203,7 @@ function relief(root: HTMLElement) {
           dy = pin.y - top - pin.lift;
         if (dx >= right || dx + tileWidth <= left || dy >= lower || pin.y + 11 <= upper) continue;
         const h = pin.lift + 21;
-        ctx.globalAlpha = pin.material === "base" ? pin.fade ** 2 * 0.68 : 1;
+        ctx.globalAlpha = pin.material === "base" ? pin.fade * 0.56 : 1;
         ctx.drawImage(
           tiles,
           pin.shade * tileWidth,
@@ -224,16 +224,13 @@ function relief(root: HTMLElement) {
     if (!frame) frame = requestAnimationFrame(draw);
   }
   function point(event: PointerEvent) {
-    if (reduce.matches || (event.pointerType === "touch" && event.type !== "pointerdown")) return;
+    if (reduce.matches || event.pointerType !== "mouse" || event.buttons !== 0) return;
     const rect = canvas.getBoundingClientRect();
     x = ((event.clientX - rect.left) * canvas.width) / rect.width;
     y = ((event.clientY - rect.top) * canvas.height) / rect.height;
-    hovering = event.pointerType !== "touch";
-    if (event.type === "pointerdown") {
-      tapX = x;
-      tapY = y;
-      tapped = performance.now();
-    }
+    const inside = ((x - 560) / 489) ** 2 + ((y - 480) / 414) ** 2 < 1;
+    if (!hovering && inside) entered = performance.now();
+    hovering = inside;
     schedule();
   }
   function leave() {
@@ -241,11 +238,10 @@ function relief(root: HTMLElement) {
     schedule();
   }
   reduce.addEventListener("change", () => {
-    begin = tapped = -Infinity;
+    begin = -Infinity;
     leave();
   });
   canvas.addEventListener("pointermove", point);
-  canvas.addEventListener("pointerdown", point);
   canvas.addEventListener("pointerleave", leave);
   canvas.addEventListener("pointercancel", leave);
   window.addEventListener("blur", leave);

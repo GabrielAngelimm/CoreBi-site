@@ -21,9 +21,9 @@ const verdict = tidy(t.verdict)
   <SectionHead
     id="rede-title"
     layout="center"
-    title="O lag vem do Wi-Fi"
-    soft="ou da operadora?"
-    lead="Compare o ping até o roteador e até a internet. Depois, confira as velocidades de download e upload."
+    title="É o Wi-Fi"
+    soft="ou a operadora?"
+    lead="Compare o tempo de resposta até o roteador e até a internet. Confira também a velocidade da conexão."
   />
 
   <div
@@ -138,7 +138,6 @@ const verdict = tidy(t.verdict)
     text-wrap: balance;
   }
 
-  /* a segunda frase do título começa na própria linha: no celular não sobra "Na sua" pendurado */
   :global(#rede .soft) {
     display: block;
   }
@@ -147,11 +146,11 @@ const verdict = tidy(t.verdict)
     --node: clamp(72px, min(6.4vw, 10.5svh), 124px);
     --cell: 132px;
     /* o que já foi medido: o fio e o contorno dos pontos ficam um tom mais claros */
-    --lit: var(--signal-hi);
+    --lit: color-mix(in srgb, var(--signal-hi) 55%, #455157);
     display: grid;
     justify-items: center;
-    max-width: min(90%, 1480px);
-    margin: clamp(36px, 7svh, 80px) auto 0;
+    max-width: min(82%, 1320px);
+    margin: clamp(36px, 5.9svh, 72px) auto 0;
   }
 
   /* --- o caminho: três pontos ligados por um fio --- */
@@ -167,7 +166,7 @@ const verdict = tidy(t.verdict)
   .seg {
     position: absolute;
     top: calc(var(--node) / 2 - 1px);
-    height: 2px;
+    height: 1px;
   }
 
   .track {
@@ -219,7 +218,7 @@ const verdict = tidy(t.verdict)
     width: var(--node);
     height: var(--node);
     border-radius: 50%;
-    background: var(--bg);
+    background: var(--panel);
     box-shadow: inset 0 0 0 1px var(--edge-2);
   }
 
@@ -277,9 +276,10 @@ const verdict = tidy(t.verdict)
 
   /* --- a velocidade --- */
   .speeds {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
     gap: clamp(76px, 14vw, 300px);
-    margin-top: clamp(36px, 6.4svh, 76px);
+    margin-top: clamp(36px, 5.4svh, 66px);
     position: relative;
   }
   .speeds::after {
@@ -295,7 +295,7 @@ const verdict = tidy(t.verdict)
       font-size: max(16px, var(--fs-md));
     }
     .test .value b {
-      font-size: clamp(44px, 8.2svh, 102px);
+      font-size: clamp(44px, 7.4svh, 92px);
     }
     .test .speed {
       gap: 10px;
@@ -430,7 +430,7 @@ const verdict = tidy(t.verdict)
     }
 
     .speed {
-      justify-items: start;
+      justify-items: center;
     }
 
     .value b {
@@ -440,7 +440,7 @@ const verdict = tidy(t.verdict)
     .verdict {
       margin-top: 20px;
       font-size: var(--fs-md);
-      text-align: left;
+      text-align: center;
     }
   }
 </style>

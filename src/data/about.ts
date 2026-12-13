@@ -11,9 +11,8 @@ export const replacedTools: readonly { label: string; part: Part; icon?: IconNam
   { label: "Drivers", part: "board" },
 ];
 
-export const facts: readonly { value: string; text: string }[] = [
-  { value: "14", text: "páginas em um só app" },
-  { value: "6", text: "benchmarks de hardware" },
-  { value: "73", text: "apps para instalar via WinGet" },
-  { value: "0", text: "contas para criar" },
-];
+export const facts = [
+  { value: 1, unit: "s", text: "entre as leituras" },
+  { value: 6, unit: "", text: "testes de desempenho" },
+  { value: 73, unit: "", text: "apps no catálogo" },
+] as const;

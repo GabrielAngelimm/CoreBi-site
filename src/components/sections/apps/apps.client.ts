@@ -1,34 +1,27 @@
 import { required, scene, wait } from "@/scripts/motion";
 
-const pack = required(document, "[data-apps]");
-const apps = [...pack.querySelectorAll<HTMLElement>("[data-tile]")];
-const current = required(pack, "[data-current]");
+const folder = required(document, "[data-apps]");
+const apps = [...folder.querySelectorAll<HTMLElement>("[data-tile]")];
+const current = required(folder, "[data-current]");
 
 function prepare() {
-  pack.dataset["state"] = "start";
-  current.textContent = "Preparando a fila…";
+  folder.dataset["state"] = "start";
+  current.textContent = "Preparando…";
 }
-
-scene(pack, {
+scene(folder, {
   reset: prepare,
   async play() {
     prepare();
-    await wait(250);
-    pack.dataset["state"] = "run";
-    await wait(620);
-    for (const [i, app] of apps.entries()) {
+    await wait(160);
+    folder.dataset["state"] = "run";
+    await wait(660);
+    for (const [index, app] of apps.entries()) {
       current.textContent = "Instalando " + app.dataset["tile"];
-      current.animate(
-        [
-          { opacity: 0, transform: "translateY(.38em)" },
-          { opacity: 1, transform: "none" },
-        ],
-        { duration: 155, easing: "ease-out" },
-      );
-      await wait(Math.max(235, 440 - 32 * i));
+      folder.style.setProperty("--progress", String((index + 1) / apps.length));
+      await wait(320);
       app.classList.add("ok");
     }
-    await wait(455);
-    delete pack.dataset["state"];
+    await wait(360);
+    delete folder.dataset["state"];
   },
 });

@@ -8,7 +8,7 @@
  * montada e só os números mexem de novo por uns segundos. O HTML já traz o estado final.
  */
 import { burst, random, required, scene, wait } from "@/scripts/motion";
-import { decimal, integer } from "@/lib/format";
+import { decimal } from "@/lib/format";
 
 const board = required(document, "[data-sensors]");
 const model = required<SVGSVGElement>(board, ".model");
@@ -41,31 +41,27 @@ const parts = {
   gpu: { lift: 42, slide: 0, at: 570, apart: 0 },
 } as const;
 
-/** Cada leitura: em volta de que valor ela oscila, como escrever o número e a linha de baixo. */
+/** Cada leitura: em volta de que valor ela oscila, como escrever o número na tela. */
 const live = {
   cpu: {
     base: 61,
     spread: 4,
     show: (v: number) => decimal(v),
-    sub: () => `${integer(random(4560, 4710))}\u00a0MHz`,
   },
   memory: {
     base: 62,
     spread: 2,
     show: (v: number) => String(Math.round(v)),
-    sub: (v: number) => `${decimal((v / 100) * 32)} de 32\u00a0GB`,
   },
   storage: {
     base: 41,
     spread: 1.5,
     show: (v: number) => String(Math.round(v)),
-    sub: () => `${decimal(random(0.8, 1.6))}\u00a0GB/s`,
   },
   gpu: {
     base: 54,
     spread: 3,
     show: (v: number) => decimal(v),
-    sub: () => `${Math.round(random(76, 88))}\u00a0W`,
   },
 } as const;
 
@@ -142,7 +138,6 @@ function tick(): void {
     const spec = live[hook];
     const value = spec.base + random(-spec.spread, spec.spread) * 0.5;
     required(read, "[data-value]").textContent = spec.show(value);
-    required(read, "[data-sub]").textContent = spec.sub(value);
     read.style.setProperty("--level", (value / 100).toFixed(3));
     heatOf(hook, value);
   }

@@ -3,23 +3,6 @@ import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import Logo from "@/components/ui/Logo.astro";
-const devices = [
-  {
-    name: "Wi-Fi",
-    path: "M4 14Q24 -2 44 14M10 21Q24 10 38 21M16 28Q24 22 32 28M22 35Q24 33.5 26 35L24 37Z",
-    route: "M264 222V205Q264 197 256 189L219 152Q211 144 201 144H132Q125 144 119 138L95 114V78",
-  },
-  {
-    name: "Áudio",
-    path: "M5 18H12L22 9V39L12 30H5ZM30 17Q37 24 30 31M36 11Q49 24 36 37",
-    route: "M280 222V78",
-  },
-  {
-    name: "Bluetooth",
-    path: "M12 13L36 35L24 45V3L36 13L12 35",
-    route: "M296 222V205Q296 197 304 189L341 152Q349 144 359 144H428Q435 144 441 138L465 114V78",
-  },
-];
 ---
 
 <Section id="drivers" label="drivers-title">
@@ -27,80 +10,168 @@ const devices = [
     <Fragment slot="text">
       <SectionHead id="drivers-title" layout="stack" title="Seus drivers" soft="de volta." />
       <p class="lead">
-        Atualize os drivers pelo CoreBi. Vai formatar o PC? Salve uma cópia em um pendrive e
-        restaure tudo depois, mesmo sem internet.
+        Antes de formatar, atualize os drivers e salve uma cópia em outro disco. Depois, restaure
+        tudo pelo CoreBi, mesmo sem internet.
       </p>
     </Fragment>
-
     <figure
-      class="restore"
+      class="backup"
       data-backup
-      aria-label="Demonstração da restauração de drivers de Wi-Fi, áudio e Bluetooth."
+      aria-label="Demonstração de uma cópia dos drivers restaurada pelo CoreBi"
     >
-      <div class="circuit" aria-hidden="true">
-        <svg
-          class="bus"
-          viewBox="0 0 560 320"
-          fill="none"
-          stroke-width="1.6"
-          stroke-linecap="round"
-        >
-          {devices.map((device, i) => (
-            <g style={`--at:${i * 460 + 260}ms`}>
-              <path class="trace" d={device.route} />
-              <path class="power" d={device.route} pathLength="1" />
-              <path class="pulse" d={device.route} pathLength="100" />
+      <div class="disk" aria-hidden="true">
+        <svg viewBox="0 0 500 512" fill="none">
+          <defs>
+            <linearGradient id="case" x1="0" y1="0" x2=".8" y2="1">
+              <stop stop-color="#41494c" />
+              <stop offset=".5" stop-color="#252c30" />
+              <stop offset="1" stop-color="#181e22" />
+            </linearGradient>
+            <linearGradient id="shutter">
+              <stop stop-color="#81888c" />
+              <stop offset=".04" stop-color="#c5cccd" />
+              <stop offset=".3" stop-color="#f0f1ec" />
+              <stop offset=".58" stop-color="#a3acaf" />
+              <stop offset=".87" stop-color="#d6dcdb" />
+              <stop offset="1" stop-color="#838d90" />
+            </linearGradient>
+            <linearGradient id="paper" x2=".2" y2="1">
+              <stop stop-color="#e4e8e4" />
+              <stop offset="1" stop-color="#b9c3c1" />
+            </linearGradient>
+            <pattern id="grain" width="4" height="5" patternUnits="userSpaceOnUse">
+              <path d="M0 0H4 M0 3H4" stroke="#253032" opacity=".18" stroke-width=".65" />
+            </pattern>
+            <path
+              id="housing"
+              d="M19 5H447L493 51V483Q493 498 478 498H20Q7 498 7 485V18Q7 5 19 5Z"
+            />
+            <path
+              id="slide"
+              fill-rule="evenodd"
+              d="M148 4H357V174Q357 185 346 185H159Q148 185 148 174Z M262 27V166H319V27Z"
+            />
+          </defs>
+          <use href="#housing" y="8" fill="#0a0e10" stroke="#3a4145" stroke-width="2" />
+          <use href="#housing" fill="url(#case)" stroke="#697174" stroke-width="1.5" />
+          <path
+            d="M49 6V175Q49 191 65 191H427Q443 191 443 175V6"
+            fill="#11171b"
+            stroke="#53595e"
+            stroke-width="2"
+          />
+          <rect x="53" y="7" width="386" height="180" rx="10" fill="#22282a" />
+          <path d="M167 25H224V166H167Z" fill="#080e10" stroke="#454d52" stroke-width="2" />
+          <g class="reader">
+            {Array.from({ length: 20 }, (_, i) => (
+              <path d={`M170 ${32 + i * 6.7}h51`} stroke="#6be7ce" stroke-width="2.2" />
+            ))}
+          </g>
+          <g class="shutter">
+            <use href="#slide" y="2" fill="#13191c" />
+            <use href="#slide" fill="url(#shutter)" stroke="#e6eceb" stroke-width="1.5" />
+            <use href="#slide" fill="url(#grain)" />
+            <g transform="translate(158 49)">
+              <Logo size={91} />
             </g>
+          </g>
+          <path d="M23 42L33 24L43 42H36V68H30V42Z" fill="#171d20" stroke="#52595e" />
+          {Array.from({ length: 9 }, (_, i) => (
+            <path
+              d={`M24 ${257 + i * 14}h23 m405 0h23`}
+              stroke="#12171a"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
           ))}
+          <rect
+            x="60"
+            y="217"
+            width="380"
+            height="278"
+            rx="12"
+            fill="#111619"
+            stroke="#485157"
+            stroke-width="2"
+          />
+          <rect x="65" y="222" width="370" height="269" rx="8" fill="url(#paper)" />
+          <path d="M65 230Q65 222 73 222H427Q435 222 435 230V270H65Z" fill="#75cbb9" />
+          <path
+            d="M88 364H412 M88 418H412 M88 460H412"
+            stroke="#687575"
+            opacity=".55"
+            stroke-width="1.4"
+          />
+          <g
+            class="writing"
+            stroke="#20303b"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="6.8"
+            transform="translate(92 292) rotate(-3 145 42)"
+          >
+            <path pathLength="1" style="--start:360ms;--time:175ms" d="M20 26Q28 18 39 15L16 63" />
+            <path
+              pathLength="1"
+              style="--start:530ms;--time:420ms"
+              d="M8 17C63 -9 104 22 52 55Q30 69 9 63 Q74 49 82 39L71 63Q89 30 98 40"
+            />
+            <path pathLength="1" style="--start:940ms;--time:145ms" d="M111 39Q88 80 125 53" />
+            <path pathLength="1" style="--start:1660ms;--time:90ms" d="M118 24l2 -2" />
+            <path
+              pathLength="1"
+              style="--start:1080ms;--time:620ms"
+              d="M128 40Q125 97 157 37Q145 53 170 45 C204 20 180 60 164 51 Q156 83 214 39 L204 62 Q223 28 232 43 Q239 35 251 35 C219 45 275 58 236 64 Q250 63 270 51"
+            />
+          </g>
+          <g class="seal" transform="translate(377 429) rotate(-10)">
+            <circle r="32" fill="#d0d9d5" stroke="#146659" stroke-width="3.5" />
+            <path
+              d="M-15 0L-4 11L16 -11"
+              stroke="#146659"
+              stroke-width="6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </g>
+          {[22, 453].map((x) => (
+            <rect
+              x={x}
+              y="451"
+              width="25"
+              height="21"
+              rx="3"
+              fill="#080b0e"
+              stroke="#424a50"
+              stroke-width="2"
+            />
+          ))}
+          <path d="M25 454H44V464H25Z" fill="#4b555a" />
         </svg>
-        <div class="keys">
-          {devices.map((device, i) => (
-            <div class="key" style={`--at:${i * 460 + 850}ms`}>
-              <div class="cap">
-                <svg
-                  viewBox="0 0 48 48"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="3.4"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d={device.path} />
-                </svg>
-                <span>{device.name}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div class="origin">
-          <Logo size={62} />
-        </div>
+        <span class="brand">CoreBi</span>
+        <span class="backup-name">Cópia de segurança</span>
       </div>
-      <figcaption>
-        <span data-restore>Drivers restaurados</span>
-      </figcaption>
+      <figcaption data-restore>Drivers restaurados</figcaption>
     </figure>
   </Split>
 </Section>
 <script>
   import { required, scene, wait } from "@/scripts/motion";
-  const demo = required(document, "[data-backup]");
-  const label = required(demo, "[data-restore]");
+  const disk = required(document, "[data-backup]");
+  const label = required(disk, "[data-restore]");
   const done = label.textContent;
   function prepare() {
-    demo.dataset["phase"] = "waiting";
+    disk.dataset["phase"] = "waiting";
     label.textContent = "Restaurando drivers…";
   }
-  scene(demo, {
+  scene(disk, {
     reset: prepare,
     async play() {
       prepare();
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      );
-      demo.dataset["phase"] = "active";
-      await wait(2420);
-      delete demo.dataset["phase"];
+      await wait(180);
+      disk.dataset["phase"] = "reading";
+      await wait(2310);
+      delete disk.dataset["phase"];
       label.textContent = done;
     },
   });
@@ -109,190 +180,129 @@ const devices = [
   :global(#drivers-title .soft) {
     display: block;
   }
-  .restore {
-    width: min(100%, 90svh, 980px);
+  .backup {
+    width: min(77%, 61svh, 680px);
     margin: auto;
+    text-align: center;
+  }
+  .disk {
     container-type: inline-size;
-  }
-  .circuit {
+    --logo-frame: #596266;
+    --logo-core: #596266;
     position: relative;
-    aspect-ratio: 560/320;
-    isolation: isolate;
+    margin: auto;
+    width: 86%;
+    transform: rotate(-7deg);
+    filter: drop-shadow(0 18px 18px #0006);
   }
-  .bus {
-    position: absolute;
+  .disk > svg {
     width: 100%;
-    height: 100%;
   }
-  .trace {
-    stroke: var(--edge-3);
-  }
-  .power {
-    stroke: var(--signal);
-    stroke-dasharray: 1;
-    opacity: 0.72;
-  }
-  .pulse {
-    stroke: var(--signal-hi);
-    stroke-dasharray: 8 102;
-    stroke-width: 3;
-    opacity: 0;
-    filter: drop-shadow(0 0 4px var(--signal));
-  }
-  .keys {
+  .brand,
+  .backup-name {
     position: absolute;
-    inset: 0 6.25% auto;
-    display: flex;
-    justify-content: space-between;
+    left: 18%;
+    color: #14282a;
   }
-  .key {
-    position: relative;
-    width: 25%;
-    aspect-ratio: 1;
-    color: #89f6dd;
-    border-radius: 19%;
-    background: linear-gradient(
-      90deg,
-      #0a1015,
-      #3c4850 9%,
-      #21292f 16%,
-      #141c21 83%,
-      #404d54 91%,
-      #12171b
-    );
-    box-shadow:
-      0 1.7cqw 2cqw #0003,
-      0 0.55cqw 0.7cqw #0005,
-      0 0 0 0.25cqw #0b1014;
-    isolation: isolate;
+  .brand {
+    top: 45%;
+    font: 600 5.4cqw/1 var(--font-display);
+    letter-spacing: -0.03em;
   }
-  .key:before {
-    content: "";
-    position: absolute;
-    inset: 46% 0.1cqw 0.1cqw;
-    border-radius: 0 0 4cqw 4cqw;
-    background: linear-gradient(#1a2026, #0d1418);
-    clip-path: polygon(14% 0, 86% 0, 96% 100%, 4% 100%);
-  }
-  .cap {
-    position: absolute;
-    inset: 0 5% 13%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 1.3cqw;
-    border-radius: 19%;
-    background: radial-gradient(ellipse at 50% 100%, #39444b, #252c32 82%);
-    box-shadow:
-      inset 0.12cqw 0.2cqw 0.38cqw #fff5,
-      inset 0.04cqw -0.26cqw 0.38cqw #0009,
-      0 0.12cqw 0.2cqw #0006;
-  }
-  .cap svg {
-    width: 41%;
-    filter: drop-shadow(0 0 1.25cqw #46d4b968);
-  }
-  .cap span {
-    font: 500 clamp(10px, 2.65cqw, 26px)/1 var(--font-display);
-    color: #e2e8ea;
-  }
-  .key:after {
-    content: "";
-    position: absolute;
-    inset: auto 38% 5% 38%;
-    height: 0.5cqw;
-    border-radius: 10px;
-    background: currentColor;
-    box-shadow: 0 0 1.2cqw currentColor;
-  }
-  .origin {
-    display: grid;
-    place-items: center;
-    position: absolute;
-    bottom: 0;
-    left: 40%;
-    width: 20%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--panel);
-    box-shadow:
-      0 0 0 1px var(--edge-3),
-      inset 0 0 0 1cqw var(--panel),
-      inset 0 0 0 calc(1cqw + 1px) var(--edge-2),
-      0 0.6cqw 1.6cqw #0001;
-  }
-  .origin :global(svg) {
-    width: 63%;
-    height: auto;
+  .backup-name {
+    top: 76%;
+    font: 500 4.1cqw/1 var(--font-text);
+    color: #364548;
   }
   figcaption {
-    text-align: center;
-    margin-top: 4cqw;
-    font: 500 clamp(16px, 3.4cqw, 31px)/1.4 var(--font-display);
-    color: var(--ink);
+    font: 500 var(--fs-lg)/1.5 var(--font-display);
+    margin-top: clamp(34px, 5.7svh, 68px);
+    color: var(--text);
+  }
+  .reader {
+    opacity: 0;
   }
   @media (prefers-reduced-motion: no-preference) {
-    [data-phase="waiting"] .power {
-      stroke-dashoffset: 1;
+    [data-phase="waiting"] .disk {
+      transform: translateY(4%) rotate(-12deg);
+      opacity: 0;
     }
-    [data-phase="waiting"] .key {
-      color: #778591;
+    [data-phase="reading"] .disk {
+      transition:
+        transform 0.85s var(--ease-out),
+        opacity 0.45s;
     }
-    [data-phase="waiting"] .key:after {
-      color: #41494c;
+    [data-phase] .seal {
+      opacity: 0;
     }
-    [data-phase="waiting"] .cap svg {
-      filter: none;
+    [data-phase="waiting"] .writing {
+      opacity: 0;
     }
-    [data-phase="active"] .power {
-      transition: stroke-dashoffset 0.63s cubic-bezier(0.48, 0.04, 0.45, 0.95) var(--at);
+    [data-phase="reading"] .writing path {
+      stroke-dasharray: 1;
+      animation: write var(--time) var(--start) linear both;
     }
-    [data-phase="active"] .pulse {
-      animation: travel 0.72s var(--at) cubic-bezier(0.48, 0.04, 0.45, 0.95) both;
+    [data-phase="reading"] .shutter {
+      animation: open 1.72s 0.37s ease-in-out;
     }
-    [data-phase="active"] .key {
-      transition: color 0.24s var(--at);
-      animation: connect 0.48s var(--at) var(--ease-out);
+    [data-phase="reading"] .reader {
+      animation: read 1s 0.75s ease-in-out;
     }
-    [data-phase="active"] .key:after {
-      transition: color 0.2s var(--at);
+    .backup:not([data-phase]) .seal {
+      animation: stamp 0.35s var(--ease-out);
     }
-    [data-phase="active"] .cap svg {
-      transition: filter 0.2s var(--at);
+    .backup:not([data-phase]) figcaption {
+      animation: fade-in 0.5s var(--ease-out);
     }
-    [data-phase="active"] .origin {
-      animation: send 0.48s 0.16s 3 ease-out;
-    }
-    @keyframes travel {
-      from {
-        stroke-dashoffset: 9;
-        opacity: 0;
+    @keyframes open {
+      25%,
+      72% {
+        transform: translateX(-95px);
       }
-      20%,
-      80% {
+    }
+    @keyframes read {
+      0% {
+        opacity: 0;
+        clip-path: inset(0 0 95% 0);
+      }
+      60% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        clip-path: inset(0 0 65% 0);
+      }
+    }
+    @keyframes write {
+      from {
+        opacity: 0;
+        stroke-dashoffset: 1;
+      }
+      1% {
         opacity: 1;
       }
       to {
-        stroke-dashoffset: -100;
-        opacity: 0;
+        stroke-dashoffset: 0;
       }
     }
-    @keyframes connect {
+    @keyframes stamp {
       from {
-        transform: none;
+        opacity: 0;
+        scale: 1.1;
       }
-      28% {
-        transform: translateY(0.75cqw);
-      }
-      70% {
-        transform: translateY(-0.22cqw);
+      to {
+        opacity: 1;
+        scale: 1;
       }
     }
-    @keyframes send {
-      50% {
-        transform: scale(0.96);
-      }
+    .seal {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+  }
+  @media (max-width: 960px) {
+    .backup {
+      width: min(84%, 440px);
     }
   }
 </style>

@@ -1,0 +1,61 @@
+---
+const lines = Array.from({ length: 22 }, (_, i) => {
+  const y = 930 + i * 7;
+  return `M-50 ${y} C 740 ${y - 175}, 980 ${860 + i * 3}, 1700 ${458 + i * 22}`;
+});
+---
+
+<svg class="lines" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="copper" x1="0" x2="1" y1="0" y2="0">
+      <stop stop-color="var(--gpu)" stop-opacity="0" />
+      <stop offset=".52" stop-color="var(--gpu)" stop-opacity=".045" />
+      <stop offset=".95" stop-color="var(--gpu)" stop-opacity=".24" />
+    </linearGradient>
+  </defs>
+  {lines.map((d, i) => (
+    <path d={d} stroke="url(#copper)" style={`--i:${i}`} />
+  ))}
+</svg>
+<style>
+  .lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+    fill: none;
+    mask-image: linear-gradient(transparent 48%, black 93%);
+  }
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      path {
+        animation: trace linear both;
+        animation-timeline: view();
+        animation-range: entry 5% cover 75%;
+      }
+      @keyframes trace {
+        from {
+          transform: translateY(calc(56px + var(--i) * 2px));
+          opacity: 0;
+        }
+        65% {
+          opacity: 1;
+        }
+        to {
+          transform: translateY(-22px);
+        }
+      }
+    }
+  }
+  @media (max-width: 800px) {
+    .lines {
+      opacity: 0.5;
+      mask-image: linear-gradient(transparent 66%, black);
+    }
+  }
+</style>

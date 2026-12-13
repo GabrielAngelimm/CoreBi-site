@@ -144,14 +144,14 @@
   --num-lg: 48px;
   --num-xl: 64px;
   --display-sm: clamp(26px, 2.2vw, 32px);
-  --display-md: clamp(44px, min(4.96vw, 8.65svh), 100px);
+  --display-md: clamp(44px, min(4.75vw, 8.2svh), 96px);
   --display-lg: clamp(48px, min(7.25vw, 12.2svh), 152px);
 
   /* espaço: múltiplos de 4; as seções respiram mais em telas grandes */
   --section-y: clamp(72px, 10vw, 160px);
   --head-gap: clamp(40px, 4.5vw, 64px);
-  --wrap: min(90vw, max(1200px, 156svh), 1840px);
-  --lead-size: clamp(18px, min(1.56vw, 2.68svh), 27px);
+  --wrap: min(88vw, max(1180px, 150svh), 1800px);
+  --lead-size: clamp(18px, min(1.51vw, 2.6svh), 26px);
   --gutter: 24px;
 
   /* cabeçalho fixo: as seções param logo abaixo dele quando o menu leva até elas */
@@ -204,7 +204,7 @@
   :root {
     --section-y: clamp(64px, 10svh, 100px);
     --lead-size: clamp(16px, 4.4vw, 19px);
-    --display-md: clamp(34px, 10.3vw, 47px);
+    --display-md: clamp(34px, 10vw, 46px);
   }
 }
 

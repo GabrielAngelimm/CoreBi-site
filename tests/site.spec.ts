@@ -96,6 +96,41 @@ test.describe("página inicial", () => {
     }
   });
 
+  test("a frase da licença ocupa a terceira linha e os indicadores ficam centralizados", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const copy = page.locator("#abertura .copy p");
+    const license = copy.locator("span").last();
+    await expect(license).toHaveText("O CoreBi é grátis e de código aberto.");
+    const lines = await copy.evaluate((el) => {
+      const line = parseFloat(getComputedStyle(el).lineHeight);
+      const box = el.getBoundingClientRect();
+      const last = el.lastElementChild?.getBoundingClientRect();
+      return [Math.round(box.height / line), Math.round(((last?.top ?? 0) - box.top) / line) + 1];
+    });
+    expect(lines).toEqual([3, 3]);
+    const facts = page.locator("#sobre .facts dt");
+    const centers = await facts.evaluateAll((nodes) =>
+      nodes.map((el) => {
+        const rect = el.getBoundingClientRect();
+        return {
+          x: rect.left + rect.width / 2,
+          y: rect.top,
+          color: getComputedStyle(el).color,
+          align: getComputedStyle(el).textAlign,
+        };
+      }),
+    );
+    expect(new Set(centers.map((c) => c.color)).size).toBe(1);
+    expect(centers.every((c) => c.align === "center" && c.y === centers[0]?.y)).toBe(true);
+    const [left, middle, right] = centers.map((c) => c.x);
+    if (left === undefined || middle === undefined || right === undefined)
+      throw new Error("Indicadores ausentes");
+    expect(Math.abs(left + right - 2 * middle)).toBeLessThan(2);
+  });
+
   test("abrir uma pergunta fecha a que estava aberta", async ({ page }) => {
     await page.goto("/");
     const items = page.locator("#perguntas details");
@@ -395,6 +430,21 @@ test.describe("computador", () => {
     await expect.poll(changes).toBeGreaterThan(500);
     await page.mouse.move(0, 0);
     await expect.poll(changes).toBe(0);
+    // Sem movimento do mouse, um clique ou toque não deve iniciar outra onda.
+    for (const pointerType of ["mouse", "touch"]) {
+      await canvas.evaluate((el, type) => {
+        const r = el.getBoundingClientRect();
+        const pos = {
+          pointerType: type,
+          clientX: r.left + r.width / 2,
+          clientY: r.top + r.height / 2,
+        };
+        for (const event of ["pointerdown", "pointerup", "click"])
+          el.dispatchEvent(new PointerEvent(event, pos));
+      }, pointerType);
+      await page.waitForTimeout(180);
+      expect(await changes()).toBe(0);
+    }
   });
 
   test("o cabeçalho ganha vidro depois da abertura e acende a seção atual", async ({ page }) => {
