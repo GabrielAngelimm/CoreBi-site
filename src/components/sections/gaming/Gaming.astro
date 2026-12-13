@@ -19,15 +19,7 @@ const stats = [
         <br />
         <span>sem sair do jogo.</span>
       </h2>
-      <p class="lead">
-        Se a partida travar, confira na hora o uso do processador, da placa de vídeo e da memória.
-      </p>
-      <button type="button" role="switch" aria-checked="true" aria-controls="overlay" hidden>
-        <span class="toggle"></span>Mostrar OverlayBi
-      </button>
-      <p class="shortcut">
-        Atalho no jogo <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd>
-      </p>
+      <p class="lead">Com o OverlayBi, acompanhe também o uso e a temperatura da CPU e da GPU.</p>
       <a href={site.links.code + "/blob/main/docs/OVERLAY.md"} target="_blank" rel="noopener">
         Compatibilidade com jogos ↗
       </a>
@@ -82,14 +74,19 @@ const stats = [
         </div>
       </div>
       <div class="stand"></div>
+      <p class="shortcut">
+        <span>Atalho no jogo</span>
+        <kbd>Ctrl</kbd>
+        <kbd>Shift</kbd>
+        <kbd>O</kbd>
+      </p>
     </div>
   </div>
 </Section>
 <script>
   import { burst, prefersReducedMotion, scene } from "@/scripts/motion";
-  const toggle = document.querySelector<HTMLButtonElement>("#jogos button");
   const overlay = document.querySelector("#overlay");
-  if (toggle && overlay) {
+  if (overlay) {
     const tick = burst();
     const value = overlay.querySelector("strong");
     const timing = overlay.querySelector(".fps span");
@@ -103,20 +100,16 @@ const stats = [
           const fps = samples[++frame] ?? 144;
           value.textContent = String(fps);
           timing.textContent = (1000 / fps).toFixed(1).replace(".", ",") + " ms";
-          line.setAttribute("transform", "translate(" + -frame * 6 + " 0)");
+          line.setAttribute(
+            "transform",
+            `translate(${frame === samples.length - 1 ? 0 : -frame * 4} 0)`,
+          );
         },
         520,
         samples.length - 1,
       );
     }
     scene(overlay, { reset: () => {}, play: simulate, again: simulate });
-    toggle.hidden = false;
-    toggle.addEventListener("click", () => {
-      const checked = toggle.getAttribute("aria-checked") !== "true";
-      toggle.setAttribute("aria-checked", String(checked));
-      overlay.setAttribute("aria-hidden", String(!checked));
-      if (checked) simulate();
-    });
   }
 </script>
 <style>
@@ -138,65 +131,34 @@ const stats = [
     margin: 24px 0 0;
     max-width: 40ch;
   }
-  button {
-    display: flex;
-    align-items: center;
-    min-height: 48px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-    gap: 12px;
-    color: var(--ink);
-    font: 500 var(--fs-lg) var(--font-display);
-    margin-top: 24px;
-  }
-  .toggle {
-    width: 42px;
-    height: 24px;
-    border-radius: 20px;
-    padding: 3px;
-    background: #67747c;
-    transition: background-color 0.16s;
-  }
-  .toggle::before {
-    content: "";
-    display: block;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: white;
-    box-shadow: 0 1px 3px #0003;
-    transition: transform 180ms var(--ease-out);
-  }
-  button[aria-checked="true"] .toggle {
-    background: #05857d;
-  }
-  button[aria-checked="true"] .toggle::before {
-    transform: translateX(18px);
-  }
-
   .shortcut {
-    margin: 6px 0 30px;
-    font-size: var(--fs-md);
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    margin: clamp(22px, 3.9svh, 44px) 0 0;
     color: var(--muted);
+    font-size: clamp(13px, 1.7cqw, 16px);
+  }
+  .shortcut span {
+    margin-right: 6px;
   }
   kbd {
-    display: inline-block;
-    min-width: 24px;
     text-align: center;
-    padding: 4px 6px;
-    border: 1px solid var(--edge-3);
-    border-bottom-width: 2px;
-    border-radius: 5px;
-    color: var(--ink);
-    font: 400 var(--fs-xs) var(--font-mono);
-    background: var(--panel);
-  }
-  kbd:first-child {
-    margin-left: 6px;
+    min-width: 2em;
+    padding: 0.46em 0.64em;
+    border-radius: 0.45em;
+    box-shadow:
+      0 1px 0 #000,
+      inset 0 0 0 1px var(--edge-2),
+      inset 0 -2px 0 var(--edge);
+    color: var(--text);
+    font: 500 0.88em/1 var(--font-mono);
+    background: var(--panel-2);
   }
   .caption a {
+    display: inline-block;
+    margin-top: 20px;
     font-size: var(--fs-md);
     color: var(--text);
     text-decoration-color: var(--edge-3);
@@ -207,7 +169,7 @@ const stats = [
   }
   .monitor {
     container-type: inline-size;
-    width: min(100%, 114svh, 1100px);
+    width: min(100%, 100svh, 1050px);
     margin: auto;
     isolation: isolate;
   }
@@ -303,19 +265,6 @@ const stats = [
     border-radius: 0.7cqw;
     width: clamp(138px, 25cqw, 192px);
     font-variant-numeric: tabular-nums;
-    transition:
-      opacity 0.18s,
-      transform 0.18s var(--ease-out);
-    transform-origin: top left;
-  }
-  figure[aria-hidden="true"] {
-    opacity: 0;
-    transform: scale(0.97);
-    visibility: hidden;
-    transition:
-      opacity 120ms,
-      transform 120ms,
-      visibility 0s 120ms;
   }
   .fps {
     display: flex;
@@ -367,9 +316,6 @@ const stats = [
     }
     .lead {
       max-width: 54ch;
-    }
-    .shortcut {
-      margin-bottom: 20px;
     }
   }
   @container (max-width:510px) {

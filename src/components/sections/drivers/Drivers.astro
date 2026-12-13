@@ -2,7 +2,7 @@
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
-import Logo from "@/components/ui/Logo.astro";
+import Notebook from "./Notebook.astro";
 ---
 
 <Section id="drivers" label="drivers-title">
@@ -10,168 +10,37 @@ import Logo from "@/components/ui/Logo.astro";
     <Fragment slot="text">
       <SectionHead id="drivers-title" layout="stack" title="Seus drivers" soft="de volta." />
       <p class="lead">
-        Antes de formatar, atualize os drivers e salve uma cópia em outro disco. Depois, restaure
-        tudo pelo CoreBi, mesmo sem internet.
+        Atualize os drivers e salve uma cópia antes de formatar. Depois, o CoreBi restaura até o
+        driver do Wi‑Fi sem precisar de internet.
       </p>
     </Fragment>
     <figure
       class="backup"
       data-backup
-      aria-label="Demonstração de uma cópia dos drivers restaurada pelo CoreBi"
+      aria-label="Exemplo de restauração do driver de Wi-Fi de um notebook"
     >
-      <div class="disk" aria-hidden="true">
-        <svg viewBox="0 0 500 512" fill="none">
-          <defs>
-            <linearGradient id="case" x1="0" y1="0" x2=".8" y2="1">
-              <stop stop-color="#41494c" />
-              <stop offset=".5" stop-color="#252c30" />
-              <stop offset="1" stop-color="#181e22" />
-            </linearGradient>
-            <linearGradient id="shutter">
-              <stop stop-color="#81888c" />
-              <stop offset=".04" stop-color="#c5cccd" />
-              <stop offset=".3" stop-color="#f0f1ec" />
-              <stop offset=".58" stop-color="#a3acaf" />
-              <stop offset=".87" stop-color="#d6dcdb" />
-              <stop offset="1" stop-color="#838d90" />
-            </linearGradient>
-            <linearGradient id="paper" x2=".2" y2="1">
-              <stop stop-color="#e4e8e4" />
-              <stop offset="1" stop-color="#b9c3c1" />
-            </linearGradient>
-            <pattern id="grain" width="4" height="5" patternUnits="userSpaceOnUse">
-              <path d="M0 0H4 M0 3H4" stroke="#253032" opacity=".18" stroke-width=".65" />
-            </pattern>
-            <path
-              id="housing"
-              d="M19 5H447L493 51V483Q493 498 478 498H20Q7 498 7 485V18Q7 5 19 5Z"
-            />
-            <path
-              id="slide"
-              fill-rule="evenodd"
-              d="M148 4H357V174Q357 185 346 185H159Q148 185 148 174Z M262 27V166H319V27Z"
-            />
-          </defs>
-          <use href="#housing" y="8" fill="#0a0e10" stroke="#3a4145" stroke-width="2" />
-          <use href="#housing" fill="url(#case)" stroke="#697174" stroke-width="1.5" />
-          <path
-            d="M49 6V175Q49 191 65 191H427Q443 191 443 175V6"
-            fill="#11171b"
-            stroke="#53595e"
-            stroke-width="2"
-          />
-          <rect x="53" y="7" width="386" height="180" rx="10" fill="#22282a" />
-          <path d="M167 25H224V166H167Z" fill="#080e10" stroke="#454d52" stroke-width="2" />
-          <g class="reader">
-            {Array.from({ length: 20 }, (_, i) => (
-              <path d={`M170 ${32 + i * 6.7}h51`} stroke="#6be7ce" stroke-width="2.2" />
-            ))}
-          </g>
-          <g class="shutter">
-            <use href="#slide" y="2" fill="#13191c" />
-            <use href="#slide" fill="url(#shutter)" stroke="#e6eceb" stroke-width="1.5" />
-            <use href="#slide" fill="url(#grain)" />
-            <g transform="translate(158 49)">
-              <Logo size={91} />
-            </g>
-          </g>
-          <path d="M23 42L33 24L43 42H36V68H30V42Z" fill="#171d20" stroke="#52595e" />
-          {Array.from({ length: 9 }, (_, i) => (
-            <path
-              d={`M24 ${257 + i * 14}h23 m405 0h23`}
-              stroke="#12171a"
-              stroke-width="5"
-              stroke-linecap="round"
-            />
-          ))}
-          <rect
-            x="60"
-            y="217"
-            width="380"
-            height="278"
-            rx="12"
-            fill="#111619"
-            stroke="#485157"
-            stroke-width="2"
-          />
-          <rect x="65" y="222" width="370" height="269" rx="8" fill="url(#paper)" />
-          <path d="M65 230Q65 222 73 222H427Q435 222 435 230V270H65Z" fill="#75cbb9" />
-          <path
-            d="M88 364H412 M88 418H412 M88 460H412"
-            stroke="#687575"
-            opacity=".55"
-            stroke-width="1.4"
-          />
-          <g
-            class="writing"
-            stroke="#20303b"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="6.8"
-            transform="translate(92 292) rotate(-3 145 42)"
-          >
-            <path pathLength="1" style="--start:360ms;--time:175ms" d="M20 26Q28 18 39 15L16 63" />
-            <path
-              pathLength="1"
-              style="--start:530ms;--time:420ms"
-              d="M8 17C63 -9 104 22 52 55Q30 69 9 63 Q74 49 82 39L71 63Q89 30 98 40"
-            />
-            <path pathLength="1" style="--start:940ms;--time:145ms" d="M111 39Q88 80 125 53" />
-            <path pathLength="1" style="--start:1660ms;--time:90ms" d="M118 24l2 -2" />
-            <path
-              pathLength="1"
-              style="--start:1080ms;--time:620ms"
-              d="M128 40Q125 97 157 37Q145 53 170 45 C204 20 180 60 164 51 Q156 83 214 39 L204 62 Q223 28 232 43 Q239 35 251 35 C219 45 275 58 236 64 Q250 63 270 51"
-            />
-          </g>
-          <g class="seal" transform="translate(377 429) rotate(-10)">
-            <circle r="32" fill="#d0d9d5" stroke="#146659" stroke-width="3.5" />
-            <path
-              d="M-15 0L-4 11L16 -11"
-              stroke="#146659"
-              stroke-width="6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </g>
-          {[22, 453].map((x) => (
-            <rect
-              x={x}
-              y="451"
-              width="25"
-              height="21"
-              rx="3"
-              fill="#080b0e"
-              stroke="#424a50"
-              stroke-width="2"
-            />
-          ))}
-          <path d="M25 454H44V464H25Z" fill="#4b555a" />
-        </svg>
-        <span class="brand">CoreBi</span>
-        <span class="backup-name">Cópia de segurança</span>
-      </div>
-      <figcaption data-restore>Drivers restaurados</figcaption>
+      <Notebook />
     </figure>
   </Split>
 </Section>
 <script>
   import { required, scene, wait } from "@/scripts/motion";
-  const disk = required(document, "[data-backup]");
-  const label = required(disk, "[data-restore]");
+  const laptop = required(document, "[data-backup]");
+  const label = required(laptop, "[data-restore]");
   const done = label.textContent;
   function prepare() {
-    disk.dataset["phase"] = "waiting";
-    label.textContent = "Restaurando drivers…";
+    laptop.dataset["phase"] = "waiting";
+    label.textContent = "Wi-Fi indisponível";
   }
-  scene(disk, {
+  scene(laptop, {
     reset: prepare,
     async play() {
       prepare();
-      await wait(180);
-      disk.dataset["phase"] = "reading";
-      await wait(2310);
-      delete disk.dataset["phase"];
+      await wait(640);
+      laptop.dataset["phase"] = "loading";
+      label.textContent = "Restaurando drivers…";
+      await wait(1640);
+      delete laptop.dataset["phase"];
       label.textContent = done;
     },
   });
@@ -181,128 +50,12 @@ import Logo from "@/components/ui/Logo.astro";
     display: block;
   }
   .backup {
-    width: min(77%, 61svh, 680px);
+    width: min(100%, 106svh, 1024px);
     margin: auto;
-    text-align: center;
-  }
-  .disk {
-    container-type: inline-size;
-    --logo-frame: #596266;
-    --logo-core: #596266;
-    position: relative;
-    margin: auto;
-    width: 86%;
-    transform: rotate(-7deg);
-    filter: drop-shadow(0 18px 18px #0006);
-  }
-  .disk > svg {
-    width: 100%;
-  }
-  .brand,
-  .backup-name {
-    position: absolute;
-    left: 18%;
-    color: #14282a;
-  }
-  .brand {
-    top: 45%;
-    font: 600 5.4cqw/1 var(--font-display);
-    letter-spacing: -0.03em;
-  }
-  .backup-name {
-    top: 76%;
-    font: 500 4.1cqw/1 var(--font-text);
-    color: #364548;
-  }
-  figcaption {
-    font: 500 var(--fs-lg)/1.5 var(--font-display);
-    margin-top: clamp(34px, 5.7svh, 68px);
-    color: var(--text);
-  }
-  .reader {
-    opacity: 0;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    [data-phase="waiting"] .disk {
-      transform: translateY(4%) rotate(-12deg);
-      opacity: 0;
-    }
-    [data-phase="reading"] .disk {
-      transition:
-        transform 0.85s var(--ease-out),
-        opacity 0.45s;
-    }
-    [data-phase] .seal {
-      opacity: 0;
-    }
-    [data-phase="waiting"] .writing {
-      opacity: 0;
-    }
-    [data-phase="reading"] .writing path {
-      stroke-dasharray: 1;
-      animation: write var(--time) var(--start) linear both;
-    }
-    [data-phase="reading"] .shutter {
-      animation: open 1.72s 0.37s ease-in-out;
-    }
-    [data-phase="reading"] .reader {
-      animation: read 1s 0.75s ease-in-out;
-    }
-    .backup:not([data-phase]) .seal {
-      animation: stamp 0.35s var(--ease-out);
-    }
-    .backup:not([data-phase]) figcaption {
-      animation: fade-in 0.5s var(--ease-out);
-    }
-    @keyframes open {
-      25%,
-      72% {
-        transform: translateX(-95px);
-      }
-    }
-    @keyframes read {
-      0% {
-        opacity: 0;
-        clip-path: inset(0 0 95% 0);
-      }
-      60% {
-        opacity: 1;
-      }
-      100% {
-        opacity: 0;
-        clip-path: inset(0 0 65% 0);
-      }
-    }
-    @keyframes write {
-      from {
-        opacity: 0;
-        stroke-dashoffset: 1;
-      }
-      1% {
-        opacity: 1;
-      }
-      to {
-        stroke-dashoffset: 0;
-      }
-    }
-    @keyframes stamp {
-      from {
-        opacity: 0;
-        scale: 1.1;
-      }
-      to {
-        opacity: 1;
-        scale: 1;
-      }
-    }
-    .seal {
-      transform-box: fill-box;
-      transform-origin: center;
-    }
   }
   @media (max-width: 960px) {
     .backup {
-      width: min(84%, 440px);
+      width: min(100%, 680px);
     }
   }
 </style>

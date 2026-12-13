@@ -1,0 +1,108 @@
+---
+interface Props {
+  scene: "monitoramento" | "discos" | "rede";
+}
+const { scene } = Astro.props;
+const lanes = Array.from({ length: 12 }, (_, i) => i);
+---
+
+<div class="surface" data-surface={scene} aria-hidden="true">
+  {scene === "monitoramento" && (
+    <svg viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
+      <g transform="translate(668 455) matrix(.90 -.42 .56 .58 0 0)">
+        {[0, 90, 180, 270].map((turn) => (
+          <g transform={`rotate(${turn})`}>
+            {lanes.map((i) => {
+              const y = 18 * i - 116;
+              const offset = i < 6 ? -1 : 1;
+              const bend = 304 + Math.abs(i - 5.5) * 9;
+              const distance = 61 + (i % 4) * 22;
+              const end = 540 + ((i * 43) % 185);
+              return (
+                <g>
+                  <path d={`M110 ${y} H${bend} l${distance} ${distance * offset} H${end}`} />
+                  <circle cx={end + 4} cy={y + distance * offset} r="4" />
+                </g>
+              );
+            })}
+          </g>
+        ))}
+      </g>
+    </svg>
+  )}
+  {scene === "discos" && (
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="none">
+      {[1, -1].map((side) => (
+        <g transform={`translate(${side === 1 ? 0 : 1600} 0) scale(${side} 1)`}>
+          {lanes.map((i) => (
+            <path
+              d={`M-30 ${226 + i * 47} C 146 ${272 + i * 40}, 190 ${495 + i * 12}, 535 ${495 + i * 12}`}
+            />
+          ))}
+        </g>
+      ))}
+    </svg>
+  )}
+  {scene === "rede" && (
+    <svg viewBox="-800 -470 1600 940" preserveAspectRatio="xMidYMid slice">
+      {lanes.map((i) => (
+        <circle r={296 + i * 41 + i * i * 1.15} />
+      ))}
+    </svg>
+  )}
+</div>
+<style>
+  .surface {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: -1;
+  }
+  svg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+  }
+  path,
+  circle {
+    vector-effect: non-scaling-stroke;
+  }
+  [data-surface="monitoramento"] {
+    color: #b2cad826;
+    mask-image: radial-gradient(ellipse 46% 63% at 73% 54%, black 26%, transparent 95%);
+  }
+  [data-surface="monitoramento"] svg {
+    width: 68%;
+    right: 0;
+  }
+  [data-surface="discos"] {
+    color: #a6d9ff27;
+    mask-image: linear-gradient(transparent 13%, black 51%, transparent 91%);
+  }
+  [data-surface="rede"] {
+    color: #6cd7c520;
+    mask-image: linear-gradient(to right, #0003, black 17%, transparent 42% 58%, black 83%, #0003);
+  }
+  [data-surface="rede"] svg {
+    top: 9%;
+    mask-image: linear-gradient(transparent, black 40% 60%, transparent 96%);
+  }
+  @media (max-width: 960px) {
+    [data-surface="monitoramento"] {
+      mask-image: radial-gradient(ellipse 75% 38% at 50% 60%, black, transparent);
+    }
+    [data-surface="monitoramento"] svg {
+      top: 9%;
+      width: 100%;
+    }
+    [data-surface="discos"] {
+      opacity: 0.65;
+    }
+    [data-surface="rede"] {
+      opacity: 0.68;
+    }
+  }
+</style>

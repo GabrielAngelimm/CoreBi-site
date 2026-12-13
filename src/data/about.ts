@@ -14,5 +14,6 @@ export const replacedTools: readonly { label: string; part: Part; icon?: IconNam
 export const facts = [
   { value: 1, unit: "s", text: "entre as leituras" },
   { value: 6, unit: "", text: "testes de desempenho" },
+  { value: 14, unit: "", text: "telas no CoreBi" },
   { value: 73, unit: "", text: "apps no catálogo" },
 ] as const;

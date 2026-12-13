@@ -72,7 +72,7 @@ function relief(root: HTMLElement) {
     top = 10;
   tiles.width = tones * tileWidth;
   // Tons intermediários entre o grafite e o verde evitam uma borda brusca na onda.
-  const accents = 10;
+  const accents = 18;
   tiles.height = (3 + accents) * tileHeight;
   const half = 0.442;
   const corners = [
@@ -92,7 +92,7 @@ function relief(root: HTMLElement) {
       `rgb(${n * (0.92 - 0.55 * accent)},${n * (0.98 + 0.14 * accent)},${n * (1.03 - 0.06 * accent)})`;
     for (let t = 0; t < tones; t++) {
       const f = t / (tones - 1);
-      const n = row === 1 ? 155 + f * 110 : row === 2 ? 145 + f * 90 : 20 + f * 45 + accent * 90;
+      const n = row === 1 ? 155 + f * 110 : row === 2 ? 145 + f * 90 : 20 + f * 45 + accent * 74;
       paint.save();
       paint.translate(t * tileWidth + tileWidth / 2, row * tileHeight + top);
       for (const [from, to, gain] of [
@@ -132,7 +132,6 @@ function relief(root: HTMLElement) {
   let begin = reduce.matches ? -Infinity : last;
   let frame = 0;
   let hovering = false;
-  let entered = -Infinity;
   let x = 0,
     y = 0;
 
@@ -144,12 +143,9 @@ function relief(root: HTMLElement) {
     const elapsed = reduce.matches ? Infinity : now - begin;
     const dt = Math.min(64, Math.max(1, now - last));
     last = now;
-    const up = 1 - Math.exp(-dt / 36);
-    const down = 1 - Math.exp(-dt / 115);
-    // Uma única ondulação ao entrar na área visível. Parar o mouse encerra o efeito.
-    const age = now - entered;
-    const ripple = hovering && age >= 0 && age < 640;
-    let moving = elapsed < 1810 || ripple;
+    const up = 1 - Math.exp(-dt / 42);
+    const down = 1 - Math.exp(-dt / 98);
+    let moving = elapsed < 1810;
     let left = canvas.width,
       right = 0,
       upper = canvas.height,
@@ -157,10 +153,9 @@ function relief(root: HTMLElement) {
     for (const pin of pins) {
       const phase = elapsed - pin.delay * 1040;
       const rise = phase >= 760 ? 1 : 1 - (1 - clamp(phase / 760)) ** 4;
-      const wave = phase > 0 && phase < 560 ? Math.sin((phase * Math.PI) / 560) ** 2 : 0;
       const height = pin.material === "base" ? 0 : pin.material === "mint" ? 74 : 56;
       const faceY = pin.y - height;
-      const distance = ((pin.x - x) ** 2 + (faceY - y) ** 2) / (125 * 125);
+      const distance = ((pin.x - x) ** 2 + (faceY - y) ** 2) / (132 * 132);
       const target = hovering && distance < 1 ? (1 - distance) ** 3 : 0;
       const delta = target - pin.pressure;
       if (reduce.matches || Math.abs(delta) < 0.003) pin.pressure = reduce.matches ? 0 : target;
@@ -168,19 +163,11 @@ function relief(root: HTMLElement) {
         pin.pressure += delta * (delta > 0 ? up : down);
         moving = true;
       }
-      const crest =
-        ripple && distance < 6
-          ? 0.42 *
-            Math.sin((Math.PI * age) / 640) *
-            Math.exp(-(((Math.sqrt(distance) * 125 - age * 0.39) / 42) ** 2))
-          : 0;
-      const touch = Math.max(crest, pin.pressure);
-      const lift = Math.round(height * rise + wave * 18 + touch * (height ? 24 : 38));
+      const touch = pin.pressure;
+      const lift = Math.round(height * rise + touch * (height ? 18 : 27));
       const accent = Math.round(touch * accents);
       const row = height && rise > 0 ? (pin.material === "mint" ? 2 : 1) : accent ? 2 + accent : 0;
-      const shade = Math.round(
-        (tones - 1) * clamp(pin.light + wave * 0.32 + touch * (height ? 0.56 : 0.28)),
-      );
+      const shade = Math.round((tones - 1) * clamp(pin.light + touch * (height ? 0.4 : 0.23)));
       if (pin.lift === lift && pin.shade === shade && pin.row === row) continue;
       left = Math.min(left, pin.x - tileWidth / 2);
       right = Math.max(right, pin.x + tileWidth / 2);
@@ -228,9 +215,7 @@ function relief(root: HTMLElement) {
     const rect = canvas.getBoundingClientRect();
     x = ((event.clientX - rect.left) * canvas.width) / rect.width;
     y = ((event.clientY - rect.top) * canvas.height) / rect.height;
-    const inside = ((x - 560) / 489) ** 2 + ((y - 480) / 414) ** 2 < 1;
-    if (!hovering && inside) entered = performance.now();
-    hovering = inside;
+    hovering = true;
     schedule();
   }
   function leave() {

@@ -124,11 +124,20 @@ test.describe("página inicial", () => {
       }),
     );
     expect(new Set(centers.map((c) => c.color)).size).toBe(1);
-    expect(centers.every((c) => c.align === "center" && c.y === centers[0]?.y)).toBe(true);
-    const [left, middle, right] = centers.map((c) => c.x);
-    if (left === undefined || middle === undefined || right === undefined)
-      throw new Error("Indicadores ausentes");
-    expect(Math.abs(left + right - 2 * middle)).toBeLessThan(2);
+    expect(centers).toHaveLength(4);
+    expect(centers.every((c) => c.align === "center")).toBe(true);
+    const columns = (page.viewportSize()?.width ?? 0) < 640 ? 2 : 4;
+    const groups = new Map<number, number[]>();
+    for (const c of centers) groups.set(c.y, [...(groups.get(c.y) ?? []), c.x]);
+    const track = await page.locator("#sobre .facts").boundingBox();
+    if (!track) throw new Error("Indicadores ausentes");
+    expect(groups.size).toBe(4 / columns);
+    for (const row of groups.values()) {
+      expect(row).toHaveLength(columns);
+      row.forEach((x, i) =>
+        expect(Math.abs(x - (track.x + ((i + 0.5) * track.width) / columns))).toBeLessThan(1),
+      );
+    }
   });
 
   test("abrir uma pergunta fecha a que estava aberta", async ({ page }) => {
@@ -454,9 +463,20 @@ test.describe("computador", () => {
     await page.locator("#perguntas").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
     await expect(header).toHaveClass(/is-stuck/);
     await expect(page.locator('[data-nav-link="perguntas"]')).toHaveAttribute("aria-current");
+    const marker = page.locator("[data-marker]");
+    await expect(marker).toHaveCSS("opacity", "1");
     // as três ferramentas acendem o mesmo item
     await page.locator("#apps").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
-    await expect(page.locator('[data-nav-link~="apps"]')).toHaveAttribute("aria-current");
+    const active = page.locator('[data-nav-link~="apps"]');
+    await expect(active).toHaveAttribute("aria-current", "location");
+    await expect
+      .poll(async () => {
+        const a = await active.boundingBox(),
+          b = await marker.boundingBox();
+        if (!a || !b) return Infinity;
+        return Math.abs(a.x + a.width / 2 - b.x - b.width / 2);
+      })
+      .toBeLessThan(1.5);
   });
 
   test("o menu leva até a seção, logo abaixo do cabeçalho", async ({ page }) => {
@@ -745,11 +765,9 @@ test("relevo da marca, modo escuro e OverlayBi", async ({ page }) => {
   const screen = await page.locator("#jogos .screen").boundingBox();
   const overlay = await page.locator("#overlay").boundingBox();
   expect(overlay && screen && overlay.width / screen.width).toBeLessThan(0.42);
-  const toggle = page.getByRole("switch");
-  await toggle.click();
-  await expect(page.locator("#overlay")).toBeHidden();
-  await toggle.click();
+  await expect(page.locator("#jogos [role=switch]")).toHaveCount(0);
   await expect(page.locator("#overlay")).toBeVisible();
+  await expect(page.locator("#jogos .monitor kbd")).toHaveText(["Ctrl", "Shift", "O"]);
 });
 test("resultado de rede ao voltar", async ({ page }) => {
   await page.goto("/#rede");
