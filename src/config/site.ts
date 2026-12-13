@@ -7,7 +7,7 @@ export const site = {
   description:
     "Sensores ao vivo, saúde dos discos, ficha técnica, overlay de FPS, teste de carga e instalação de apps e drivers. Para Windows, grátis e de código aberto.",
   locale: "pt-BR",
-  themeColor: "#0E1214",
+  themeColor: "#0c1114",
   /** Para quem manda o link do celular para o PC (o aviso de quem não está no Windows). */
   shareText: "CoreBi: monitore, teste e cuide do PC num app só. Para Windows, grátis.",
   systems: "Windows 10 e 11",

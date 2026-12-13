@@ -365,6 +365,38 @@ test.describe("página inicial", () => {
 test.describe("computador", () => {
   test.skip(({ isMobile }) => isMobile, "no celular o menu é a folha de seções");
 
+  test("o relevo acompanha o cursor, se recompõe e respeita movimento reduzido", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const canvas = page.locator("[data-relief].ready canvas");
+    // A região inclui o i e os pinos ao redor. A leitura do canvas pode variar
+    // um nível de cor entre quadros mesmo com a imagem estática.
+    const changes = () =>
+      canvas.evaluate((el: HTMLCanvasElement & { reference?: Uint8ClampedArray }) => {
+        const context = el.getContext("2d");
+        if (!context) throw new Error("Canvas indisponível");
+        const data = context.getImageData(360, 270, 360, 400).data;
+        const reference = (el.reference ??= data);
+        let count = 0;
+        for (let i = 1; i < data.length; i += 16) {
+          if (Math.abs((data[i] ?? 0) - (reference[i] ?? 0)) > 2) count++;
+        }
+        return count;
+      });
+    await changes();
+    await canvas.hover();
+    await page.waitForTimeout(150);
+    expect(await changes()).toBe(0);
+    await page.mouse.move(0, 0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await canvas.hover();
+    await expect.poll(changes).toBeGreaterThan(500);
+    await page.mouse.move(0, 0);
+    await expect.poll(changes).toBe(0);
+  });
+
   test("o cabeçalho ganha vidro depois da abertura e acende a seção atual", async ({ page }) => {
     await page.goto("/");
     const header = page.locator("[data-header]");
@@ -637,7 +669,7 @@ test.describe("celular", () => {
   });
 });
 
-test("relevo da marca, tema e OverlayBi", async ({ page }) => {
+test("relevo da marca, modo escuro e OverlayBi", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#abertura [data-relief]")).toHaveClass(/ready/);
   const mark = page.locator("#abertura canvas");
@@ -654,10 +686,11 @@ test("relevo da marca, tema e OverlayBi", async ({ page }) => {
       }),
     )
     .toBe(true);
-  const theme = page.getByRole("button", { name: "Tema claro" });
-  await theme.click();
+  await page.evaluate(() => localStorage.setItem("corebi-theme", "light"));
   await page.reload();
-  await expect(theme).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await expect(page.getByRole("button", { name: "Tema claro" })).toHaveCount(0);
+  await expect(page.locator("#abertura .meta")).toHaveCount(0);
   await page.locator("#jogos").evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
   const screen = await page.locator("#jogos .screen").boundingBox();
   const overlay = await page.locator("#overlay").boundingBox();

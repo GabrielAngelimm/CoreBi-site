@@ -259,10 +259,10 @@ const lead = tidy(
     --row-space: 2px;
     --rows-y: 12px;
     --k: 1;
-    --app-x: 7%;
-    --app-y: 6%;
+    --app-x: 2%;
+    --app-y: 3%;
     position: relative;
-    width: min(100%, 560px, 56svh * 620 / 480);
+    width: min(100%, 770px, 56svh * 620 / 480);
     aspect-ratio: 620 / 480;
     margin-inline: auto;
     container-type: inline-size;
@@ -615,21 +615,38 @@ const lead = tidy(
     }
   }
 
-  /* num quadro estreito (celular, notebook pequeno ou tela com zoom), o app usa medidas
-     compactas: os sete itens do menu cabem inteiros na janela */
+  @container (min-width: 461px) {
+    .app,
+    .win {
+      --row-h: 8.05cqw;
+      --row-gap: 2cqw;
+      --row-dot: 1.7cqw;
+      --row-font: 3.05cqw;
+    }
+    .bar {
+      height: 8.8cqw;
+      font-size: 3cqw;
+    }
+    .pane-title {
+      font-size: 3.2cqw;
+    }
+    .pane dd {
+      font-size: 3.55cqw;
+    }
+  }
   @container (max-width: 460px) {
     .app,
     .win {
-      --row-h: 26px;
+      --row-h: 7.85cqw;
       --row-pad: 8px;
       --row-gap: 7px;
       --row-dot: 7px;
-      --row-font: var(--fs-xs);
+      --row-font: max(12px, 3cqw);
       --rows-y: 8px;
     }
 
     .bar {
-      height: 34px;
+      height: 9cqw;
       padding-inline: 12px;
     }
 

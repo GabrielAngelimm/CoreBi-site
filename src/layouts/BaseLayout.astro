@@ -55,14 +55,6 @@ const structured = app && {
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <meta name="color-scheme" content="dark" />
-    <script is:inline>
-      try {
-        if (localStorage.getItem("corebi-theme") === "light")
-          document.documentElement.dataset.theme = "light";
-      } catch {
-        /* Sem armazenamento, mantém o tema grafite. */
-      }
-    </script>
     <meta name="theme-color" content={site.themeColor} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

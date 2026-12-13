@@ -31,7 +31,7 @@ npm run dev        # http://localhost:4321, recarrega ao salvar
 
 A página em `src/pages/index.astro` segue a ordem das nove cenas e termina com a instalação, as dúvidas e o download. Os dados das demonstrações são locais. Esta página não mede o computador de quem a visita.
 
-- `src/components/sections/hero/Relief.astro` monta o símbolo do CoreBi em relevo usando os contornos de `Logo.astro`. Sem JavaScript, mostra o símbolo em SVG.
+- `src/components/sections/hero/Relief.astro` monta o símbolo do CoreBi em relevo usando os contornos de `Logo.astro`. A superfície acompanha o ponteiro e responde a cliques e toques com uma onda. Com movimento reduzido, o relevo fica parado. Sem JavaScript, mostra o símbolo em SVG.
 - `src/config/site.ts` define os nomes e a ordem usados na navegação.
 - `src/components/sections/` reúne a placa-mãe, a leitura de vida útil do SSD, a medição de rede, o OverlayBi, o benchmark, a comparação de refrigeração, a restauração de drivers e a instalação de aplicativos. Cada seção tem seus próprios dados e tempos. A imagem do jogo vem de `src/assets/valley.webp`.
 - `src/scripts/motion.ts` inicia cada cena ao entrar na tela. Quem volta encontra o resultado. Com movimento reduzido, o resultado aparece diretamente.

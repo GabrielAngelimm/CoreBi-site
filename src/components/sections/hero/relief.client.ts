@@ -30,6 +30,10 @@ function relief(root: HTMLElement) {
     material: "base" | "metal" | "mint";
     light: number;
     delay: number;
+    pressure: number;
+    lift: number;
+    row: number;
+    shade: number;
   }[] = [];
   for (let j = -radius; j <= radius; j++) {
     for (let i = -radius; i <= radius; i++) {
@@ -42,8 +46,12 @@ function relief(root: HTMLElement) {
         0.5 + 0.26 * Math.sin(i * 0.16 + j * 0.12) - y / 1250 + 0.06 * Math.sin(i * 41 + j * 27),
       );
       pins.push({
-        x: x + 560,
-        y: y + 508,
+        x: Math.round(x + 560),
+        y: Math.round(y + 508),
+        pressure: 0,
+        lift: 0,
+        row: 0,
+        shade: -1,
         fade,
         material,
         light,
@@ -59,10 +67,12 @@ function relief(root: HTMLElement) {
   if (!paint) return;
   const tones = 12,
     tileWidth = 24,
-    tileHeight = 110,
+    tileHeight = 126,
     top = 10;
   tiles.width = tones * tileWidth;
-  tiles.height = 3 * tileHeight;
+  // Tons intermediários entre o grafite e o verde evitam uma borda brusca na onda.
+  const accents = 10;
+  tiles.height = (3 + accents) * tileHeight;
   const half = 0.442;
   const corners = [
     project(-half, -half),
@@ -75,127 +85,171 @@ function relief(root: HTMLElement) {
   face.moveTo(a.x, a.y);
   for (const v of [b, c, d]) face.lineTo(v.x, v.y);
   face.closePath();
-  const ramp = (n: number, mint: boolean) =>
-    mint ? `rgb(${n * 0.37},${n * 1.12},${n * 0.97})` : `rgb(${n * 0.92},${n * 0.98},${n * 1.03})`;
-  const palette = () => {
-    const light = document.documentElement.dataset["theme"] === "light";
-    paint.clearRect(0, 0, tiles.width, tiles.height);
-    for (const row of [0, 1, 2]) {
-      for (let t = 0; t < tones; t++) {
-        const f = t / (tones - 1);
-        const n =
-          row === 0
-            ? light
-              ? 195 + f * 47
-              : 20 + f * 45
-            : row === 1
-              ? light
-                ? 27 + f * 55
-                : 155 + f * 110
-              : light
-                ? 85 + f * 53
-                : 145 + f * 90;
-        const mint = row === 2;
-        paint.save();
-        paint.translate(t * tileWidth + tileWidth / 2, row * tileHeight + top);
-        for (const [from, to, gain] of [
-          [d, c, 0.56],
-          [c, b, 0.33],
-        ] as const) {
-          const side = paint.createLinearGradient(0, 3, 0, 65);
-          side.addColorStop(0, ramp(n * gain, mint));
-          side.addColorStop(1, ramp(n * gain * 0.33, mint));
-          paint.fillStyle = side;
-          paint.beginPath();
-          paint.moveTo(from.x, from.y);
-          paint.lineTo(to.x, to.y);
-          paint.lineTo(to.x, 98);
-          paint.lineTo(from.x, 98);
-          paint.fill();
-        }
-        const surface = paint.createLinearGradient(-6, -5, 4, 7);
-        surface.addColorStop(0, ramp(n * 1.12, mint));
-        surface.addColorStop(1, ramp(n * 0.92, mint));
-        paint.fillStyle = surface;
-        paint.fill(face);
-        paint.strokeStyle = row === 0 ? "#b1d1e321" : "#ffffff77";
-        paint.lineWidth = 0.9;
+  for (let row = 0; row < 3 + accents; row++) {
+    const accent = row === 2 ? 1 : Math.max(0, row - 2) / accents;
+    const ramp = (n: number) =>
+      `rgb(${n * (0.92 - 0.55 * accent)},${n * (0.98 + 0.14 * accent)},${n * (1.03 - 0.06 * accent)})`;
+    for (let t = 0; t < tones; t++) {
+      const f = t / (tones - 1);
+      const n = row === 1 ? 155 + f * 110 : row === 2 ? 145 + f * 90 : 20 + f * 45 + accent * 90;
+      paint.save();
+      paint.translate(t * tileWidth + tileWidth / 2, row * tileHeight + top);
+      for (const [from, to, gain] of [
+        [d, c, 0.56],
+        [c, b, 0.33],
+      ] as const) {
+        const side = paint.createLinearGradient(0, 3, 0, 65);
+        side.addColorStop(0, ramp(n * gain));
+        side.addColorStop(1, ramp(n * gain * 0.33));
+        paint.fillStyle = side;
         paint.beginPath();
-        paint.moveTo(d.x, d.y);
-        paint.lineTo(a.x, a.y);
-        paint.lineTo(b.x, b.y);
-        paint.stroke();
-        paint.restore();
+        paint.moveTo(from.x, from.y);
+        paint.lineTo(to.x, to.y);
+        paint.lineTo(to.x, 115);
+        paint.lineTo(from.x, 115);
+        paint.fill();
       }
+      const surface = paint.createLinearGradient(-6, -5, 4, 7);
+      surface.addColorStop(0, ramp(n * 1.12));
+      surface.addColorStop(1, ramp(n * 0.92));
+      paint.fillStyle = surface;
+      paint.fill(face);
+      paint.strokeStyle =
+        row === 1 || row === 2 ? "#ffffff77" : `rgba(177,209,227,${0.13 + accent * 0.26})`;
+      paint.lineWidth = 0.9;
+      paint.beginPath();
+      paint.moveTo(d.x, d.y);
+      paint.lineTo(a.x, a.y);
+      paint.lineTo(b.x, b.y);
+      paint.stroke();
+      paint.restore();
     }
-  };
+  }
+
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  const begin = performance.now();
-  let glow = -Infinity;
-  let focusX = 0,
-    focusY = 0;
+  let last = performance.now();
+  let begin = reduce.matches ? -Infinity : last;
   let frame = 0;
+  let hovering = false;
+  let x = 0,
+    y = 0;
+  let tapX = 0,
+    tapY = 0,
+    tapped = -Infinity;
+
+  // A distância é medida até a face visível em repouso, e não até a base do pino.
+  // A subida rápida e a volta mais lenta deixam um rastro curto sob o cursor.
   function draw(now: number) {
     if (!ctx) return;
     frame = 0;
     const elapsed = reduce.matches ? Infinity : now - begin;
-    const age = reduce.matches ? Infinity : now - glow;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const age = reduce.matches ? Infinity : now - tapped;
+    const dt = Math.min(64, Math.max(1, now - last));
+    last = now;
+    const up = 1 - Math.exp(-dt / 36);
+    const down = 1 - Math.exp(-dt / 115);
+    let moving = elapsed < 1810 || age < 1050;
+    let left = canvas.width,
+      right = 0,
+      upper = canvas.height,
+      lower = 0;
     for (const pin of pins) {
       const phase = elapsed - pin.delay * 1040;
-      const rise = 1 - (1 - clamp(phase / 760)) ** 4;
+      const rise = phase >= 760 ? 1 : 1 - (1 - clamp(phase / 760)) ** 4;
       const wave = phase > 0 && phase < 560 ? Math.sin((phase * Math.PI) / 560) ** 2 : 0;
-      const hover =
-        age < 1100
-          ? Math.exp(-(((Math.hypot(pin.x - focusX, pin.y - focusY) - age * 0.62) / 72) ** 2)) *
-            clamp(1 - age / 1100)
+      const height = pin.material === "base" ? 0 : pin.material === "mint" ? 74 : 56;
+      const faceY = pin.y - height;
+      const distance = ((pin.x - x) ** 2 + (faceY - y) ** 2) / (125 * 125);
+      const target = hovering && distance < 1 ? (1 - distance) ** 3 : 0;
+      const delta = target - pin.pressure;
+      if (reduce.matches || Math.abs(delta) < 0.003) pin.pressure = reduce.matches ? 0 : target;
+      else {
+        pin.pressure += delta * (delta > 0 ? up : down);
+        moving = true;
+      }
+      const ring =
+        age < 1050
+          ? Math.exp(
+              -(((Math.sqrt((pin.x - tapX) ** 2 + (faceY - tapY) ** 2) - age * 0.7) / 60) ** 2),
+            ) *
+            (1 - age / 1050)
           : 0;
-      const raised = pin.material !== "base";
-      const level = raised ? rise * (pin.material === "mint" ? 74 : 56) : 0;
-      const lift = Math.round(level + wave * 18 + hover * 29);
-      const row = !raised || rise === 0 ? 0 : pin.material === "mint" ? 2 : 1;
-      const shade = Math.round((tones - 1) * clamp(pin.light + 0.32 * wave + 0.65 * hover));
-      const h = lift + 21;
-      ctx.globalAlpha = raised ? 1 : pin.fade * pin.fade * 0.68;
-      ctx.drawImage(
-        tiles,
-        shade * tileWidth,
-        row * tileHeight,
-        tileWidth,
-        h,
-        Math.round(pin.x) - tileWidth / 2,
-        Math.round(pin.y) - top - lift,
-        tileWidth,
-        h,
+      const touch = Math.max(pin.pressure, ring);
+      const lift = Math.round(height * rise + wave * 18 + touch * (height ? 24 : 38));
+      const accent = Math.round(touch * accents);
+      const row = height && rise > 0 ? (pin.material === "mint" ? 2 : 1) : accent ? 2 + accent : 0;
+      const shade = Math.round(
+        (tones - 1) * clamp(pin.light + wave * 0.32 + touch * (height ? 0.56 : 0.28)),
       );
+      if (pin.lift === lift && pin.shade === shade && pin.row === row) continue;
+      left = Math.min(left, pin.x - tileWidth / 2);
+      right = Math.max(right, pin.x + tileWidth / 2);
+      upper = Math.min(upper, pin.y - top - Math.max(lift, pin.lift));
+      lower = Math.max(lower, pin.y + 11);
+      pin.lift = lift;
+      pin.row = row;
+      pin.shade = shade;
     }
-    if (elapsed < 1810 || age < 1100) frame = requestAnimationFrame(draw);
+
+    // Recompõe apenas a região alterada, na ordem de profundidade original.
+    if (left < right) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left, upper, right - left, lower - upper);
+      ctx.clip();
+      ctx.clearRect(left, upper, right - left, lower - upper);
+      for (const pin of pins) {
+        const dx = pin.x - tileWidth / 2,
+          dy = pin.y - top - pin.lift;
+        if (dx >= right || dx + tileWidth <= left || dy >= lower || pin.y + 11 <= upper) continue;
+        const h = pin.lift + 21;
+        ctx.globalAlpha = pin.material === "base" ? pin.fade ** 2 * 0.68 : 1;
+        ctx.drawImage(
+          tiles,
+          pin.shade * tileWidth,
+          pin.row * tileHeight,
+          tileWidth,
+          h,
+          dx,
+          dy,
+          tileWidth,
+          h,
+        );
+      }
+      ctx.restore();
+    }
+    if (moving) schedule();
   }
   function schedule() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
-  function theme() {
-    palette();
-    schedule();
-  }
-  new MutationObserver(theme).observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-theme"],
-  });
-  reduce.addEventListener("change", schedule);
-  palette();
-  draw(begin);
-  root.classList.add("ready");
-  function pulse(event: PointerEvent) {
-    if (reduce.matches || performance.now() - begin < 1650 || performance.now() - glow < 650)
-      return;
+  function point(event: PointerEvent) {
+    if (reduce.matches || (event.pointerType === "touch" && event.type !== "pointerdown")) return;
     const rect = canvas.getBoundingClientRect();
-    focusX = ((event.clientX - rect.left) * canvas.width) / rect.width;
-    focusY = ((event.clientY - rect.top) * canvas.height) / rect.height;
-    glow = performance.now();
+    x = ((event.clientX - rect.left) * canvas.width) / rect.width;
+    y = ((event.clientY - rect.top) * canvas.height) / rect.height;
+    hovering = event.pointerType !== "touch";
+    if (event.type === "pointerdown") {
+      tapX = x;
+      tapY = y;
+      tapped = performance.now();
+    }
     schedule();
   }
-  canvas.addEventListener("pointerenter", pulse);
-  canvas.addEventListener("pointerdown", pulse);
+  function leave() {
+    hovering = false;
+    schedule();
+  }
+  reduce.addEventListener("change", () => {
+    begin = tapped = -Infinity;
+    leave();
+  });
+  canvas.addEventListener("pointermove", point);
+  canvas.addEventListener("pointerdown", point);
+  canvas.addEventListener("pointerleave", leave);
+  canvas.addEventListener("pointercancel", leave);
+  window.addEventListener("blur", leave);
+  draw(last);
+  root.classList.add("ready");
 }
 relief(required(document, "[data-relief]"));

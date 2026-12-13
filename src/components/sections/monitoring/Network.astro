@@ -144,13 +144,13 @@ const verdict = tidy(t.verdict)
   }
 
   .test {
-    --node: 72px;
+    --node: clamp(72px, min(6.4vw, 10.5svh), 124px);
     --cell: 132px;
     /* o que já foi medido: o fio e o contorno dos pontos ficam um tom mais claros */
     --lit: var(--signal-hi);
     display: grid;
     justify-items: center;
-    max-width: 960px;
+    max-width: min(90%, 1480px);
     margin: clamp(36px, 7svh, 80px) auto 0;
   }
 
@@ -278,7 +278,7 @@ const verdict = tidy(t.verdict)
   /* --- a velocidade --- */
   .speeds {
     display: flex;
-    gap: clamp(76px, 13vw, 206px);
+    gap: clamp(76px, 14vw, 300px);
     margin-top: clamp(36px, 6.4svh, 76px);
     position: relative;
   }
@@ -292,10 +292,10 @@ const verdict = tidy(t.verdict)
   @media (min-width: 760px) {
     .test .node b,
     .test .label {
-      font-size: 16px;
+      font-size: max(16px, var(--fs-md));
     }
     .test .value b {
-      font-size: clamp(44px, 6.5svh, 66px);
+      font-size: clamp(44px, 8.2svh, 102px);
     }
     .test .speed {
       gap: 10px;
@@ -410,8 +410,9 @@ const verdict = tidy(t.verdict)
     }
 
     .test {
+      max-width: 100%;
       justify-items: stretch;
-      margin-top: 36px;
+      margin-top: 44px;
     }
 
     /* os pontos das pontas encostam nas bordas da coluna, na mesma linha do texto e das leituras */
@@ -433,7 +434,7 @@ const verdict = tidy(t.verdict)
     }
 
     .value b {
-      font-size: var(--num-sm);
+      font-size: clamp(32px, 10vw, 44px);
     }
 
     .verdict {

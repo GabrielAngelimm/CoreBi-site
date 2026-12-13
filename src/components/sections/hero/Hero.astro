@@ -1,13 +1,12 @@
 ---
 import Button from "@/components/ui/Button.astro";
 import { site } from "@/config/site";
-import { formatSize } from "@/lib/format";
 import type { Release } from "@/lib/release";
 import Relief from "./Relief.astro";
 interface Props {
   release: Release;
 }
-const { installer, version } = Astro.props.release;
+const { installer } = Astro.props.release;
 ---
 
 <section id="abertura" class="hero" aria-labelledby="hero-title" data-hero>
@@ -23,24 +22,12 @@ const { installer, version } = Astro.props.release;
         é grátis e de código aberto.
       </p>
       <div class="actions">
-        <Button
-          href={installer.url}
-          icon="download"
-          size="lg"
-          data-download
-          aria-label={"Baixar para Windows, " + formatSize(installer.sizeBytes)}
-        >
+        <Button href={installer.url} icon="download" size="lg" data-download>
           Baixar para Windows
         </Button>
         <Button href={site.links.code} variant="secondary" size="lg" icon="githubSolid" external>
           GitHub
         </Button>
-      </div>
-      <div class="meta">
-        Windows 10 e 11 · 64 bits{" "}
-        <span>
-          v{version} · {formatSize(installer.sizeBytes)}
-        </span>
       </div>
     </div>
     <Relief />
@@ -63,54 +50,48 @@ const { installer, version } = Astro.props.release;
   .copy {
     position: relative;
     z-index: 1;
-    width: 47%;
+    width: 49%;
   }
   h1 {
     color: var(--ink);
-    font: 600 clamp(68px, min(7.85vw, 13svh), 112px)/0.96 var(--font-display);
-    letter-spacing: -0.055em;
+    font: 600 clamp(68px, min(8.75vw, 15.75svh), 189px)/0.945 var(--font-display);
+    letter-spacing: -0.058em;
     margin: 0;
   }
   h1 span {
     color: var(--signal-hi);
   }
   p {
-    max-width: 39ch;
-    font: 400 clamp(17px, 1.34vw, 20px)/1.58 var(--font-text);
+    max-width: 40ch;
+    font: 400 clamp(18px, min(1.5vw, 2.6svh), 27px)/1.54 var(--font-text);
     letter-spacing: -0.015em;
-    margin: 30px 0 36px;
+    margin: clamp(26px, 3.9svh, 46px) 0 clamp(30px, 4.4svh, 54px);
     text-wrap: pretty;
   }
   .actions {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: clamp(16px, 1.5vw, 30px);
+  }
+  .actions :global(.btn) {
+    --h: clamp(56px, 3.65vw, 72px);
+    font-size: clamp(17px, 1.16vw, 22px);
+  }
+  .actions :global(.btn .icon) {
+    width: 1.2em;
+    height: 1.2em;
   }
   .actions :global(.primary) {
-    border-radius: 12px;
-    --h: 54px;
-    font-size: 17px;
+    border-radius: 0.76em;
+    padding-inline: 1.45em;
   }
   .actions :global(.secondary) {
     box-shadow: none;
     background: none;
-    font-size: 17px;
     padding-inline: 12px;
   }
   .actions :global(.secondary:hover) {
     color: var(--signal-hi);
-  }
-  .meta {
-    display: flex;
-    align-items: center;
-    color: var(--muted);
-    font-size: 14px;
-    gap: 12px;
-    margin-top: 20px;
-  }
-  .meta span {
-    border-left: 1px solid var(--edge-3);
-    padding-left: 12px;
   }
   @media (max-width: 1000px) {
     .actions {
@@ -122,48 +103,36 @@ const { installer, version } = Astro.props.release;
     .actions :global(.btn) {
       font-size: 15px;
     }
-    .meta {
-      font-size: 13px;
-    }
   }
   @media (max-width: 800px) {
     .hero {
-      padding-block: 100px 0;
+      padding-block: clamp(96px, 12svh, 124px) 0;
     }
     .stage {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       justify-items: center;
-      gap: 42px;
+      gap: 24px;
     }
     .copy {
       width: 100%;
       text-align: center;
     }
     h1 {
-      font-size: clamp(54px, 15vw, 88px);
+      font-size: clamp(56px, 17vw, 102px);
     }
     p {
       margin: 20px auto 24px;
-      font-size: 16px;
+      font-size: clamp(16px, 4.3vw, 19px);
       max-width: 37ch;
       text-wrap: balance;
     }
-    .actions,
-    .meta {
+    .actions {
       justify-content: center;
     }
     .actions :global(.btn) {
       --h: 48px;
       gap: 8px;
-    }
-    .meta {
-      margin-top: 14px;
-      font-size: 12px;
-      gap: 8px;
-    }
-    .meta span {
-      padding-left: 8px;
     }
   }
   @media (max-width: 365px) {
@@ -173,9 +142,6 @@ const { installer, version } = Astro.props.release;
     }
     .actions {
       gap: 4px;
-    }
-    .meta {
-      font-size: 11px;
     }
   }
 </style>

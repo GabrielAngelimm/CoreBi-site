@@ -6,43 +6,6 @@
   --signal-hi: #5de3ca;
   --soft: #909ca3;
 }
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f6f9f9;
-  --halo: #c7ebe4;
-  --trace: #628d87;
-  --panel: #fff;
-  --panel-2: #e8eeee;
-  --panel-3: #dfe7e7;
-  --stage: #edf3f3;
-  --stage-panel: #fff;
-  --glass: #ffffffce;
-  --glass-dense: #ffffffed;
-  --edge: #0b24251c;
-  --edge-2: #0b242530;
-  --edge-3: #0b242550;
-  --ink: #101a20;
-  --text: #33444b;
-  --ink-hi: #1e383e;
-  --on-ink: #fff;
-  --soft: #576871;
-  --muted: #495c63;
-  --faint: #516469;
-  --signal: #00796b;
-  --signal-hi: #006c61;
-  --focus: #00796b;
-  --fill: #0c282810;
-  --fill-2: #0c282819;
-  --fill-3: #0c282823;
-  --shadow-md: 0 12px 32px #091d2414;
-  --shadow-sm: 0 2px 5px #091d2410;
-  --gpu: #b4490c;
-  --danger-text: #b23529;
-  --memory: #6a46b7;
-  --storage: #285a9c;
-  --net: #806600;
-  --on-signal: white;
-}
 
 *,
 *::before,
@@ -187,7 +150,7 @@ h3 {
 .h2 {
   margin: 0;
   font: 500 var(--display-md) / 1.02 var(--font-display);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
   color: var(--ink);
 }
 
@@ -199,8 +162,8 @@ h3 {
 .lead {
   max-width: 52ch;
   margin: 0;
-  font-size: var(--fs-lg);
-  line-height: 1.6;
+  font-size: var(--lead-size);
+  line-height: 1.55;
   color: var(--muted);
   /* subtítulo em linhas do mesmo tamanho, sem duas palavras sobrando na última */
   text-wrap: balance;

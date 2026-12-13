@@ -2,7 +2,7 @@
 /**
  * A casca de uma seção: o mesmo respiro em cima e embaixo e a largura da página.
  * No computador cada seção ocupa uma tela e a rolagem assenta nela (scroll snap); o conteúdo
- * fica no meio do espaço abaixo do cabeçalho. No celular a seção tem a altura do conteúdo.
+ * fica no meio do espaço abaixo do cabeçalho. No celular, o conteúdo pode crescer além de uma tela.
  * `stage` é o palco do app (Jogos), um degrau mais escuro que a página.
  */
 import SceneArt from "./SceneArt.astro";
@@ -39,6 +39,31 @@ const { id, label, tone = "page", class: className, ...rest } = Astro.props;
     padding-block: var(--section-y);
   }
 
+  /* Os detalhes das ilustrações crescem junto com a área de leitura. */
+  @media (min-width: 1024px) {
+    .section {
+      --unit: clamp(1px, min(0.074vw, 0.126svh), 1.48px);
+      --fs-2xs: calc(11 * var(--unit));
+      --fs-xs: calc(12 * var(--unit));
+      --fs-sm: calc(13 * var(--unit));
+      --fs-md: calc(14 * var(--unit));
+      --fs-base: calc(16 * var(--unit));
+      --fs-lg: calc(18 * var(--unit));
+      --fs-xl: calc(20 * var(--unit));
+      --fs-2xl: calc(24 * var(--unit));
+      --num-sm: calc(28 * var(--unit));
+      --num-md: calc(36 * var(--unit));
+      --num-lg: calc(48 * var(--unit));
+    }
+  }
+  @media (max-width: 1023px) {
+    .section {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+      min-height: 94svh;
+    }
+  }
   .stage {
     background: var(--stage);
   }

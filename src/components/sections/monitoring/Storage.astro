@@ -109,7 +109,7 @@ const contacts = Array.from({ length: 38 }, (_, i) => i).filter((i) => i < 29 ||
   .drive {
     container-type: inline-size;
     margin: clamp(40px, 7svh, 80px) auto 0;
-    width: min(100%, 1040px);
+    width: min(100%, 143svh, 1640px);
   }
   .module {
     position: relative;
@@ -184,7 +184,7 @@ const contacts = Array.from({ length: 38 }, (_, i) => i).filter((i) => i < 29 ||
     color: #f4f9ff;
   }
   .caption {
-    font: 400 clamp(14px, 1.65cqw, 17px)/1.25 var(--font-text);
+    font: 400 clamp(14px, 1.65cqw, 26px)/1.25 var(--font-text);
     color: #cbd8e7;
   }
   .num {
@@ -263,7 +263,7 @@ const contacts = Array.from({ length: 38 }, (_, i) => i).filter((i) => i < 29 ||
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     margin: clamp(36px, 6svh, 72px) auto 0;
-    width: min(86%, 740px);
+    width: min(86%, 1120px);
     text-align: center;
   }
   dl div + div {
@@ -274,7 +274,7 @@ const contacts = Array.from({ length: 38 }, (_, i) => i).filter((i) => i < 29 ||
     color: var(--muted);
   }
   dd {
-    font-size: clamp(26px, 3.4cqw, 36px);
+    font-size: clamp(26px, 3.4cqw, 54px);
     font-weight: 500;
     line-height: 1.15;
     margin: 6px 0 0;
@@ -308,7 +308,7 @@ const contacts = Array.from({ length: 38 }, (_, i) => i).filter((i) => i < 29 ||
   }
   @media (max-width: 720px) {
     .module {
-      aspect-ratio: 3.75;
+      aspect-ratio: 3.38;
     }
     .shell {
       grid-template-columns: 1fr 86% 1fr;
@@ -322,7 +322,7 @@ const contacts = Array.from({ length: 38 }, (_, i) => i).filter((i) => i < 29 ||
       gap: 3cqw;
     }
     b {
-      font-size: 9.4cqw;
+      font-size: 10.4cqw;
     }
     .caption {
       font-size: clamp(10px, 2.6cqw, 14px);
@@ -337,7 +337,7 @@ const contacts = Array.from({ length: 38 }, (_, i) => i).filter((i) => i < 29 ||
       font-size: clamp(11px, 3.4cqw, 14px);
     }
     dd {
-      font-size: clamp(23px, 6cqw, 30px);
+      font-size: clamp(24px, 7.2cqw, 32px);
     }
   }
   @media (max-width: 639px) {
@@ -349,7 +349,7 @@ const contacts = Array.from({ length: 38 }, (_, i) => i).filter((i) => i < 29 ||
       margin-inline: 0;
     }
     .drive {
-      margin-top: 36px;
+      margin-top: clamp(40px, 6svh, 64px);
     }
   }
 </style>

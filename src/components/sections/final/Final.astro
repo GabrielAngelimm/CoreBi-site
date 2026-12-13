@@ -93,7 +93,7 @@ const ring2 = glow(
   /* os anéis medem pela largura da tela, como na abertura, e somem antes das bordas */
   .halo {
     /* cresce com a tela, sem degraus: o primeiro anel sempre passa por fora dos botões */
-    --u: clamp(0.6px, 100vw / 1280, 1px);
+    --u: clamp(0.6px, min(100vw / 1210, 100svh / 750), 1.65px);
     position: absolute;
     left: 50%;
     top: 50%;

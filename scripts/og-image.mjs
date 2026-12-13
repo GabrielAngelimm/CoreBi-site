@@ -15,7 +15,7 @@ try {
     await page.goto("http://127.0.0.1:" + server.port);
     await page.addStyleTag({
       content: `
-    section:not(.hero),footer,header,.actions,.meta,.hero p{display:none!important}
+    section:not(.hero),footer,header,.actions,.hero p{display:none!important}
     .hero{padding:0!important}.hero .copy{display:grid;gap:24px;padding-left:46px}
     .hero h1{font-size:90px!important;line-height:1.03}
     .copy .brand{font-size:36px;gap:10px}

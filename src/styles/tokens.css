@@ -144,13 +144,14 @@
   --num-lg: 48px;
   --num-xl: 64px;
   --display-sm: clamp(26px, 2.2vw, 32px);
-  --display-md: clamp(38px, 4.4vw, 64px);
-  --display-lg: clamp(46px, 6vw, 92px);
+  --display-md: clamp(44px, min(4.96vw, 8.65svh), 100px);
+  --display-lg: clamp(48px, min(7.25vw, 12.2svh), 152px);
 
   /* espaço: múltiplos de 4; as seções respiram mais em telas grandes */
   --section-y: clamp(72px, 10vw, 160px);
   --head-gap: clamp(40px, 4.5vw, 64px);
-  --wrap: 1200px;
+  --wrap: min(90vw, max(1200px, 156svh), 1840px);
+  --lead-size: clamp(18px, min(1.56vw, 2.68svh), 27px);
   --gutter: 24px;
 
   /* cabeçalho fixo: as seções param logo abaixo dele quando o menu leva até elas */
@@ -197,12 +198,19 @@
 
 /*
  * celular: as seções respiram menos, para cada uma caber perto de uma tela, e o título das
- * seções acompanha a largura (38 px a partir de 404 px, menos nos celulares mais estreitos)
+ * seções acompanha a largura (até 47 px)
  */
 @media (max-width: 639px) {
   :root {
-    --section-y: 64px;
-    --display-md: clamp(30px, 8.6vw, 38px);
+    --section-y: clamp(64px, 10svh, 100px);
+    --lead-size: clamp(16px, 4.4vw, 19px);
+    --display-md: clamp(34px, 10.3vw, 47px);
+  }
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --wrap: 100%;
   }
 }
 

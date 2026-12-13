@@ -109,10 +109,10 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
   }
 
   .race {
-    --label: 128px;
-    --score: 64px;
-    --lane-gap: 36px;
-    --track: 40px;
+    --label: calc(128 * var(--unit, 1px));
+    --score: calc(64 * var(--unit, 1px));
+    --lane-gap: clamp(36px, 6.4svh, 86px);
+    --track: clamp(44px, 8.15svh, 102px);
     display: grid;
   }
 
@@ -144,7 +144,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
     position: relative;
     display: grid;
     gap: var(--lane-gap);
-    padding-top: 52px;
+    padding-top: clamp(52px, 7.5svh, 94px);
   }
 
   .scale {
@@ -259,7 +259,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
   }
 
   .result b {
-    font: 600 var(--num-lg) / 1 var(--font-num);
+    font: 600 clamp(var(--num-lg), 7.65svh, 100px) / 1 var(--font-num);
     letter-spacing: -0.02em;
     color: var(--gpu);
     white-space: nowrap;
