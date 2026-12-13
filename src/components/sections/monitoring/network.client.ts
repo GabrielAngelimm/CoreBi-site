@@ -35,7 +35,7 @@ const DASH = "–";
 
 /** Quanto tempo cada passo leva, em ms. O teste inteiro fica perto de 7 s. */
 const TIME = {
-  start: 300,
+  start: 200,
   leave: 200,
   toRouter: 900,
   afterRouter: 300,
@@ -70,8 +70,8 @@ function light(node: HTMLElement): void {
   moving.push(
     wave.animate(
       [
-        { opacity: 0.5, transform: "scale(1)" },
-        { opacity: 0, transform: "scale(1.45)" },
+        { opacity: 0.35, transform: "scale(1)" },
+        { opacity: 0, transform: "scale(1.32)" },
       ],
       { duration: 900, easing: EASE_OUT },
     ),
@@ -95,8 +95,8 @@ function answer(el: HTMLElement, value: number): void {
   moving.push(
     el.animate(
       [
-        { opacity: 0, transform: "translateY(4px)", filter: "blur(2px)" },
-        { opacity: 1, transform: "none", filter: "blur(0)" },
+        { opacity: 0, transform: "translateY(4px)" },
+        { opacity: 1, transform: "none" },
       ],
       { duration: 400, easing: EASE_OUT },
     ),
@@ -108,7 +108,8 @@ function measure(el: HTMLElement, target: number, duration: number, id: number):
   return tween(
     duration,
     (p) => {
-      if (id === run) el.textContent = String(Math.round(target * p));
+      const next = String(Math.round(target * p));
+      if (id === run && el.textContent !== next) el.textContent = next;
     },
     settle,
   );
@@ -168,8 +169,8 @@ async function play(): Promise<void> {
   // 4. o veredito; depois, o estado final é o do HTML
   const done = verdict.animate(
     [
-      { opacity: 0, transform: "translateY(6px)", filter: "blur(2px)" },
-      { opacity: 1, transform: "none", filter: "blur(0)" },
+      { opacity: 0, transform: "translateY(4px)" },
+      { opacity: 1, transform: "none" },
     ],
     { duration: TIME.verdict, easing: EASE_OUT, fill: "forwards" },
   );

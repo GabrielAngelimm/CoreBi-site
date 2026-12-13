@@ -14,19 +14,19 @@ const board = required(document, "[data-sensors]");
 const model = required<SVGSVGElement>(board, ".model");
 const reads = [...board.querySelectorAll<HTMLElement>("[data-read]")];
 
-const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
+const EASE_OUT = "cubic-bezier(0.22, 0.72, 0.26, 1)";
 
 /** Quanto a tela sobe por milímetro de altura, e para onde anda 1 mm ao longo da placa (em x). */
 const RISE = Number(model.dataset["rise"]);
 const [ALONG_X = 0, ALONG_Y = 0] = (model.dataset["along"] ?? "").split(" ").map(Number);
 
 /** A placa aparece; as peças começam a descer logo depois. */
-const SHOW_MS = 320;
+const SHOW_MS = 440;
 const DROP_AT = 160;
-const DROP_MS = 620;
+const DROP_MS = 710;
 /** A peça assenta quando a descida está quase no fim (a curva desacelera muito no final). */
 const LANDS = 0.42;
-const READ_MS = 380;
+const READ_MS = 470;
 const FILL_MS = 640;
 
 /**
@@ -98,7 +98,7 @@ function arrive(read: HTMLElement, delay: number): void {
   move(
     read,
     [
-      { opacity: 0, transform: "translateY(6px)" },
+      { opacity: 0, transform: "translateY(4px)" },
       { opacity: 1, transform: "none" },
     ],
     { duration: READ_MS, delay, easing: EASE_OUT, fill: "both" },
@@ -147,7 +147,7 @@ async function play(): Promise<void> {
   reset();
   const id = run;
   // espera a rolagem assentar na seção antes de a placa aparecer
-  await wait(260);
+  await wait(160);
   if (id !== run) return;
 
   move(model, [{ opacity: 0 }, { opacity: 1 }], {

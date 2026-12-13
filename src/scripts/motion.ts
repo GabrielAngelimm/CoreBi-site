@@ -97,23 +97,37 @@ export function scene(
   let first = true;
   let played = false;
   let away = true;
+  let pending: number | undefined;
+  function start() {
+    pending = undefined;
+    away = false;
+    if (played) again?.();
+    else {
+      played = true;
+      play();
+      if (!again) observer.disconnect();
+    }
+  }
   const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
         const seen = entry.isIntersecting && entry.intersectionRatio >= threshold;
         if (first) {
           first = false;
-          if (!seen) reset();
-        }
-        if (!entry.isIntersecting) away = true;
-        else if (seen && away) {
-          away = false;
-          if (played) again?.();
-          else {
-            played = true;
-            play();
-            if (!again) observer.disconnect();
+          if (seen) {
+            start();
+            continue;
           }
+          reset();
+        }
+        // Um salto pelo menu cruza várias seções. Guarde as cenas de passagem
+        // para quando a pessoa de fato parar nelas.
+        if (!seen) {
+          window.clearTimeout(pending);
+          pending = undefined;
+          if (!entry.isIntersecting) away = true;
+        } else if (away && pending === undefined) {
+          pending = window.setTimeout(start, 100);
         }
       }
     },

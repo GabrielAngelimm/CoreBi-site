@@ -44,6 +44,6 @@ scene(figure, {
   reset,
   play() {
     reset();
-    void tween(5400, draw, (t) => t - (0.3 * Math.sin(2 * Math.PI * t)) / (2 * Math.PI));
+    void tween(5400, draw, (t) => t - (0.48 * Math.sin(2 * Math.PI * t)) / (2 * Math.PI));
   },
 });

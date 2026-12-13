@@ -45,13 +45,13 @@ import Notebook from "./Notebook.astro";
       for (const [index, device] of devices.entries()) {
         device.dataset["status"] = "active";
         await tween(
-          1140,
+          1260,
           (p) => {
             progress.style.strokeDashoffset = String(1 - (index + p) / devices.length);
           },
           (t) => t * t * (3 - 2 * t),
         );
-        if (index === devices.length - 1) await wait(180);
+        if (index === devices.length - 1) await wait(230);
         delete device.dataset["status"];
       }
       laptop.removeAttribute("data-busy");

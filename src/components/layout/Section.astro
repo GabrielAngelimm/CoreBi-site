@@ -70,16 +70,16 @@ const { id, label, tone = "page", class: className, ...rest } = Astro.props;
     .section:global(.arrive) :global(h2),
     .section:global(.arrive) :global(.lead),
     .section:global(.arrive) :global([data-follow]) {
-      --rise: 12px;
-      animation: rise 510ms var(--ease-arrive) backwards;
+      --rise: 6px;
+      animation: rise 650ms var(--ease-arrive) backwards;
     }
     .section:global(.arrive) :global(.lead) {
-      --rise: 8px;
-      animation-delay: 70ms;
+      --rise: 4px;
+      animation-delay: 65ms;
     }
     .section:global(.arrive) :global([data-follow]) {
-      --rise: 6px;
-      animation-delay: 128ms;
+      --rise: 3px;
+      animation-delay: 115ms;
     }
     /* A lista de perguntas já desloca as respostas. A introdução permanece parada. */
     #perguntas:global(.arrive) :global(:is(h2, .lead)) {

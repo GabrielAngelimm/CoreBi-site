@@ -62,15 +62,15 @@ const mix = (a: number, b: number, p: number) => a + (b - a) * p;
 const part = (time: number, at: number, ms: number) => clamp((time - at) / ms, 0, 1);
 
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
-const EASE_MOVE = "cubic-bezier(0.65, 0, 0.35, 1)";
+const EASE_MOVE = "cubic-bezier(0.55, 0, 0.35, 1)";
 const FADE = "cubic-bezier(0.4, 0, 0.2, 1)";
 // andar: sai devagar, anda no meio e pousa macio
-const moving = bezier(0.65, 0, 0.35, 1);
+const moving = bezier(0.55, 0, 0.35, 1);
 
 // a mesa fica um instante parada, para ler os seis programas; depois cada janela faz o mesmo
 // caminho, uma logo depois da outra, na ordem do menu, como uma onda
-const HOLD = 420;
-const WAVE = 50;
+const HOLD = 350;
+const WAVE = 55;
 // endireita e recolhe até a barra
 const FOLD_MS = 600;
 // e anda, quando já é quase só a barra
@@ -364,10 +364,10 @@ if (phone) {
       arrivals = items.map((item, i) =>
         item.animate(
           [
-            { opacity: 0, transform: "translateY(8px)" },
+            { opacity: 0, transform: "translateY(5px)" },
             { opacity: 1, transform: "none" },
           ],
-          { duration: 420, delay: 120 + i * 70, easing: EASE_OUT, fill: "backwards" },
+          { duration: 510, delay: 70 + i * 75, easing: EASE_OUT, fill: "backwards" },
         ),
       );
     },
@@ -381,4 +381,4 @@ function updateFacts(progress: number) {
     el.textContent = String(Math.round(Number(el.dataset["fact"]) * progress));
   }
 }
-scene(summary, { reset: () => updateFacts(0), play: () => void tween(920, updateFacts) });
+scene(summary, { reset: () => updateFacts(0), play: () => void tween(1050, updateFacts) });

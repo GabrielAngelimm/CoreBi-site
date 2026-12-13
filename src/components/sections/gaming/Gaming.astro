@@ -55,13 +55,17 @@ const stats = [
             </div>
             <svg viewBox="0 0 260 36" aria-hidden="true">
               <path d="M0 29H260M0 16H260M0 3H260" stroke="#ffffff25" />
-              <path
-                d="M0 24l4 1 5 -4 4 1 6 -1 4 -4 3 4 6 1 4 -2 4 2 5 -1 4 3 4 -14 4 12 5 -2 3 1 3 -4 4 5 6 -1 4 2 5 -3 5 1 6 -1 5 2 4 -5 6 6 4 -1 5 1 5 -4 7 2 3 -2 4 2 6 -1 5 2 3 -15 3 12 4 4 4 -4 6 1 6 2 4 -1 5 -6 4 4 7 2 5 -2 4 3 4 -1 5 2 4 -3 5 1 5 -3 4 2 4 -1 5 3 4 -2 4 2 5 -1 5 0 5 -2 6 1 5 -2 6 2l4 -1 6 2 4 -12 4 13 6 -3 4 2 3 -2 5 1 4 2 5 -1 4 1 5 -3 6 2"
-                stroke="currentColor"
-                fill="none"
-                stroke-width="1.6"
-                stroke-linejoin="round"
-              />
+              <g data-history>
+                <path
+                  id="fps-history"
+                  d="M0 24l4 1 5 -4 4 1 6 -1 4 -4 3 4 6 1 4 -2 4 2 5 -1 4 3 4 -14 4 12 5 -2 3 1 3 -4 4 5 6 -1 4 2 5 -3 5 1 6 -1 5 2 4 -5 6 6 4 -1 5 1 5 -4 7 2 3 -2 4 2 6 -1 5 2 3 -15 3 12 4 4 4 -4 6 1 6 2 4 -1 5 -6 4 4 7 2 5 -2 4 3 4 -1 5 2 4 -3 5 1 5 -3 4 2 4 -1 5 3 4 -2 4 2 5 -1 5 0 5 -2 6 1 5 -2 6 2l4 -1 6 2 4 -12 4 13 6 -3 4 2 3 -2 5 1 4 2 5 -1 4 1 5 -3 6 2"
+                  stroke="currentColor"
+                  fill="none"
+                  stroke-width="1.6"
+                  stroke-linejoin="round"
+                />
+                <use href="#fps-history" />
+              </g>
             </svg>
             <table aria-label="Métricas de exemplo">
               <tbody>
@@ -95,20 +99,27 @@ const stats = [
     const tick = burst();
     const value = overlay.querySelector("strong");
     const timing = overlay.querySelector(".fps span");
-    const line = overlay.querySelector("path:last-child");
+    const line = overlay.querySelector<SVGGElement>("[data-history]");
+    let historyMotion: Animation | undefined;
     const samples = [144, 143, 140, 138, 142, 144, 142, 141, 144];
     function simulate() {
       if (prefersReducedMotion() || !value || !timing || !line) return;
       let frame = 0;
+      if (!historyMotion) {
+        // A segunda cópia continua a primeira. Ao voltar, retome a curva do ponto em que parou.
+        const width = line.querySelector("path")?.getBBox().width ?? 0;
+        line.querySelector("use")?.setAttribute("x", String(width));
+        historyMotion = line.animate(
+          [{ transform: "translateX(0)" }, { transform: `translateX(-${width}px)` }],
+          { duration: 22000, iterations: Infinity },
+        );
+      } else historyMotion.play();
       tick(
         () => {
           const fps = samples[++frame] ?? 144;
           value.textContent = String(fps);
           timing.textContent = (1000 / fps).toFixed(1).replace(".", ",") + " ms";
-          line.setAttribute(
-            "transform",
-            `translate(${frame === samples.length - 1 ? 0 : -frame * 4} 0)`,
-          );
+          if (frame === samples.length - 1) historyMotion?.pause();
         },
         520,
         samples.length - 1,

@@ -14,8 +14,8 @@
  */
 import { prefersReducedMotion } from "@/scripts/motion";
 
-const MS = 250;
-const EASING = "cubic-bezier(0.23, 1, 0.32, 1)";
+const MS = 290;
+const EASING = "cubic-bezier(0.24, 0.72, 0.24, 1)";
 // a mesma regra da casca da seção (Section.astro): no computador, uma tela por seção, centrada
 const centered = window.matchMedia("(min-width: 1024px) and (min-height: 640px)");
 

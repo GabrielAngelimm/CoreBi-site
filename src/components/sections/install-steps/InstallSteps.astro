@@ -440,7 +440,7 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
       border-radius: 22px;
       background: linear-gradient(
         145deg,
-        color-mix(in srgb, var(--signal) 18%, var(--panel)),
+        color-mix(in srgb, var(--ink) 6%, var(--panel)),
         var(--panel) 68%
       );
       box-shadow: inset 0 0 0 1px var(--edge);
@@ -623,13 +623,13 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
   .panel {
     grid-area: 1 / 1;
     transition:
-      opacity 280ms var(--ease-out),
-      transform 0.36s var(--ease-out),
-      visibility 280ms;
+      opacity 320ms ease,
+      transform 420ms var(--ease-arrive),
+      visibility 320ms;
   }
 
   .panel:not(:global(.current)) {
-    transform: translateY(9px) scale(0.985);
+    transform: translateY(4px) scale(0.994);
     visibility: hidden;
     opacity: 0;
   }
@@ -1328,7 +1328,7 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
        * (install-steps.client.ts), com a ponta andando junto
        */
   .panel:global(.playing) .read b {
-    animation: reading-in 500ms var(--ease-out) calc(0.25s + var(--i) * 0.09s) both;
+    animation: reading-in 540ms var(--ease-arrive) calc(0.25s + var(--i) * 0.09s) both;
   }
 
   @keyframes reading-in {

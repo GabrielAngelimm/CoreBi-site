@@ -47,25 +47,25 @@ const target = external ? { target: "_blank", rel: "noopener" } : {};
   /* afunda sob o dedo: a resposta vem no toque, não quando ele sai */
   @media (prefers-reduced-motion: no-preference) {
     .btn:active {
-      transform: scale(0.975);
+      transform: scale(0.98);
       transition-duration: 85ms;
     }
     .btn[data-download] :global(.icon path:first-child) {
       transition: transform 260ms var(--ease-out);
     }
     .btn[data-download]:focus-visible :global(.icon path:first-child) {
-      transform: translateY(2px);
+      transform: translateY(1.5px);
     }
   }
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .btn[data-download]:hover :global(.icon path:first-child) {
-      transform: translateY(2px);
+      transform: translateY(1.5px);
     }
     .btn.secondary :global(.icon) {
       transition: transform 240ms var(--ease-out);
     }
     .btn.secondary:hover :global(.icon) {
-      transform: scale(1.08);
+      transform: scale(1.05);
     }
   }
 

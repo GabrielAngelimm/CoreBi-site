@@ -1,4 +1,5 @@
 ---
+import Desktop from "./Desktop.astro";
 // O teclado é projetado em fileiras no mesmo plano do apoio das mãos.
 const keys = [
   [1.2, ...Array<number>(12).fill(1), 1.2],
@@ -97,20 +98,7 @@ const devices = [
         </g>
       ))}
       <g class="complete">
-        <circle cx="500" cy="228" r="54" stroke="#e4eaed" stroke-width="5" />
-        <path
-          class="check"
-          d="M475 229l17 17 34 -37"
-          stroke="#67e3ce"
-          stroke-width="7"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          pathLength="1"
-          stroke-dasharray="1"
-        />
-        <text x="500" y="361" data-restore>
-          Drivers restaurados
-        </text>
+        <Desktop />
       </g>
       <g class="track" stroke-width="6" stroke-linecap="round">
         <path d="M300 390H700" stroke="#ffffff2b" />
@@ -162,9 +150,7 @@ const devices = [
     letter-spacing: -0.6px;
     fill: var(--ink);
   }
-  .complete text {
-    font-size: 45px;
-  }
+
   [data-device],
   .track,
   :global([data-backup][data-busy]) :is(.complete, .lamp) {
@@ -177,36 +163,29 @@ const devices = [
   @media (prefers-reduced-motion: no-preference) {
     .complete,
     .lamp {
-      transition: opacity 0.32s ease 0.14s;
+      transition: opacity 0.52s ease 0.1s;
     }
     .track {
       transition: opacity 0.22s ease;
     }
     [data-device] {
-      transform: translateY(-6px);
+      transform: translateY(-4px);
       transition:
         transform 0.18s ease,
         opacity 0.14s ease;
     }
     [data-status="waiting"] {
-      transform: translateY(9px);
+      transform: translateY(6px);
       transition: none;
     }
     [data-status="active"] {
       transform: none;
       transition:
-        opacity 0.2s ease 0.12s,
+        opacity 0.26s ease 0.1s,
         transform 0.32s var(--ease-out) 0.12s;
     }
     :global([data-backup][data-busy]) .complete {
       transition: none;
-    }
-    :global([data-backup][data-busy]) .check {
-      stroke-dashoffset: 1;
-      transition: none;
-    }
-    .check {
-      transition: stroke-dashoffset 0.32s var(--ease-out) 0.29s;
     }
   }
 </style>

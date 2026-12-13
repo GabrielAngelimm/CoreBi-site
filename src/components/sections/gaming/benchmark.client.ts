@@ -21,7 +21,7 @@ const say = required(race, "[data-say]");
 const RUN_MS = 1800;
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 // o ganho chega como algo que assenta: rápido no começo e com uma cauda longa e macia
-const SETTLE = "cubic-bezier(0.16, 1, 0.3, 1)";
+const SETTLE = "cubic-bezier(0.22, 0.72, 0.26, 1)";
 
 for (const s of scores) reserveWidth(s, s.textContent?.trim() ?? "");
 
@@ -39,7 +39,7 @@ function reset(): void {
 async function play(): Promise<void> {
   reset();
   const id = run;
-  await wait(300);
+  await wait(200);
   if (id !== run) return;
   race.dataset["state"] = "race";
 
@@ -80,7 +80,7 @@ async function play(): Promise<void> {
     running.push(
       ch.animate(
         [
-          { opacity: 0, transform: "translateY(0.4em)", filter: "blur(2px)" },
+          { opacity: 0, transform: "translateY(0.22em)", filter: "blur(1px)" },
           { opacity: 1, transform: "translateY(0)", filter: "blur(0px)" },
         ],
         { duration: 620, delay: at, easing: SETTLE, fill: "backwards" },
@@ -91,7 +91,7 @@ async function play(): Promise<void> {
   running.push(
     say.animate(
       [
-        { opacity: 0, transform: "translateY(8px)", filter: "blur(2px)" },
+        { opacity: 0, transform: "translateY(4px)", filter: "blur(1px)" },
         { opacity: 1, transform: "translateY(0)", filter: "blur(0px)" },
       ],
       { duration: 700, delay: at + 100, easing: SETTLE, fill: "backwards" },

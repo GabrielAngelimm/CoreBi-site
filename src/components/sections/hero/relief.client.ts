@@ -143,8 +143,8 @@ function relief(root: HTMLElement) {
     const elapsed = reduce.matches ? Infinity : now - begin;
     const dt = Math.min(64, Math.max(1, now - last));
     last = now;
-    const up = 1 - Math.exp(-dt / 42);
-    const down = 1 - Math.exp(-dt / 98);
+    const up = 1 - Math.exp(-dt / 48);
+    const down = 1 - Math.exp(-dt / 110);
     let moving = elapsed < 1810;
     let left = canvas.width,
       right = 0,
@@ -152,7 +152,8 @@ function relief(root: HTMLElement) {
       lower = 0;
     for (const pin of pins) {
       const phase = elapsed - pin.delay * 1040;
-      const rise = phase >= 760 ? 1 : 1 - (1 - clamp(phase / 760)) ** 4;
+      const t = clamp(phase / 760);
+      const rise = 1 - (1 - t) ** 4 * (1 + 4 * t);
       const height = pin.material === "base" ? 0 : pin.material === "mint" ? 74 : 56;
       const faceY = pin.y - height;
       const distance = ((pin.x - x) ** 2 + (faceY - y) ** 2) / (132 * 132);

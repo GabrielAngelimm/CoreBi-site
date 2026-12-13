@@ -12,16 +12,18 @@ scene(folder, {
   reset: prepare,
   async play() {
     prepare();
-    await wait(160);
+    await wait(100);
     folder.dataset["state"] = "run";
-    await wait(660);
+    await wait(460);
+    // O contador fica no mesmo lugar mesmo quando os nomes dos apps têm larguras diferentes.
     for (const [index, app] of apps.entries()) {
-      current.textContent = "Instalando " + app.dataset["tile"];
+      current.textContent = `Instalando ${index + 1} de ${apps.length}`;
+      app.classList.add("installing");
       folder.style.setProperty("--progress", String((index + 1) / apps.length));
-      await wait(320);
-      app.classList.add("ok");
+      await wait(340);
+      app.classList.replace("installing", "ok");
     }
-    await wait(360);
+    await wait(320);
     delete folder.dataset["state"];
   },
 });

@@ -265,6 +265,7 @@ test.describe("página inicial", () => {
     await expect(laptop.locator('[data-status="active"]')).toHaveCount(1);
     await expect(laptop.locator(".complete")).toHaveCSS("opacity", "1", { timeout: 8000 });
     await expect(laptop.locator("[data-restore]")).toHaveText("Drivers restaurados");
+    await expect(laptop.locator(".desktop .tray")).toHaveCSS("opacity", "1");
     await expect(laptop.locator("[data-device]:not([data-status])")).toHaveCount(3);
     await expect(laptop.locator("[data-progress]")).toHaveCSS("stroke-dashoffset", "0px");
   });
@@ -322,6 +323,7 @@ test.describe("página inicial", () => {
       .evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
     // O status acompanha a fila e a pasta termina com todos os ícones em cores.
     await expect(pack).toHaveAttribute("data-state", "run", { timeout: 5_000 });
+    await expect(pack.locator("[data-current]")).toHaveText(/Instalando \d+ de 10/);
     await expect(pack).not.toHaveAttribute("data-state", /./, { timeout: 8_000 });
     await expect(pack.locator("[data-current]")).toBeHidden();
     await expect(pack.locator("[data-finish]")).toHaveCSS("opacity", "1");

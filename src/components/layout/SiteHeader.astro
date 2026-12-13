@@ -161,8 +161,8 @@ const size = formatSize(installer.sizeBytes);
   }
   @media (prefers-reduced-motion: no-preference) {
     .bar {
-      --rise: -5px;
-      animation: rise 440ms var(--ease-arrive) backwards;
+      --rise: -3px;
+      animation: rise 500ms var(--ease-arrive) backwards;
     }
   }
   .bar:focus-within {
@@ -249,8 +249,8 @@ const size = formatSize(installer.sizeBytes);
     .marker {
       transition:
         opacity 0.18s ease,
-        transform 0.36s var(--ease-out),
-        width 0.32s var(--ease-out);
+        transform 0.36s var(--ease-arrive),
+        width 0.36s var(--ease-arrive);
     }
   }
   .actions {
@@ -340,8 +340,8 @@ const size = formatSize(installer.sizeBytes);
 
   /* o nome da seção troca com um passo curto para cima, rápido o bastante para não atrasar */
   .where:global(.swap) {
-    animation: rise 200ms var(--ease-out);
-    --rise: 4px;
+    animation: rise 250ms var(--ease-arrive);
+    --rise: 2px;
   }
 
   @media (hover: hover) and (pointer: fine) {

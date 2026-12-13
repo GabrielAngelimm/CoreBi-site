@@ -1,0 +1,103 @@
+---
+import Logo from "@/components/ui/Logo.astro";
+---
+
+<g class="desktop">
+  <defs>
+    <linearGradient id="wall" x1=".08" y1="0" x2=".88" y2="1">
+      <stop stop-color="#162833" />
+      <stop offset=".52" stop-color="#0b1820" />
+      <stop offset="1" stop-color="#040a0f" />
+    </linearGradient>
+    <linearGradient id="fold" x1=".18" y1=".07" x2=".4" y2=".96">
+      <stop stop-color="#bacbd2" />
+      <stop offset=".22" stop-color="#638799" />
+      <stop offset=".55" stop-color="#294558" />
+      <stop offset="1" stop-color="#0a1922" />
+    </linearGradient>
+    <linearGradient id="wave" x1=".42" y1=".15" x2=".58" y2=".88">
+      <stop stop-color="#8ed5ca" />
+      <stop offset=".3" stop-color="#317f81" />
+      <stop offset=".76" stop-color="#123744" />
+      <stop offset="1" stop-color="#0c1d28" />
+    </linearGradient>
+    <linearGradient id="shade" x1=".3" y1="0" x2=".5" y2="1">
+      <stop stop-color="#365668" />
+      <stop offset=".7" stop-color="#142933" />
+      <stop offset="1" stop-color="#0a1319" />
+    </linearGradient>
+  </defs>
+  <rect x="126" y="53" width="748" height="467" fill="url(#wall)" />
+  <g class="ridges">
+    <path d="M90 65C229 119 142 420 470 467S779 353 915 320V575H90Z" fill="url(#fold)" />
+    <path d="M90 172C267 221 201 576 588 402C740 333 734 -2 916 -16V566H90Z" fill="url(#shade)" />
+    <path d="M79 360C199 257 325 594 596 413C752 309 819 112 935 110V574H79Z" fill="url(#wave)" />
+    <path d="M70 520C320 383 496 644 794 293Q900 174 956 230V600H70Z" fill="url(#shade)" />
+    <path d="M82 470C222 263 537 666 890 342V537H82Z" fill="url(#wall)" opacity=".68" />
+  </g>
+  <g class="welcome">
+    <g transform="translate(431 128)">
+      <Logo size={138} />
+    </g>
+    <text x="500" y="324" data-restore>
+      Drivers restaurados
+    </text>
+  </g>
+  <g class="tray">
+    <path d="M126 466H874V520H126Z" fill="#091218dc" />
+    <path d="M126 466H874" stroke="#ffffff26" />
+    <g fill="#d8e6ed" transform="translate(458 493)">
+      <path d="M-13 -13H-1V-1H-13ZM1 -13H13V-1H1ZM-13 1H-1V13H-13ZM1 1H13V13H1Z" />
+      <path d="M28 -9Q28 -12 31 -12H41L45 -8H56Q59 -8 59 -5V10H28Z" fill="#b68a54" />
+      <rect x="28" y="-5" width="31" height="17" rx="2" fill="#f9da93" />
+    </g>
+    <g transform="translate(525 474)">
+      <Logo size={38} />
+    </g>
+    <path d="M538 514h12" stroke="#79dccc" stroke-width="2" stroke-linecap="round" />
+    <g
+      transform="translate(775 493)"
+      stroke="#d8e6ed"
+      stroke-width="2.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      fill="none"
+    >
+      <path d="M-11 -4Q0 -13 11 -4 M-7 1Q0 -5 7 1 M-3 6Q0 3 3 6" />
+      <path d="M22 -4H26L32 -9V9L26 4H22Z M37 -4Q41 0 37 4 M41 -8Q49 0 41 8" />
+      <rect x="57" y="-6" width="21" height="12" rx="2" />
+      <path d="M82 -1V1 M61 0H69" stroke-width="4" />
+    </g>
+  </g>
+</g>
+<style>
+  text {
+    text-anchor: middle;
+    fill: #f7fafb;
+    font: 500 44px var(--font-display);
+    letter-spacing: -1px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ridges,
+    .tray,
+    .welcome {
+      transition:
+        transform 900ms var(--ease-arrive),
+        opacity 0.62s ease;
+    }
+    .welcome {
+      transition-delay: 0.15s;
+    }
+    .tray {
+      transition-delay: 0.26s;
+    }
+    :global([data-backup][data-busy]) :is(.ridges, .welcome, .tray) {
+      transition: none;
+      transform: translateY(12px);
+      opacity: 0;
+    }
+    :global([data-backup][data-busy]) .ridges {
+      transform: translateY(34px);
+    }
+  }
+</style>

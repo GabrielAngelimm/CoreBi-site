@@ -68,8 +68,8 @@ const { installer } = Astro.props.release;
   }
   @media (prefers-reduced-motion: no-preference) {
     .line {
-      --rise: 0.16em;
-      animation: rise 640ms var(--ease-arrive) backwards;
+      --rise: 0.095em;
+      animation: rise 700ms var(--ease-arrive) backwards;
     }
     .line + .line {
       animation-delay: 72ms;
@@ -80,8 +80,8 @@ const { installer } = Astro.props.release;
     }
     p span,
     .actions {
-      --rise: 10px;
-      animation: rise 540ms var(--ease-arrive) 144ms backwards;
+      --rise: 6px;
+      animation: rise 620ms var(--ease-arrive) 144ms backwards;
     }
     p span + span {
       animation-delay: 194ms;
@@ -96,7 +96,7 @@ const { installer } = Astro.props.release;
     @keyframes settle {
       from {
         opacity: 0;
-        transform: scale(0.38);
+        transform: scale(0.74);
       }
     }
   }

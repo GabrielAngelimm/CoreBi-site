@@ -20,18 +20,24 @@ import { queue } from "@/data/apps";
       data-apps
       aria-label={`Exemplo com ${queue.length} apps instalados pelo CoreBi`}
     >
-      <svg class="back" viewBox="0 0 600 430" aria-hidden="true">
+      <svg class="back" viewBox="0 0 600 405" aria-hidden="true">
         <defs>
-          <linearGradient id="folder-back" x2="0.45" y2="1">
-            <stop stop-color="#68747c" />
-            <stop offset="0.25" stop-color="#364149" />
-            <stop offset="1" stop-color="#1e252b" />
+          <linearGradient id="folder-back" x1=".15" x2=".2" y2=".6">
+            <stop stop-color="#52585d" />
+            <stop offset=".45" stop-color="#24292d" />
+            <stop offset="1" stop-color="#141619" />
+          </linearGradient>
+          <linearGradient id="folder-edge">
+            <stop stop-color="#ffffff38" />
+            <stop offset=".27" stop-color="#ffffff76" />
+            <stop offset=".62" stop-color="#ffffff18" />
+            <stop offset="1" stop-color="#ffffff42" />
           </linearGradient>
         </defs>
         <path
-          d="M1 43 Q1 4 39 4 H182 Q203 4 218 19 L242 43 Q255 56 273 56 H561 Q599 56 599 94 V388 Q599 428 559 428 H41 Q1 428 1 388Z"
+          d="M1 34Q1 1 34 1H169C205 1 199 39 235 39H564Q599 39 599 74V368Q599 404 563 404H37Q1 404 1 368Z"
           fill="url(#folder-back)"
-          stroke="#ffffff33"
+          stroke="url(#folder-edge)"
           stroke-width="2"
         />
       </svg>
@@ -47,15 +53,15 @@ import { queue } from "@/data/apps";
       <figcaption>
         <span class="label">Meus apps</span>
         <span class="status">
-          <span data-current></span>
-          <span class="done" data-finish>
+          <span data-current>Instalando…</span>
+          <span data-finish>
             <Icon name="check" />
-          </span>
-          <span data-summary>
-            <span data-n class="num">
-              {queue.length}
-            </span>{" "}
-            apps instalados
+            <span>
+              <span data-n class="num">
+                {queue.length}
+              </span>{" "}
+              apps instalados
+            </span>
           </span>
         </span>
         <span class="track" aria-hidden="true"></span>
@@ -72,145 +78,170 @@ import { queue } from "@/data/apps";
     isolation: isolate;
     position: relative;
     margin: auto;
-    width: min(80%, 65svh, 740px);
-    aspect-ratio: 600/456;
-    filter: drop-shadow(0 18px 18px #0003);
+    width: min(83%, 69svh, 760px);
+    aspect-ratio: 600/405;
+    filter: drop-shadow(0 18px 22px #0003);
   }
   .back {
-    position: absolute;
-    bottom: 0;
     width: 100%;
+    position: absolute;
+    inset: 0;
+  }
+  /* As duas bordas ficam visíveis por trás da capa. */
+  .folder:before,
+  .folder:after {
+    content: "";
+    position: absolute;
+    inset: 9% 4.5% 18%;
+    border-radius: 3.2cqw;
+    background: linear-gradient(105deg, #cacfd1, #838b8f 72%, #a4aaae);
+    box-shadow: 0 -1px 2px #0004;
+  }
+  .folder:before {
+    z-index: 1;
+  }
+  .folder:after {
+    top: 11%;
+    inset-inline: 3%;
+    z-index: 2;
+    background: linear-gradient(120deg, #777e83, #5a6268 70%, #767d82);
+    box-shadow:
+      0 -1px 4px #0005,
+      inset 0 1px #ffffff42;
   }
   .sleeve {
     position: absolute;
-    inset: 0 4.5% 4%;
-    overflow: hidden;
-    border-radius: 0 0 4cqw 4cqw;
+    inset: 13.6% 0 0;
+    z-index: 3;
+    background: linear-gradient(157deg, #303539, #22272b 54%, #191e21);
+    box-shadow:
+      inset 0 1px 1px #ffffff60,
+      inset 0 0 0 1px #ffffff12,
+      0 -3px 9px #0003,
+      0 8px 16px #0004;
+    border-radius: 4.8cqw;
   }
   ol {
+    position: absolute;
+    inset: 6.8cqw 5.3cqw auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     justify-items: center;
-    align-content: start;
-    padding: 6cqw 3.4cqw;
-    gap: 5cqw 1cqw;
-    list-style: none;
-    position: absolute;
-    inset: 10.5cqw 0 -1px;
-    margin: 0;
-    border-radius: 3.2cqw 3.2cqw 0 0;
-    background: linear-gradient(165deg, #f0f2f3 0%, #d2d8dc 57%, #9ca4aa);
-    box-shadow:
-      inset 0 1px 1px white,
-      0 -0.4cqw 1.4cqw #0002;
+    row-gap: 5.1cqw;
   }
   li {
-    width: 10.8cqw;
+    width: 9.5cqw;
     aspect-ratio: 1;
-    display: grid;
-    place-items: center;
   }
-  li img {
+  img {
     width: 100%;
     height: 100%;
-    filter: grayscale(0) drop-shadow(0 0.5cqw 0.5cqw #10182226);
+    filter: saturate(0.84) drop-shadow(0 0.5cqw 0.5cqw #0003);
   }
   figcaption {
     position: absolute;
-    inset: auto 0 0;
-    height: 35%;
+    z-index: 4;
+    bottom: 0;
+    inset-inline: 6.8cqw;
+    height: 18cqw;
     display: flex;
     align-items: center;
     justify-content: space-between;
     color: var(--ink);
-    padding: 0 5.8cqw;
-    background: linear-gradient(176deg, #46515a, #30383f 70%, #2b3239);
-    box-shadow:
-      inset 0 0.24cqw 0.28cqw #ffffff55,
-      inset 0 -0.4cqw 0.45cqw #0005,
-      0 -2cqw 4cqw #0002;
-    border-radius: 2.6cqw 2.6cqw 5cqw 5cqw;
   }
   .label {
-    font: 600 5.3cqw/1 var(--font-display);
-    letter-spacing: -0.035em;
+    font: 500 4.45cqw/1 var(--font-display);
+    letter-spacing: -0.025em;
   }
   .status {
+    display: grid;
+    justify-items: end;
+    color: #c3cbcf;
+    font: 400 max(12px, 3cqw)/1.2 var(--font-text);
+  }
+  .status > span {
+    grid-area: 1/1;
     display: flex;
     align-items: center;
-    gap: 1.3cqw;
-    font: 500 max(12px, 3.3cqw)/1.2 var(--font-display);
+    gap: 1.1cqw;
   }
-  .done {
+  [data-finish] :global(svg) {
     color: var(--signal-hi);
-  }
-  .done :global(svg) {
-    width: 4.4cqw;
-    height: 4.4cqw;
-    stroke-width: 2.5;
+    width: 3.9cqw;
+    height: 3.9cqw;
+    stroke-width: 2.3;
   }
   .track {
     position: absolute;
-    inset: auto 6% 20%;
-    height: max(2px, 0.48cqw);
+    inset: 0 0 auto;
+    height: 1px;
+    background: #ffffff21;
     overflow: hidden;
-    border-radius: 99px;
-    background: #0003;
-    opacity: 0;
   }
   .track:after {
     content: "";
     display: block;
     height: 100%;
-    background: var(--signal-hi);
+    background: #c7d2d4;
     transform-origin: left;
     transform: scaleX(var(--progress, 0));
+    opacity: 0;
   }
-  [data-state] [data-summary],
-  .folder:not([data-state]) [data-current],
-  [data-state] .done {
-    display: none;
+  [data-state] [data-finish],
+  .folder:not([data-state]) [data-current] {
+    visibility: hidden;
+    opacity: 0;
   }
   @media (prefers-reduced-motion: no-preference) {
-    [data-state="start"] ol {
-      transform: translateY(68%);
+    .sleeve,
+    figcaption {
+      transition: transform 720ms var(--ease-arrive);
     }
-    [data-state="run"] ol {
-      transition: transform 0.82s cubic-bezier(0.17, 0.72, 0.19, 1);
+    [data-state="start"] :is(.sleeve, figcaption) {
+      transform: translateY(-3cqw);
+    }
+    img {
+      transition:
+        opacity 380ms ease,
+        filter 420ms ease,
+        transform 480ms var(--ease-arrive);
     }
     [data-state] li:not(.ok) img {
-      opacity: 0.19;
-      filter: grayscale(1) drop-shadow(0 0.5cqw 0.5cqw transparent);
-      transform: translateY(0.9cqw) scale(0.91);
+      opacity: 0.23;
+      filter: grayscale(1);
+      transform: translateY(0.5cqw) scale(0.95);
     }
-    [data-state="run"] li img {
-      transition:
-        transform 0.35s var(--ease-out),
-        filter 0.32s ease-out,
-        opacity 0.28s ease-out;
-    }
-    [data-state="run"] .track {
-      opacity: 1;
-    }
-    .track {
-      transition: opacity 0.25s ease;
+    [data-state] li.installing img {
+      opacity: 0.72;
+      filter: grayscale(0.55);
+      transform: none;
     }
     .track:after {
-      transition: transform 0.32s linear;
+      transition:
+        transform 340ms linear,
+        opacity 360ms ease;
     }
-    .folder:not([data-state]) .status {
-      animation: confirm 0.34s var(--ease-out);
+    [data-state="run"] .track:after {
+      opacity: 1;
     }
-    @keyframes confirm {
-      from {
-        opacity: 0;
-        transform: translateY(0.85cqw);
-      }
+    .status > span {
+      transition:
+        opacity 0.28s ease,
+        visibility 0.28s;
+    }
+    [data-state] [data-finish] {
+      transition: none;
+    }
+    .folder:not([data-state]) [data-finish] {
+      transition-delay: 0.16s;
     }
   }
   @media (max-width: 960px) {
     .folder {
-      width: min(100%, 520px);
+      width: min(100%, 530px);
     }
   }
 </style>
