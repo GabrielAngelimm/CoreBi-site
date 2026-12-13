@@ -38,24 +38,31 @@ const { id, label, tone = "page", class: className, ...rest } = Astro.props;
   // Uma passagem por título. O HTML já é legível antes do script e sem JavaScript.
   const motion = matchMedia("(prefers-reduced-motion: no-preference)");
   if (motion.matches) {
-    const outside = new WeakSet<Element>();
-    const entrances = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        const title = entry.target;
-        if (!entry.isIntersecting) {
-          outside.add(title);
-          continue;
+    // Observe também o último trecho para a entrada funcionar de baixo para cima.
+    // O grupo só fica oculto depois de confirmar que está inteiro fora da tela.
+    for (const section of document.querySelectorAll("main > .section")) {
+      const group = section.querySelectorAll("h2,.lead,[data-follow]");
+      const observer = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) {
+          section.classList.add("pending");
+          return;
         }
-        entrances.unobserve(title);
-        // Não reanime texto já à vista ao abrir um link direto ou restaurar a rolagem.
-        if (!outside.has(title)) continue;
-        const section = title.closest("section");
-        if (section && !section.matches(":focus-within")) section.classList.add("arrive");
-      }
-    });
-    for (const heading of document.querySelectorAll("main > .section h2"))
-      entrances.observe(heading);
-    motion.addEventListener("change", () => entrances.disconnect(), { once: true });
+        observer.disconnect();
+        if (section.classList.contains("pending")) {
+          section.classList.remove("pending");
+          if (!section.matches(":focus-within")) section.classList.add("arrive");
+        }
+      });
+      group.forEach((node) => observer.observe(node));
+      motion.addEventListener(
+        "change",
+        () => {
+          observer.disconnect();
+          section.classList.remove("pending");
+        },
+        { once: true },
+      );
+    }
   }
 </script>
 
@@ -67,19 +74,22 @@ const { id, label, tone = "page", class: className, ...rest } = Astro.props;
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .section:global(.pending):not(:focus-within) :global(:is(h2, .lead, [data-follow])) {
+      opacity: 0;
+    }
     .section:global(.arrive) :global(h2),
     .section:global(.arrive) :global(.lead),
     .section:global(.arrive) :global([data-follow]) {
       --rise: 6px;
-      animation: rise 650ms var(--ease-arrive) backwards;
+      animation: rise 760ms var(--ease-intro) backwards;
     }
     .section:global(.arrive) :global(.lead) {
       --rise: 4px;
-      animation-delay: 65ms;
+      animation-delay: 90ms;
     }
     .section:global(.arrive) :global([data-follow]) {
       --rise: 3px;
-      animation-delay: 115ms;
+      animation-delay: 155ms;
     }
     /* A lista de perguntas já desloca as respostas. A introdução permanece parada. */
     #perguntas:global(.arrive) :global(:is(h2, .lead)) {

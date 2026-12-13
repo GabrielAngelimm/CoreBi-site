@@ -68,36 +68,26 @@ const { installer } = Astro.props.release;
   }
   @media (prefers-reduced-motion: no-preference) {
     .line {
-      --rise: 0.095em;
-      animation: rise 700ms var(--ease-arrive) backwards;
+      --rise: 0.09em;
+      animation: rise 820ms var(--ease-intro) 55ms backwards var(--intro-state, running);
     }
     .line + .line {
-      animation-delay: 72ms;
-    }
-    .period {
-      transform-origin: 50% 84%;
-      animation: settle 360ms var(--ease-arrive) 325ms backwards;
+      animation-delay: 125ms;
     }
     p span,
     .actions {
       --rise: 6px;
-      animation: rise 620ms var(--ease-arrive) 144ms backwards;
+      animation: rise 740ms var(--ease-intro) 205ms backwards var(--intro-state, running);
     }
     p span + span {
-      animation-delay: 194ms;
+      animation-delay: 260ms;
     }
     .actions {
-      animation-delay: 236ms;
+      animation-delay: 320ms;
     }
     .actions:focus-within {
       opacity: 1 !important;
       transform: none !important;
-    }
-    @keyframes settle {
-      from {
-        opacity: 0;
-        transform: scale(0.74);
-      }
     }
   }
   p {

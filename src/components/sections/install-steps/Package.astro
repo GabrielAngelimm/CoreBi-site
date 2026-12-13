@@ -1,0 +1,175 @@
+---
+import Logo from "@/components/ui/Logo.astro";
+---
+
+<div class="package" aria-hidden="true" data-package>
+  <div class="box">
+    <div class="spine">
+      <Logo />
+      <span>CoreBi</span>
+    </div>
+    <div class="cover">
+      <div class="foil">
+        <Logo />
+        <span>CoreBi</span>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  import { required, scene } from "@/scripts/motion";
+  const pack = required(document, "[data-package]");
+  scene(pack, {
+    reset: () => pack.classList.add("packed"),
+    play: () => pack.classList.remove("packed"),
+  });
+</script>
+<style>
+  .package {
+    position: relative;
+    width: min(100%, 76svh, 780px);
+    margin: auto;
+    aspect-ratio: 1;
+    container-type: inline-size;
+  }
+  .package:before,
+  .package:after {
+    content: "";
+    position: absolute;
+    inset: 76% 2% -3%;
+    background: radial-gradient(ellipse, #000a 0%, transparent 68%);
+    transform: rotate(5deg);
+  }
+  .package:after {
+    inset: 84% 11% 3%;
+    background: radial-gradient(ellipse, #000c, transparent 69%);
+  }
+  .box {
+    position: absolute;
+    z-index: 1;
+    left: 22%;
+    top: 12%;
+    width: 61%;
+    height: 76%;
+    transform: perspective(230cqw) rotateX(5deg) rotateY(24deg);
+    transform-style: preserve-3d;
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+  .cover,
+  .spine {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    backface-visibility: hidden;
+  }
+  .cover {
+    display: grid;
+    place-content: center;
+    border-radius: 0.66cqw;
+    background: linear-gradient(119deg, #535a60 0%, #30353a 23%, #1b2024 53%, #0e1014 92%);
+    box-shadow:
+      inset 0 0.2cqw 0.2cqw #fff6,
+      inset 0.15cqw 0 0.12cqw #ffffff52,
+      inset -0.17cqw -0.16cqw 0.15cqw #fff2;
+  }
+  .cover:before,
+  .cover:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .cover:before {
+    inset: -35%;
+    transform: rotate(-26deg);
+    background: radial-gradient(circle, #717b83 0 22%, #11171a 25% 34%, transparent 38%) 0 0/1.42cqw
+      1.42cqw;
+    mask-image: linear-gradient(180deg, #000 9%, transparent 29%, transparent 56%, #000 89%);
+  }
+  .cover:after {
+    background: linear-gradient(115deg, transparent 26%, #e4efff14 42%, transparent 62%) 100% 50% /
+      250% 100%;
+  }
+  .spine {
+    inset: 0 100% 0 auto;
+    transform-origin: right center;
+    transform: rotateY(-90deg);
+    width: 15cqw;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: 3cqw;
+    background: linear-gradient(180deg, #292e33, #16191d 48%, #090b0d);
+    box-shadow:
+      inset 0.15cqw 0.18cqw 0.18cqw #ffffff42,
+      inset -0.3cqw 0.1cqw 0.32cqw #000b;
+    border-radius: 0.5cqw;
+    padding-top: 5cqw;
+    font-size: 4.4cqw;
+    color: #c5cbce;
+    letter-spacing: -0.04em;
+  }
+  .spine :global(.logo) {
+    width: 6cqw;
+  }
+  .spine span {
+    writing-mode: vertical-rl;
+  }
+  .foil {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.25cqw;
+    margin-top: -3cqw;
+  }
+  .foil :global(.logo) {
+    width: 36cqw;
+    --logo-frame: #e0e5e7;
+    --logo-core: #54e2c9;
+    filter: drop-shadow(0 -0.2cqw 0.09cqw #fff9) drop-shadow(0.1cqw 0.35cqw 0 #7e878b)
+      drop-shadow(0.25cqw 0.8cqw 0.56cqw #000c);
+  }
+  .foil span {
+    font-size: 9.25cqw;
+    letter-spacing: -0.052em;
+    background: linear-gradient(165deg, #fff 18%, #adb4ba 89%);
+    background-clip: text;
+    color: transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .box {
+      transition:
+        transform 1.14s cubic-bezier(0.2, 0.55, 0.24, 1),
+        opacity 0.6s ease;
+    }
+    .cover:after {
+      transition: background-position 1.26s ease;
+    }
+    .package:before,
+    .package:after {
+      transition: opacity 0.9s ease;
+    }
+    .packed .box {
+      transform: perspective(230cqw) translateY(-3%) rotateX(8deg) rotateY(42deg);
+      opacity: 0;
+    }
+    .packed .box,
+    .packed .cover:after,
+    .packed:before,
+    .packed:after {
+      transition: none;
+    }
+    .packed:before,
+    .packed:after {
+      opacity: 0;
+    }
+    .packed .cover:after {
+      background-position: 0% 50%;
+    }
+  }
+  @media (max-width: 960px) {
+    .package {
+      width: min(55vw, 29svh, 285px);
+    }
+  }
+</style>

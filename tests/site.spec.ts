@@ -169,6 +169,7 @@ test.describe("página inicial", () => {
     test.skip(browserName !== "chromium", "permissão de área de transferência só no Chromium");
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/");
+    await page.locator("#instalar [data-verify]").click();
     const button = page.getByRole("button", { name: /SHA256 esperado$/ });
     await button.scrollIntoViewIfNeeded();
     await button.click();
@@ -177,15 +178,53 @@ test.describe("página inicial", () => {
     expect(copied).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  test("os passos da instalação trocam ao clicar", async ({ page, isMobile }) => {
-    test.skip(isMobile, "no celular os passos são uma lista, sem abas");
-    await page.goto("/");
-    await page.locator("#instalar").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
-    const tab = page.getByRole("tab", { name: /Verifique o aviso/ });
-    await tab.click();
-    await expect(tab).toHaveAttribute("aria-selected", "true");
-    await expect(page.locator("#panel-aviso")).toBeVisible();
-    await expect(page.locator("#panel-conferir")).toBeHidden();
+  test("o guia mantém os três passos à vista e abre a conferência sob demanda", async ({
+    page,
+  }) => {
+    await page.goto("/#instalar");
+    const guide = page.locator("#instalar");
+    await expect(guide.getByRole("listitem")).toHaveCount(3);
+    const verify = guide.getByRole("link", { name: "Como conferir o arquivo?" });
+    const dialog = page.getByRole("dialog", { name: "Confira o arquivo" });
+    await expect(dialog).toBeHidden();
+    await verify.focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+    const filename = (await guide.locator("[data-download]").getAttribute("href"))
+      ?.split("/")
+      .pop();
+    const command = "Get-FileHash .\\" + filename + " -Algorithm SHA256";
+    await expect(dialog.locator("code").first()).toHaveText(command);
+    await expect(dialog.getByRole("button", { name: /PowerShell/ })).toHaveAttribute(
+      "data-copy",
+      command,
+    );
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(verify).toBeFocused();
+  });
+
+  test("o molde plano não aparece enquanto o script do relevo carrega", async ({ page }) => {
+    let release!: () => void;
+    const waitForScript = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/*.js", async (route) => {
+      await waitForScript;
+      await route.continue();
+    });
+    await page.goto("/", { waitUntil: "commit" });
+    const relief = page.locator("[data-relief]");
+    try {
+      await expect(relief).toBeAttached();
+      await page.waitForTimeout(700);
+      await expect(relief).not.toHaveClass(/ready/);
+      await expect(relief.locator(".mold")).toBeHidden();
+    } finally {
+      release();
+    }
+    await expect(relief).toHaveClass(/ready/);
+    await expect(relief.locator(".mold")).toBeHidden();
   });
 
   test("um link da antiga versão do celular cai na seção de mesmo nome", async ({ page }) => {
@@ -606,21 +645,16 @@ test.describe("celular", () => {
     for (const item of await items.all()) await expect(item).toHaveCSS("opacity", "1");
   });
 
-  test("na instalação, os passos viram uma lista que acende até o app conferir", async ({
-    page,
-  }) => {
-    await page.goto("/");
+  test("no celular, a conferência cabe na tela e fecha pelo botão", async ({ page }) => {
+    await page.goto("/#instalar");
     const section = page.locator("#instalar");
-    const list = section.locator("[data-install-phone]");
-    await expect(section.getByRole("tablist")).toBeHidden();
-    await section.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
-    await expect(list).toBeVisible();
-    await expect(list.locator("[data-step]")).toHaveCount(4);
-    // a cena acende os passos um depois do outro e termina no mesmo estado que o HTML traz
-    await expect(list).not.toHaveAttribute("data-state", "start", { timeout: 5_000 });
-    await expect(list.locator("[data-lit]")).toHaveCount(0);
-    await expect(section.locator("#panel-conferir")).toBeVisible();
-    await expect(section.locator("#panel-aviso")).toBeHidden();
+    await section.locator("[data-verify]").tap();
+    const dialog = page.locator("#verify-download");
+    await expect(dialog).toBeVisible();
+    expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await dialog.getByRole("button", { name: "Fechar" }).tap();
+    await expect(dialog).toBeHidden();
+    await expect(section.locator("[data-download]")).toBeVisible();
   });
 
   test("o cabeçalho abre as seções e leva até a escolhida", async ({ page }) => {

@@ -12,7 +12,6 @@ import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
 import Icon from "@/components/ui/Icon.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
-import { features } from "@/data/features";
 import { decimal, integer, tidy } from "@/lib/format";
 
 // resultado de exemplo: depois de trocar a placa de vídeo, 12,6 % mais rápido
@@ -34,7 +33,11 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
   <Split>
     <Fragment slot="text">
       <SectionHead id="bench-title" layout="stack" title="O que mudou" soft="com o upgrade?" />
-      <p class="lead">{tidy(features.benchmark.text)}</p>
+      <p class="lead">
+        {tidy(
+          "Rode o benchmark antes e depois de trocar uma peça. Compare as pontuações no histórico do CoreBi.",
+        )}
+      </p>
     </Fragment>
 
     <div

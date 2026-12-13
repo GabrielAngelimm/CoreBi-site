@@ -10,9 +10,15 @@ import { queue } from "@/data/apps";
 <Section id="apps" label="apps-title">
   <Split>
     <Fragment slot="text">
-      <SectionHead id="apps-title" layout="stack" title="Instale seus apps" soft="de uma vez." />
+      <SectionHead
+        id="apps-title"
+        layout="stack"
+        title="Instale seus apps"
+        soft="de uma única vez."
+      />
       <p class="lead">
-        Escolha os programas que você usa. O CoreBi baixa e instala a lista inteira com um clique.
+        Escolha os programas que você usa, confirme a instalação e vá pegar um café. O CoreBi baixa
+        e instala tudo pra você.
       </p>
     </Fragment>
     <figure
@@ -73,6 +79,12 @@ import { queue } from "@/data/apps";
   import "./apps.client";
 </script>
 <style>
+  :global(#apps-title.h2) {
+    max-width: none;
+  }
+  :global(#apps-title .soft) {
+    display: block;
+  }
   .folder {
     container-type: inline-size;
     isolation: isolate;

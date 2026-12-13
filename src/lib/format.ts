@@ -11,11 +11,6 @@ export function formatSize(bytes: number): string {
     : `${sizeFormat.format(mb)}\u00a0MB`;
 }
 
-/** Encurta um hash para leitura: "226ea7e8…136228". */
-export function shortHash(hash: string, head = 8, tail = 6): string {
-  return hash.length <= head + tail ? hash : `${hash.slice(0, head)}…${hash.slice(-tail)}`;
-}
-
 /** Número em pt-BR com casas fixas: 61.4 → "61,4". */
 export function decimal(value: number, digits = 1): string {
   return value.toLocaleString("pt-BR", {

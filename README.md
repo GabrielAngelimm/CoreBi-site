@@ -31,7 +31,7 @@ npm run dev        # http://localhost:4321, recarrega ao salvar
 
 A página em `src/pages/index.astro` segue a ordem das nove cenas e termina com a instalação, as dúvidas e o download. Os dados das demonstrações são locais. Esta página não mede o computador de quem a visita.
 
-- `src/components/sections/hero/Relief.astro` monta o símbolo do CoreBi em relevo usando os contornos de `Logo.astro`. Um cursor em forma de anel delimita a área sensível e acompanha o movimento do mouse. Cliques e toques não disparam efeitos. Com movimento reduzido, o relevo fica parado. Sem JavaScript, mostra o símbolo em SVG.
+- `src/components/sections/hero/Relief.astro` monta o símbolo do CoreBi em relevo usando os contornos de `Logo.astro`. Um cursor em forma de anel delimita a área sensível e acompanha o movimento do mouse. Cliques e toques não disparam efeitos. Com movimento reduzido, o relevo fica parado. O SVG só aparece quando o JavaScript está desativado ou o canvas não está disponível.
 - `src/config/site.ts` define os nomes e a ordem usados na navegação.
 - `src/components/sections/` reúne a placa-mãe, a leitura de vida útil do SSD, a medição de rede, o OverlayBi, o benchmark, a comparação de refrigeração, a restauração de drivers e a instalação de aplicativos. Cada seção tem seus próprios dados e tempos. A imagem do jogo vem de `src/assets/valley.webp`.
 - `Hero.astro` coordena a entrada das duas linhas, do subtítulo e das ações. `Section.astro` introduz os títulos e textos seguintes uma só vez, sem esconder conteúdo quando o JavaScript está desligado.
@@ -42,6 +42,8 @@ A página em `src/pages/index.astro` segue a ordem das nove cenas e termina com 
 No desktop, a rolagem se alinha às seções. Em telas menores o conteúdo determina a altura. No celular, o menu abre uma lista de destinos e o download oferece compartilhar o link com um PC.
 
 ## A versão do app
+
+A seção Instalar mostra um guia ao lado da caixa do CoreBi. O link para conferir o arquivo abre o comando do PowerShell e o código completo. Sem JavaScript, leva à página da versão no GitHub.
 
 O botão de download e o SHA256 da seção Instalar vêm da última release do CoreBi, lida da API do GitHub **no build** (`lib/release.ts`). Se o GitHub não responder, o site usa a versão de reserva escrita no arquivo, e o build não quebra.
 
@@ -75,9 +77,9 @@ O CI (`.github/workflows/ci.yml`) roda em todo PR:
 
 1. Prettier, ESLint, `astro check` e build.
 2. Playwright em três telas (1920×1080, 1366×768 e celular), depois do build:
-   - **em todas:** página sem erros no console, links de download válidos, todas as seções visíveis, nenhuma rolagem lateral de 320 a 1920 px, abrir uma pergunta do FAQ fechando a que estava aberta, o teste de carga parando o cooler fraco sozinho, nenhuma peça da placa dos sensores encostando na outra e as quatro lidas assentando no lugar, a fila de apps acabando com os dez instalados, cada cena tocando uma vez (quem volta encontra a seção como ela terminou), botão Copiar, links antigos do celular, movimento reduzido, todo número com algarismos de largura fixa, nada pulando ao carregar em 4G lento, o fundo da folha fechando só com um toque que começa nele e, no Windows, baixar sem aviso;
-   - **só no computador:** o Tab pulando para o conteúdo, as abas da instalação, o cabeçalho com vidro, a seção acesa e o menu parando a seção sob o cabeçalho, cada seção do tamanho da tela e, nas perguntas, o título parado com qualquer resposta aberta;
-   - **só no celular:** download e GitHub na primeira tela, símbolo do CoreBi, o Sobre como lista, os passos da instalação em lista, a folha de seções, o botão de seções do tamanho do nome, o arraste da folha (curto e lento volta, peteleco fecha, pegar no meio da descida traz de volta), o aviso de que o CoreBi é para o PC e o Enviar o link para o PC.
+   - **em todas:** página sem erros no console, links de download válidos, todas as seções visíveis, nenhuma rolagem lateral de 320 a 1920 px, abrir uma pergunta do FAQ fechando a que estava aberta, o teste de carga parando o cooler fraco sozinho, nenhuma peça da placa dos sensores encostando na outra e as quatro lidas assentando no lugar, a fila de apps acabando com os dez instalados, cada cena tocando uma vez (quem volta encontra a seção como ela terminou), os três passos da instalação, diálogo de conferência e cópia do SHA256, links antigos do celular, movimento reduzido, todo número com algarismos de largura fixa, nada pulando ao carregar em 4G lento, o fundo da folha fechando só com um toque que começa nele e, no Windows, baixar sem aviso;
+   - **só no computador:** o Tab pulando para o conteúdo, o cabeçalho com vidro, a seção acesa e o menu parando a seção sob o cabeçalho, cada seção do tamanho da tela e, nas perguntas, o título parado com qualquer resposta aberta;
+   - **só no celular:** download e GitHub na primeira tela, símbolo do CoreBi, o Sobre como lista, a conferência do arquivo por toque, a folha de seções, o botão de seções do tamanho do nome, o arraste da folha (curto e lento volta, peteleco fecha, pegar no meio da descida traz de volta), o aviso de que o CoreBi é para o PC e o Enviar o link para o PC.
 
    As capturas de cada seção ficam no relatório do job.
 
@@ -91,7 +93,6 @@ Coisas que já custaram tempo aqui e que não dão erro, só um resultado errado
 
 - **O atalho `font:` zera `font-variant-numeric`.** Um `font: 600 20px/1 var(--font-display)` num componente desliga os algarismos de largura fixa sem aviso. Por isso `.num` usa `!important` (`styles/global.css`), e um teste confere todos os números da página.
 - **No Astro, o seletor do componente pesa mais.** Os estilos ganham um atributo de escopo, então `div + div` dentro do componente vence um `div:nth-child(…)` ou uma classe vinda de fora. Uma regra que precisa ganhar repete a forma do seletor e acrescenta uma classe.
-- **`clip-path` num elemento inline que quebra linha recorta só o primeiro pedaço.** O texto digitado da instalação é `inline-block` por isso.
 - **`1fr` não encolhe abaixo do conteúdo.** Uma palavra longa estoura a coluna; colunas únicas usam `minmax(0, 1fr)`.
 - **Largura reservada por JavaScript chega tarde.** Numa rede lenta, o script roda depois da primeira pintura e o elemento já pulou. Quando der, reserve no CSS (como os nomes do botão de seções, empilhados na mesma célula).
 - **`document.fonts.ready` pode terminar antes de a fonte começar a carregar.** Quem mede texto escuta também o evento `loadingdone` (`reserveWidth` em `scripts/motion.ts`).

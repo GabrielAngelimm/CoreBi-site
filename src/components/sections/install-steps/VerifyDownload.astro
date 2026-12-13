@@ -1,0 +1,109 @@
+---
+import Sheet from "@/components/ui/Sheet.astro";
+import CopyButton from "@/components/ui/CopyButton.astro";
+import type { Release } from "@/lib/release";
+interface Props {
+  release: Release;
+}
+const { installer, pageUrl } = Astro.props.release;
+const command = `Get-FileHash .\\${installer.name} -Algorithm SHA256`;
+const hash = installer.sha256;
+---
+
+<Sheet id="verify-download" title="Confira o arquivo">
+  <div class="verify">
+    <p>Na pasta onde salvou o instalador, abra o PowerShell e execute este comando.</p>
+    <div class="sample">
+      <code>{command}</code>
+      <CopyButton text={command} label="Copiar comando do PowerShell">
+        Copiar comando
+      </CopyButton>
+    </div>
+    {hash ? (
+      <>
+        <p>
+          Compare o valor da coluna <strong>Hash</strong> com o código SHA256 desta versão. Letras
+          maiúsculas e minúsculas valem o mesmo.
+        </p>
+        <div class="sample">
+          <code class="digest">{hash}</code>
+          <CopyButton text={hash} label="Copiar código SHA256 esperado">
+            Copiar código
+          </CopyButton>
+        </div>
+      </>
+    ) : (
+      <p>
+        Compare o valor da coluna <strong>Hash</strong> com o SHA256 do instalador na{" "}
+        <a href={pageUrl} target="_blank" rel="noopener">
+          página da versão no GitHub
+        </a>
+        .
+      </p>
+    )}
+    <p>
+      Se os códigos forem diferentes, <strong>não execute o arquivo.</strong> Baixe o instalador
+      pelo{" "}
+      <a href={pageUrl} target="_blank" rel="noopener">
+        GitHub oficial
+      </a>
+      .
+    </p>
+  </div>
+</Sheet>
+<script>
+  import { openSheet } from "@/components/ui/sheet.client";
+  import { required } from "@/scripts/motion";
+  const dialog = required<HTMLDialogElement>(document, "#verify-download");
+  required(document, "[data-verify]").addEventListener("click", (event) => {
+    if (
+      event instanceof MouseEvent &&
+      (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+    )
+      return;
+    event.preventDefault();
+    openSheet(dialog);
+  });
+</script>
+<style>
+  .verify {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 6px 6px 0;
+  }
+  p {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--fs-base);
+    line-height: 1.5;
+  }
+  strong,
+  .digest {
+    max-width: 32ch;
+  }
+  code {
+    color: var(--ink);
+  }
+  a {
+    color: var(--signal-hi);
+    text-underline-offset: 3px;
+  }
+  .sample {
+    background: var(--bg);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  code {
+    display: block;
+    font: 400 14px/1.5 var(--font-mono);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    margin-bottom: 12px;
+    user-select: all;
+  }
+  .sample :global(button) {
+    min-height: 36px;
+    font-size: 14px;
+  }
+</style>

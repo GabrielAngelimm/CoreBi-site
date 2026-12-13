@@ -9,39 +9,39 @@ export interface FaqItem {
 
 export const faq: readonly FaqItem[] = [
   {
-    question: "O Windows disse que protegeu o computador. É vírus?",
+    question: "Por que o Windows mostra um aviso ao abrir o instalador?",
     answer: [
-      "O aviso, por si só, não confirma que há um vírus. O instalador do CoreBi não tem assinatura digital. Confira se veio do GitHub oficial e compare o SHA256 com o da seção **Instalar**. Se os códigos forem diferentes, não execute o arquivo.",
+      "O instalador do CoreBi ainda não tem assinatura digital. Antes de abrir o arquivo, confira se ele veio do **GitHub oficial** e compare o código SHA256 na seção **Instalar**. Se os códigos forem diferentes, não execute o arquivo.",
     ],
   },
   {
-    question: "Por que ele pede permissão de administrador?",
+    question: "Por que o CoreBi pede permissão de administrador?",
     answer: [
-      "Os sensores do hardware, os eventos que contam o FPS e as ferramentas de sistema (drivers, inicialização, plano de energia) só funcionam com essa permissão. Sem ela, essas leituras aparecem como indisponíveis, com o motivo.",
+      "O CoreBi precisa dessa permissão para ler alguns sensores, medir o FPS e fazer alterações no Windows, como atualizar drivers ou mudar o plano de energia.",
     ],
   },
   {
-    question: "O que é o PawnIO e eu preciso dele?",
+    question: "Preciso instalar o PawnIO e o RTSS?",
     answer: [
-      "É o driver que lê a temperatura, o consumo e o clock internos do processador. Ele é opcional. Sem ele, só esses sensores ficam de fora. O instalador baixa o PawnIO pelo winget, da fonte oficial. Na versão portátil, ele é instalado pelo próprio app, em **Corrigir**, no pé do menu.",
+      "Os dois são opcionais. O **PawnIO** permite ler a temperatura, o consumo e a frequência do processador. O **RTSS** permite exibir o OverlayBi em tela cheia exclusiva nos jogos compatíveis. Em janela ou sem bordas, o OverlayBi funciona sem ele.",
     ],
   },
   {
-    question: "O CoreBi envia os meus dados para algum lugar?",
+    question: "Que dados saem do meu PC?",
     answer: [
-      "Não. Não há conta, telemetria nem servidor do CoreBi. A internet só é usada quando você pede: testar a conexão, buscar drivers na NVIDIA ou no Windows Update e instalar apps pelo winget. O relatório exportado sai sem números de série e sem o nome do usuário.",
+      "O CoreBi não coleta estatísticas de uso. Para baixar apps, buscar drivers e testar a conexão, ele acessa serviços externos. Se a Cloudflare não concluir o teste de velocidade, o CoreBi usa o **M-Lab** automaticamente. Esse serviço publica seu IP público e o resultado do teste.",
     ],
   },
   {
-    question: "Os resultados do Benchmark se comparam com outros programas?",
+    question: "Posso comparar a pontuação com a de outros programas?",
     answer: [
-      "Não um a um. Os testes fazem trabalho real, mas com métodos próprios, então servem para comparar o seu PC com ele mesmo (antes e depois de trocar uma peça ou um driver) e com outros PCs rodando o CoreBi.",
+      "Cada programa mede o desempenho de um jeito. Para comparar dois PCs ou avaliar um upgrade, rode o mesmo teste do CoreBi com as mesmas configurações.",
     ],
   },
   {
-    question: "Como desinstalar?",
+    question: "Como desinstalo o CoreBi?",
     answer: [
-      "Pelo Windows, em Aplicativos instalados. O desinstalador pergunta se também apaga configurações, histórico e backups da inicialização; o padrão é manter. PawnIO e RTSS continuam instalados, porque outros programas podem usá-los.",
+      "Nas configurações do Windows, abra **Aplicativos instalados**, procure o CoreBi e escolha **Desinstalar**. Você decide se quer apagar as configurações, o histórico e os backups da inicialização. O PawnIO e o RTSS podem ser removidos separadamente.",
     ],
   },
 ];

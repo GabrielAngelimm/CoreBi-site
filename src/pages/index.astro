@@ -25,6 +25,17 @@ const { installer } = release;
 <BaseLayout
   app={{ version: release.version, downloadUrl: installer.url, sizeBytes: installer.sizeBytes }}
 >
+  <script is:inline>
+    // Reserve a primeira pintura para o layout. A animação começa no quadro seguinte,
+    // sem esperar pelo download dos módulos e sem ocultar o texto se o JS for desativado.
+    if (matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      const style = document.documentElement.style;
+      style.setProperty("--intro-state", "paused");
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => style.removeProperty("--intro-state")),
+      );
+    }
+  </script>
   <SiteHeader release={release} />
   <main id="inicio">
     <Hero release={release} />

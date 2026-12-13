@@ -16,7 +16,7 @@ const clamp = (n: number) => Math.max(0, Math.min(1, n));
 function relief(root: HTMLElement) {
   const canvas = required<HTMLCanvasElement>(root, "canvas");
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+  if (!ctx) return root.classList.add("unavailable");
 
   // A amostragem usa o mesmo SVG do cabeçalho, inclusive o i de outra cor.
   const outlines = [...root.querySelectorAll("polygon")].map((p) => ({
@@ -32,6 +32,7 @@ function relief(root: HTMLElement) {
     delay: number;
     pressure: number;
     lift: number;
+    finish: number;
     row: number;
     shade: number;
   }[] = [];
@@ -51,6 +52,7 @@ function relief(root: HTMLElement) {
         y: Math.round(y + 508),
         pressure: 0,
         lift: 0,
+        finish: 0,
         row: 0,
         shade: -1,
         fade,
@@ -65,7 +67,7 @@ function relief(root: HTMLElement) {
   // Pré-renderiza as faces em poucos tons. Cada quadro só recorta a altura de cada pino.
   const tiles = document.createElement("canvas");
   const paint = tiles.getContext("2d");
-  if (!paint) return;
+  if (!paint) return root.classList.add("unavailable");
   const tones = 12,
     tileWidth = 24,
     tileHeight = 126,
@@ -128,8 +130,10 @@ function relief(root: HTMLElement) {
   }
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const sweep = 760;
+  const ascent = 760;
   let last = performance.now();
-  let begin = reduce.matches ? -Infinity : last;
+  let elapsed = reduce.matches ? Infinity : 0;
   let frame = 0;
   let hovering = false;
   let x = 0,
@@ -140,19 +144,20 @@ function relief(root: HTMLElement) {
   function draw(now: number) {
     if (!ctx) return;
     frame = 0;
-    const elapsed = reduce.matches ? Infinity : now - begin;
     const dt = Math.min(64, Math.max(1, now - last));
+    // Um quadro demorado não deve consumir toda a subida da marca.
+    if (elapsed < sweep + ascent) elapsed += dt;
     last = now;
     const up = 1 - Math.exp(-dt / 48);
     const down = 1 - Math.exp(-dt / 110);
-    let moving = elapsed < 1810;
+    let moving = elapsed < sweep + ascent;
     let left = canvas.width,
       right = 0,
       upper = canvas.height,
       lower = 0;
     for (const pin of pins) {
-      const phase = elapsed - pin.delay * 1040;
-      const t = clamp(phase / 760);
+      const phase = elapsed - pin.delay * sweep;
+      const t = clamp(phase / ascent);
       const rise = 1 - (1 - t) ** 4 * (1 + 4 * t);
       const height = pin.material === "base" ? 0 : pin.material === "mint" ? 74 : 56;
       const faceY = pin.y - height;
@@ -165,17 +170,22 @@ function relief(root: HTMLElement) {
         moving = true;
       }
       const touch = pin.pressure;
+      // O metal ganha cor à medida que o pino sobe, sem desenhar uma marca plana no primeiro quadro.
+      const finish = height ? Math.round(rise * 32) / 32 : 0;
       const lift = Math.round(height * rise + touch * (height ? 18 : 27));
       const accent = Math.round(touch * accents);
-      const row = height && rise > 0 ? (pin.material === "mint" ? 2 : 1) : accent ? 2 + accent : 0;
+      const row =
+        height && finish > 0 ? (pin.material === "mint" ? 2 : 1) : accent ? 2 + accent : 0;
       const shade = Math.round((tones - 1) * clamp(pin.light + touch * (height ? 0.4 : 0.23)));
-      if (pin.lift === lift && pin.shade === shade && pin.row === row) continue;
+      if (pin.lift === lift && pin.shade === shade && pin.row === row && pin.finish === finish)
+        continue;
       left = Math.min(left, pin.x - tileWidth / 2);
       right = Math.max(right, pin.x + tileWidth / 2);
       upper = Math.min(upper, pin.y - top - Math.max(lift, pin.lift));
       lower = Math.max(lower, pin.y + 11);
       pin.lift = lift;
       pin.row = row;
+      pin.finish = finish;
       pin.shade = shade;
     }
 
@@ -191,7 +201,13 @@ function relief(root: HTMLElement) {
           dy = pin.y - top - pin.lift;
         if (dx >= right || dx + tileWidth <= left || dy >= lower || pin.y + 11 <= upper) continue;
         const h = pin.lift + 21;
-        ctx.globalAlpha = pin.material === "base" ? pin.fade * 0.56 : 1;
+        ctx.globalAlpha = pin.fade * 0.56;
+        if (pin.finish > 0) {
+          if (pin.finish < 1) {
+            ctx.drawImage(tiles, pin.shade * tileWidth, 0, tileWidth, h, dx, dy, tileWidth, h);
+          }
+          ctx.globalAlpha = pin.finish;
+        }
         ctx.drawImage(
           tiles,
           pin.shade * tileWidth,
@@ -235,7 +251,7 @@ function relief(root: HTMLElement) {
     schedule();
   }
   reduce.addEventListener("change", () => {
-    begin = -Infinity;
+    elapsed = Infinity;
     leave();
   });
   canvas.addEventListener("pointermove", point);

@@ -104,13 +104,6 @@
   --dial-tick: #30373b;
   --dial-major: #646e74;
 
-  /* o item escolhido no menu do app (NavSel do tema Grafite), na janela desenhada em Instalar */
-  --app-nav-on: #10373a;
-
-  /* o aviso do SmartScreen do Windows, desenhado na seção Instalar */
-  --win-blue: #0f4c95;
-  --on-color: #ffffff;
-
   /* a cena de jogo atrás do OverlayBi, do céu ao chão */
   --scene-sky-top: #1b2733;
   --scene-sky: #33465a;
@@ -180,6 +173,7 @@
    * ease-out para o que entra, sai ou responde a um toque; ease-in-out para o que anda na
    * tela; drawer para as folhas que sobem do pé da tela (a curva da folha do iOS).
    */
+  --ease-intro: cubic-bezier(0.32, 0.02, 0.2, 1);
   --ease-arrive: cubic-bezier(0.22, 0.61, 0.28, 1);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);

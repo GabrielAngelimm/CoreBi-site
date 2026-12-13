@@ -34,16 +34,21 @@ export interface SiteSection {
 }
 
 export const sections: readonly SiteSection[] = [
-  { id: "sobre", label: "Sobre", hint: "Um app no lugar de seis" },
-  { id: "monitoramento", label: "Sensores", hint: "Cada peça ao vivo", group: "Monitoramento" },
-  { id: "discos", label: "Saúde do SSD", hint: "Antes que ele falhe", group: "Monitoramento" },
-  { id: "rede", label: "Rede", hint: "O culpado do lag", group: "Monitoramento" },
-  { id: "jogos", label: "Overlay de FPS", hint: "Por cima do jogo", group: "Jogos" },
-  { id: "benchmark", label: "Benchmark", hint: "Quanto o upgrade rendeu", group: "Jogos" },
-  { id: "teste", label: "Teste de carga", hint: "Leve o PC até o limite", group: "Ferramentas" },
-  { id: "drivers", label: "Drivers", hint: "Backup de todos os drivers", group: "Ferramentas" },
-  { id: "apps", label: "Apps", hint: "Tudo de uma vez, depois de formatar", group: "Ferramentas" },
-  { id: "instalar", label: "Instalar", hint: "Do download ao app aberto" },
+  { id: "sobre", label: "Sobre", hint: "Visão geral do PC" },
+  {
+    id: "monitoramento",
+    label: "Sensores",
+    hint: "Temperatura e uso das peças",
+    group: "Monitoramento",
+  },
+  { id: "discos", label: "Saúde do SSD", hint: "Vida útil e desgaste", group: "Monitoramento" },
+  { id: "rede", label: "Rede", hint: "Do Wi-Fi à operadora", group: "Monitoramento" },
+  { id: "jogos", label: "Overlay de FPS", hint: "Desempenho durante o jogo", group: "Jogos" },
+  { id: "benchmark", label: "Benchmark", hint: "Antes e depois do upgrade", group: "Jogos" },
+  { id: "teste", label: "Teste de carga", hint: "Temperatura sob carga", group: "Ferramentas" },
+  { id: "drivers", label: "Drivers", hint: "Backup e restauração", group: "Ferramentas" },
+  { id: "apps", label: "Apps", hint: "Instalação em lote", group: "Ferramentas" },
+  { id: "instalar", label: "Instalar", hint: "CoreBi para Windows" },
   { id: "perguntas", label: "Perguntas", hint: "As dúvidas mais comuns" },
 ];
 

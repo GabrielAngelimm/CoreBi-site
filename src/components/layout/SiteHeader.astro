@@ -162,7 +162,7 @@ const size = formatSize(installer.sizeBytes);
   @media (prefers-reduced-motion: no-preference) {
     .bar {
       --rise: -3px;
-      animation: rise 500ms var(--ease-arrive) backwards;
+      animation: rise 680ms var(--ease-intro) backwards var(--intro-state, running);
     }
   }
   .bar:focus-within {

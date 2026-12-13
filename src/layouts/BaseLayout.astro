@@ -1,7 +1,7 @@
 ---
 /*
  * Fontes: só o subconjunto latino, que já tem todo o português (ç, ã, é, °, −, …), e só os
- * pesos que a página usa. As duas da primeira tela vêm pré-carregadas, então o título e o
+ * pesos que a página usa. As da primeira tela vêm pré-carregadas, então o título e o
  * texto da abertura já chegam na fonte certa, sem trocar de forma no meio do carregamento.
  */
 import "@fontsource/barlow/latin-500.css";
@@ -12,6 +12,7 @@ import "@fontsource/ibm-plex-sans/latin-400.css";
 import "@fontsource/ibm-plex-sans/latin-500.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import displayFont from "@fontsource/barlow/files/barlow-latin-600-normal.woff2?url";
+import mediumFont from "@fontsource/barlow/files/barlow-latin-500-normal.woff2?url";
 import textFont from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url";
 import "@/styles/global.css";
 import { site } from "@/config/site";
@@ -59,6 +60,7 @@ const structured = app && {
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={mediumFont} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={textFont} as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
