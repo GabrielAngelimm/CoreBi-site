@@ -2,7 +2,6 @@
  * Números da demonstração do teste de carga. Um passo vale 5 s; 120 passos são os 10 minutos
  * do teste (a duração padrão do app). O corte é o do processador, que no app vem em 90 °C.
  */
-import { tidy } from "@/lib/format";
 
 export const stress = {
   /** corte do processador: chegou aqui, o teste para sozinho */
@@ -10,15 +9,14 @@ export const stress = {
   steps: 120,
   /** temperatura do PC parado, antes do teste */
   start: 42,
-  /** quantos segundos do teste cada listra da faixa resume */
-  stripe: 10,
+  secondsPerStep: 5,
+  floor: 30,
 } as const;
 
 /**
  * Os dois PCs da demonstração, que rodam o teste ao mesmo tempo. `cpu` é onde a temperatura do
  * processador estabilizaria e `k`, a rapidez com que sobe. No cooler fraco ela passaria de
- * 90 °C, então o teste para antes, aos 3:10. No bom ela assenta logo abaixo dos 77 °C, e o
- * ruído do sensor nunca leva o número da tela além dos 77 °C que a frase promete.
+ * 90 °C, então o teste para antes, aos 3:10. No bom, ela estabiliza perto de 77 °C.
  */
 export const scenarios = [
   { key: "fraco", label: "Cooler fraco", cpu: 99, k: 0.05 },
@@ -34,8 +32,19 @@ export interface Series {
   stop: number | null;
 }
 
-/** O ruído miúdo de um sensor de verdade, sempre igual: o número vive, a faixa quase não sente. */
-const noise = (step: number) => 0.22 * Math.sin(step * 1.3) + 0.14 * Math.sin(step * 0.47 + 1.9);
+/** Variação determinística das leituras. O último valor continua estável. */
+const noise = (step: number) => {
+  const variance = Math.min(1, Math.max(0, (step - 38) / 15), (stress.steps - step) / 8);
+  return (
+    0.22 * Math.sin(step * 1.3) +
+    0.14 * Math.sin(step * 0.47 + 1.9) -
+    variance *
+      (0.75 +
+        0.58 * Math.sin(step * 0.71) +
+        0.39 * Math.cos(step * 1.62) +
+        0.27 * Math.sin(step * 2.09))
+  );
+};
 
 /**
  * A temperatura passo a passo: sobe rápido no começo e assenta onde o cooler segura. Se chega
@@ -63,49 +72,7 @@ export function sample(values: readonly number[], at: number): number {
   return here + (next - here) * Math.min(1, Math.max(0, at - i));
 }
 
-/**
- * As listras de uma série: a temperatura média de cada trecho de `stress.stripe` segundos,
- * do começo do teste até onde ele foi (o corte ou os 10 minutos).
- */
-export function stripes(cpu: readonly number[]): number[] {
-  const per = stress.stripe / 5;
-  const out: number[] = [];
-  for (let i = 0; i + per < cpu.length; i += per) {
-    const part = cpu.slice(i, i + per + 1);
-    out.push(part.reduce((sum, t) => sum + t, 0) / part.length);
-  }
-  return out;
+/** Coordenadas compartilhadas pela linha e pelo marcador da amostra atual. */
+export function level(value: number): number {
+  return (stress.cut - value) / (stress.cut - stress.floor);
 }
-
-/** A temperatura que fica no pé da faixa: uma listra nesse ponto teria altura zero. */
-const FLOOR = 30;
-
-/**
- * A altura de uma listra, de 0 a 1: a temperatura do processador entre o pé da faixa e o corte,
- * que é o teto. A listra que chega a 1 encostou no corte.
- */
-export function level(t: number): number {
-  return Math.min(1, Math.max(0.06, (t - FLOOR) / (stress.cut - FLOOR)));
-}
-
-/**
- * O tom de uma listra, de 0 a 1: a mesma cor do começo ao fim, mais apagada com a máquina fria e
- * mais acesa perto do corte. Quente se lê pela altura e pelo brilho, sem trocar de cor.
- */
-export function tone(t: number): number {
-  const k = Math.min(1, Math.max(0, (t - stress.start) / (stress.cut - stress.start)));
-  return 0.3 + 0.7 * k ** 1.4;
-}
-
-/** O passo como o tempo do teste se fala: 38 → "3:10". */
-export function elapsed(step: number): string {
-  const s = Math.round(step * 5);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-
-/** As frases embaixo de cada faixa, as mesmas no HTML e na animação. */
-export const captions = {
-  stopped: (step: number) =>
-    tidy(`Bateu ${stress.cut}\u00a0°C aos ${elapsed(step)} e o teste parou sozinho.`),
-  done: (peak: number) => tidy(`10 minutos firmes, sem passar de ${peak}\u00a0°C.`),
-};

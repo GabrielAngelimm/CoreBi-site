@@ -8,44 +8,63 @@ import Notebook from "./Notebook.astro";
 <Section id="drivers" label="drivers-title">
   <Split reverse>
     <Fragment slot="text">
-      <SectionHead id="drivers-title" layout="stack" title="Seus drivers" soft="de volta." />
+      <SectionHead
+        id="drivers-title"
+        layout="stack"
+        title="Vai formatar?"
+        soft="Salve os drivers."
+      />
       <p class="lead">
-        Atualize os drivers e salve uma cópia antes de formatar. Depois, o CoreBi restaura até o
-        driver do Wi‑Fi sem precisar de internet.
+        Com o backup do CoreBi, você recupera os drivers de vídeo, áudio e rede mesmo sem acesso à
+        internet.
       </p>
     </Fragment>
     <figure
       class="backup"
       data-backup
-      aria-label="Exemplo de restauração do driver de Wi-Fi de um notebook"
+      aria-label="Exemplo de restauração dos drivers de vídeo, áudio e Wi-Fi a partir de um backup"
     >
       <Notebook />
     </figure>
   </Split>
 </Section>
 <script>
-  import { required, scene, wait } from "@/scripts/motion";
+  import { required, scene, tween } from "@/scripts/motion";
   const laptop = required(document, "[data-backup]");
   const label = required(laptop, "[data-restore]");
+  const progress = required<SVGPathElement>(laptop, "[data-progress]");
+  const devices = [...laptop.querySelectorAll<SVGGElement>("[data-device]")];
   const done = label.textContent;
   function prepare() {
-    laptop.dataset["phase"] = "waiting";
-    label.textContent = "Wi-Fi indisponível";
+    laptop.setAttribute("data-busy", "");
+    label.textContent = "Restaurando drivers…";
+    progress.style.strokeDashoffset = "1";
+    for (const device of devices) device.dataset["status"] = "waiting";
   }
   scene(laptop, {
     reset: prepare,
     async play() {
       prepare();
-      await wait(640);
-      laptop.dataset["phase"] = "loading";
-      label.textContent = "Restaurando drivers…";
-      await wait(1640);
-      delete laptop.dataset["phase"];
+      for (const [index, device] of devices.entries()) {
+        device.dataset["status"] = "active";
+        await tween(
+          1000,
+          (p) => {
+            progress.style.strokeDashoffset = String(1 - (index + p) / devices.length);
+          },
+          (t) => t * t * (3 - 2 * t),
+        );
+        delete device.dataset["status"];
+      }
       label.textContent = done;
+      laptop.removeAttribute("data-busy");
     },
   });
 </script>
 <style>
+  :global(#drivers-title.h2) {
+    max-width: none;
+  }
   :global(#drivers-title .soft) {
     display: block;
   }

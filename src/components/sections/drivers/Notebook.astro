@@ -19,11 +19,11 @@ const rows = keys.map((units, row) => {
     return { x, width: width - 3.6, y: 560 + row * 9.5, height: row === 0 ? 5.7 : 7.5 };
   });
 });
-const waves = [42, 76, 110].map((r) => {
-  const x = r * Math.sin(0.86),
-    y = r * Math.cos(0.86);
-  return `M${-x} ${-y} A${r} ${r} 0 0 1 ${x} ${-y}`;
-});
+const devices = [
+  { name: "Placa de vídeo", icon: "M-18 -13H18V10H-18Z M0 10V17 M-10 17H10" },
+  { name: "Áudio", icon: "M-18 -6H-11L0 -15V15L-11 6H-18Z M7 -7Q14 0 7 7 M13 -13Q26 0 13 13" },
+  { name: "Wi-Fi", icon: "M-19 -6Q0 -22 19 -6 M-13 1Q0 -10 13 1 M-7 8Q0 2 7 8 M0 15h.2" },
+];
 ---
 
 <svg class="laptop" viewBox="0 0 1000 710" fill="none" aria-hidden="true">
@@ -64,10 +64,7 @@ const waves = [42, 76, 110].map((r) => {
       <stop stop-color="#000" />
       <stop offset="1" stop-color="#000" stop-opacity="0" />
     </radialGradient>
-    <linearGradient id="signal" x2="0" y2="1">
-      <stop stop-color="#92f3dd" />
-      <stop offset="1" stop-color="#39c3b0" />
-    </linearGradient>
+
     <clipPath id="panel-clip">
       <rect x="126" y="53" width="748" height="467" rx="11" />
     </clipPath>
@@ -89,34 +86,50 @@ const waves = [42, 76, 110].map((r) => {
     <circle cx="500" cy="43" r="2" fill="#34515e" />
     <g clip-path="url(#panel-clip)">
       <rect x="126" y="53" width="748" height="467" fill="url(#display)" />
-      <g class="illumination">
-        <rect x="126" y="53" width="748" height="467" fill="url(#light)" />
-        {Array.from({ length: 17 }, (_, i) => (
+      <rect x="126" y="53" width="748" height="467" fill="url(#light)" opacity=".34" />
+      <text x="500" y="150" text-anchor="middle" class="title" data-restore>
+        Drivers restaurados
+      </text>
+      <path d="M248 198H752" stroke="#ffffff1c" stroke-linecap="round" stroke-width="8" />
+      <path
+        class="progress"
+        d="M248 198H752"
+        stroke="#5ce2cc"
+        stroke-linecap="round"
+        stroke-width="8"
+        pathLength="1"
+        stroke-dasharray="1"
+        data-progress
+      />
+      {devices.map(({ name, icon }, i) => (
+        <g data-device transform={`translate(0 ${268 + i * 79})`}>
           <path
-            d={`M95 ${325 + i * 13} Q500 ${575 + i * 5} 905 ${325 + i * 13}`}
-            stroke="#78c8bb"
-            stroke-opacity={0.036 + i * 0.004}
+            transform="translate(265 0)"
+            d={icon}
+            stroke="#c7d3da"
+            fill="none"
+            stroke-width="3.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
           />
-        ))}
-      </g>
-      <g transform="translate(500 317)">
-        <g class="signal">
-          <circle class="bar" style="--delay:0ms" r="13" fill="url(#signal)" />
-          {waves.map((d, i) => (
-            <path
-              class="bar"
-              d={d}
-              style={`--delay:${(i + 1) * 350}ms`}
-              stroke="url(#signal)"
-              stroke-linecap="round"
-              stroke-width="20"
-            />
-          ))}
+          <text x="316" y="12">
+            {name}
+          </text>
+          <path
+            class="check"
+            d="M717 0l10 10 20 -22"
+            stroke="#63e3cc"
+            stroke-width="5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            pathLength="1"
+            stroke-dasharray="1"
+          />
+          {i < devices.length - 1 && (
+            <path d="M246 39.5H754" stroke="#ffffff16" stroke-width="1.5" />
+          )}
         </g>
-        <text y="80" text-anchor="middle" data-restore>
-          Drivers restaurados
-        </text>
-      </g>
+      ))}
     </g>
     <path d="M127 520H873" stroke="#ffffff0e" />
     <rect x="150" y="541" width="700" height="14" rx="5" fill="#0c1014" stroke="#25282b" />
@@ -158,50 +171,42 @@ const waves = [42, 76, 110].map((r) => {
     overflow: visible;
   }
   text {
+    fill: var(--text);
+    font: 500 35px var(--font-display);
+  }
+  .title {
+    font: 600 45px var(--font-display);
+    letter-spacing: -0.7px;
     fill: var(--ink);
-    font: 500 36px var(--font-display);
-    letter-spacing: -0.5px;
   }
   .lamp {
     filter: drop-shadow(0 0 4px #61f0d9);
   }
-  :global([data-backup][data-phase="waiting"]) .bar {
-    opacity: 0.14;
-    filter: grayscale(1);
+  [data-device][data-status="waiting"] {
+    opacity: 0.44;
   }
-  :global([data-backup][data-phase="waiting"]) .illumination,
-  :global([data-backup][data-phase]) .lamp {
+  [data-device][data-status="active"] text {
+    fill: var(--ink);
+  }
+  [data-device][data-status] .check {
+    stroke-dashoffset: 1;
+  }
+  :global([data-backup][data-busy]) .lamp {
     opacity: 0;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .bar {
-      transition:
-        opacity 0.46s var(--delay),
-        filter 0.46s var(--delay);
+    [data-device] {
+      transition: opacity 0.28s ease;
     }
-    .illumination {
-      transition: opacity 1.55s ease;
+    [data-device]:not([data-status]) .check {
+      transition: stroke-dashoffset 0.3s var(--ease-out);
     }
     .lamp {
-      transition: opacity 0.36s;
+      transition: opacity 0.4s;
     }
-    :global([data-backup][data-phase="waiting"]) :is(.bar, .illumination, .lamp) {
-      transition: none;
-    }
-    :global([data-backup][data-phase="loading"]) .bar {
-      animation: connect 0.5s var(--delay) var(--ease-out) both;
-    }
-    :global([data-backup]:not([data-phase])) text {
-      animation: rise 0.36s var(--ease-out);
-      --rise: 5px;
-    }
-    @keyframes connect {
-      from {
-        transform: translateY(6px);
-      }
-      to {
-        transform: none;
-      }
+    :global([data-backup]:not([data-busy])) .title {
+      animation: rise 0.4s var(--ease-out);
+      --rise: 6px;
     }
   }
 </style>

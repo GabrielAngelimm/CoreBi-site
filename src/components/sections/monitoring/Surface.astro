@@ -1,6 +1,6 @@
 ---
 interface Props {
-  scene: "monitoramento" | "discos" | "rede";
+  scene: "monitoramento" | "rede";
 }
 const { scene } = Astro.props;
 const lanes = Array.from({ length: 12 }, (_, i) => i);
@@ -28,19 +28,6 @@ const lanes = Array.from({ length: 12 }, (_, i) => i);
           </g>
         ))}
       </g>
-    </svg>
-  )}
-  {scene === "discos" && (
-    <svg viewBox="0 0 1600 900" preserveAspectRatio="none">
-      {[1, -1].map((side) => (
-        <g transform={`translate(${side === 1 ? 0 : 1600} 0) scale(${side} 1)`}>
-          {lanes.map((i) => (
-            <path
-              d={`M-30 ${226 + i * 47} C 146 ${272 + i * 40}, 190 ${495 + i * 12}, 535 ${495 + i * 12}`}
-            />
-          ))}
-        </g>
-      ))}
     </svg>
   )}
   {scene === "rede" && (
@@ -78,10 +65,6 @@ const lanes = Array.from({ length: 12 }, (_, i) => i);
     width: 68%;
     right: 0;
   }
-  [data-surface="discos"] {
-    color: #a6d9ff27;
-    mask-image: linear-gradient(transparent 13%, black 51%, transparent 91%);
-  }
   [data-surface="rede"] {
     color: #6cd7c520;
     mask-image: linear-gradient(to right, #0003, black 17%, transparent 42% 58%, black 83%, #0003);
@@ -97,9 +80,6 @@ const lanes = Array.from({ length: 12 }, (_, i) => i);
     [data-surface="monitoramento"] svg {
       top: 9%;
       width: 100%;
-    }
-    [data-surface="discos"] {
-      opacity: 0.65;
     }
     [data-surface="rede"] {
       opacity: 0.68;

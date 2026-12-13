@@ -28,7 +28,7 @@ const { id, label, tone = "page", class: className, ...rest } = Astro.props;
   {...rest}
 >
   {id === "benchmark" && <BenchmarkLines />}
-  {(id === "monitoramento" || id === "discos" || id === "rede") && <Surface scene={id} />}
+  {(id === "monitoramento" || id === "rede") && <Surface scene={id} />}
   <div class="wrap">
     <slot />
   </div>
@@ -95,9 +95,6 @@ const { id, label, tone = "page", class: className, ...rest } = Astro.props;
 
   #monitoramento {
     background: radial-gradient(ellipse 45% 63% at 73% 54%, #13191c, #050708 72%, #030405);
-  }
-  #discos {
-    background: radial-gradient(ellipse 58% 37% at 50% 58%, #19232c, #0e1216 88%);
   }
   #rede {
     background: radial-gradient(ellipse 50% 76% at 50% 62%, #0e191b, var(--bg) 91%);

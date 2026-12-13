@@ -213,15 +213,37 @@ test.describe("página inicial", () => {
     const weak = figure.locator('[data-run="fraco"]');
     const good = figure.locator('[data-run="bom"]');
     await figure.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-    // a cena começa as duas faixas vazias e termina no mesmo estado que o HTML traz
+    // As duas curvas partem juntas. A primeira fica no ponto de corte.
     await expect(good).toHaveAttribute("data-state", "run");
     await expect(weak).toHaveAttribute("data-state", "stop", { timeout: 10_000 });
     await expect(weak.locator("[data-temp]")).toHaveText("90,0");
-    // o fraco parou no corte e o bom segue no mesmo relógio
+    const stopped = figure.locator('[data-trace="fraco"] i');
+    const position = await stopped.boundingBox();
+    expect(position).not.toBeNull();
+    await expect(figure.locator(".annotation")).toHaveCSS("opacity", "1");
     await expect(good).toHaveAttribute("data-state", "run");
     await expect(good).toHaveAttribute("data-state", "done", { timeout: 10_000 });
     await expect(figure.locator("[data-clock]")).toHaveText("10:00");
     await expect(good.locator("[data-temp]")).toHaveText("76,5");
+    expect(await stopped.boundingBox()).toEqual(position);
+  });
+
+  test("o mostrador do SSD e a restauração terminam na leitura esperada", async ({ page }) => {
+    await page.goto("/");
+    const dial = page.locator("[data-storage]");
+    await dial.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(dial.locator(".lit")).toHaveCount(94);
+    await expect(dial.locator(".lit").last()).toHaveCSS("opacity", "1");
+    await expect(dial.locator("[data-life]")).toHaveText("94");
+    const laptop = page.locator("[data-backup]");
+    await laptop.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(laptop.locator("[data-restore]")).toHaveText("Restaurando drivers…");
+    await expect(laptop.locator('[data-status="active"]')).toHaveCount(1);
+    await expect(laptop.locator("[data-restore]")).toHaveText("Drivers restaurados", {
+      timeout: 8000,
+    });
+    await expect(laptop.locator("[data-device]:not([data-status])")).toHaveCount(3);
+    await expect(laptop.locator("[data-progress]")).toHaveCSS("stroke-dashoffset", "0px");
   });
 
   test("na placa dos sensores, nenhuma peça encosta na outra", async ({ page }) => {
