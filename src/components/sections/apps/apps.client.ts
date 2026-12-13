@@ -15,13 +15,20 @@ scene(pack, {
     prepare();
     await wait(250);
     pack.dataset["state"] = "run";
-    await wait(510);
-    for (const app of apps) {
+    await wait(620);
+    for (const [i, app] of apps.entries()) {
       current.textContent = "Instalando " + app.dataset["tile"];
-      await wait(310);
+      current.animate(
+        [
+          { opacity: 0, transform: "translateY(.38em)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 155, easing: "ease-out" },
+      );
+      await wait(Math.max(235, 440 - 32 * i));
       app.classList.add("ok");
     }
-    await wait(360);
+    await wait(455);
     delete pack.dataset["state"];
   },
 });

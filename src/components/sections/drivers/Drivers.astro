@@ -3,119 +3,80 @@ import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import Logo from "@/components/ui/Logo.astro";
-import Icon from "@/components/ui/Icon.astro";
+const devices = [
+  {
+    name: "Wi-Fi",
+    path: "M4 14Q24 -2 44 14M10 21Q24 10 38 21M16 28Q24 22 32 28M22 35Q24 33.5 26 35L24 37Z",
+    route: "M264 222V205Q264 197 256 189L219 152Q211 144 201 144H132Q125 144 119 138L95 114V78",
+  },
+  {
+    name: "Áudio",
+    path: "M5 18H12L22 9V39L12 30H5ZM30 17Q37 24 30 31M36 11Q49 24 36 37",
+    route: "M280 222V78",
+  },
+  {
+    name: "Bluetooth",
+    path: "M12 13L36 35L24 45V3L36 13L12 35",
+    route: "M296 222V205Q296 197 304 189L341 152Q349 144 359 144H428Q435 144 441 138L465 114V78",
+  },
+];
 ---
 
 <Section id="drivers" label="drivers-title">
   <Split reverse>
     <Fragment slot="text">
-      <SectionHead
-        id="drivers-title"
-        layout="stack"
-        title="Vai formatar?"
-        soft="Leve os drivers com você."
-      />
+      <SectionHead id="drivers-title" layout="stack" title="Seus drivers" soft="de volta." />
       <p class="lead">
-        Atualize os drivers pelo CoreBi e salve uma cópia em um pendrive. Depois de reinstalar o
-        Windows, você pode restaurar os drivers mesmo sem internet.
+        Atualize os drivers pelo CoreBi. Vai formatar o PC? Salve uma cópia em um pendrive e
+        restaure tudo depois, mesmo sem internet.
       </p>
     </Fragment>
+
     <figure
-      class="backup"
+      class="restore"
       data-backup
-      aria-label="Exemplo de restauração de uma cópia dos drivers salva em um pendrive."
+      aria-label="Demonstração da restauração de drivers de Wi-Fi, áudio e Bluetooth."
     >
-      <svg class="usb" viewBox="0 0 640 340" aria-hidden="true">
-        <defs>
-          <linearGradient id="connector" x2=".06" y2="1">
-            {["#636864", "#e1e3df", "#888f91", "#b5bcbe", "#8e979c", "#f2f6f7", "#64696d"].map(
-              (stop, i) => (
-                <stop offset={i / 6} stop-color={stop} />
-              ),
-            )}
-          </linearGradient>
-          <linearGradient id="drive-edge" x2="0" y2="1">
-            {["#979ea0", "#262d33", "#535a5c", "#303537", "#12171b", "#585e61"].map((stop, i) => (
-              <stop offset={i / 5} stop-color={stop} />
-            ))}
-          </linearGradient>
-          <linearGradient id="drive-case" x1="0" y1=".1" x2=".23" y2=".9">
-            <stop stop-color="#e5e8eb" />
-            <stop offset=".1" stop-color="#aeb7bb" />
-            <stop offset=".4" stop-color="#818b92" />
-            <stop offset=".78" stop-color="#afb6ba" />
-            <stop offset="1" stop-color="#d0d5d8" />
-          </linearGradient>
-          <linearGradient id="drive-lip" x1="0" y1="0" x2="1" y2=".1">
-            <stop stop-color="#f8fafb" />
-            <stop offset=".16" stop-color="#bfc3c7" />
-            <stop offset=".8" stop-color="#e4e7ea" />
-            <stop offset="1" stop-color="#798185" />
-          </linearGradient>
-          <pattern id="machined" width="18" height="7" patternUnits="userSpaceOnUse">
-            <path
-              d="M0 .5H18 M0 3H18 M0 5.5H18"
-              stroke="#12222b"
-              stroke-width=".65"
-              opacity=".16"
-            />
-            <path d="M0 4.5H18" stroke="white" opacity=".28" stroke-width=".7" />
-          </pattern>
-          <path
-            id="shell"
-            fill-rule="evenodd"
-            d="M166 78H506a83 83 0 0 1 0 166H166Q160 244 160 238V84Q160 78 166 78Zm333 83a23 23 0 1 0 46 0a23 23 0 1 0 -46 0"
-          />
-        </defs>
-        <g transform="rotate(-17 320 170)">
-          <rect x="42" y="107" width="152" height="129" rx="3" fill="#4d5154" stroke="#93999b" />
-          <rect
-            x="42"
-            y="96"
-            width="152"
-            height="130"
-            rx="2"
-            fill="url(#connector)"
-            stroke="#e0e6e8"
-          />
-          <rect x="42" y="96" width="152" height="130" fill="url(#machined)" />
-          {[118, 181].map((y) => (
-            <g>
-              <rect
-                x="77"
-                y={y}
-                width="24"
-                height="22"
-                rx="1"
-                fill="#090e12"
-                stroke="#d0d6d5"
-                stroke-width="2"
-              />
-              <rect x="78" y={y + 6} width="22" height="15" fill="#0f556f" />
+      <div class="circuit" aria-hidden="true">
+        <svg
+          class="bus"
+          viewBox="0 0 560 320"
+          fill="none"
+          stroke-width="1.6"
+          stroke-linecap="round"
+        >
+          {devices.map((device, i) => (
+            <g style={`--at:${i * 460 + 260}ms`}>
+              <path class="trace" d={device.route} />
+              <path class="power" d={device.route} pathLength="1" />
+              <path class="pulse" d={device.route} pathLength="100" />
             </g>
           ))}
-          <path d="M114 96V226" stroke="#171d20" opacity=".32" />
-          <rect x="147" y="87" width="22" height="162" rx="3" fill="#131a1e" />
-          <rect x="153" y="85" width="8" height="165" fill="#495056" />
-          <use href="#shell" transform="translate(0 16)" fill="url(#drive-edge)" stroke="#444b4e" />
-          <use href="#shell" transform="translate(0 6)" fill="url(#drive-edge)" />
-          <use href="#shell" fill="url(#drive-case)" stroke="url(#drive-lip)" stroke-width="2" />
-          <use href="#shell" fill="url(#machined)" />
-          <circle cx="522" cy="161" r="24" fill="none" stroke="#616869" stroke-width="2" />
-          <g transform="translate(212 123)" class="stamp">
-            <Logo size={76} />
-            <text x="83" y="56" font-size="52" letter-spacing="-2" fill="#293337" font-weight="600">
-              CoreBi
-            </text>
-          </g>
-          <rect x="187" y="139" width="8" height="44" rx="4" fill="#161d21" stroke="#c5ced1" />
-          <rect class="light" x="189" y="141" width="4" height="40" rx="2" fill="#60f8d8" />
-        </g>
-      </svg>
+        </svg>
+        <div class="keys">
+          {devices.map((device, i) => (
+            <div class="key" style={`--at:${i * 460 + 850}ms`}>
+              <div class="cap">
+                <svg
+                  viewBox="0 0 48 48"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d={device.path} />
+                </svg>
+                <span>{device.name}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div class="origin">
+          <Logo size={62} />
+        </div>
+      </div>
       <figcaption>
-        <span class="done">
-          <Icon name="check" />
-        </span>
         <span data-restore>Drivers restaurados</span>
       </figcaption>
     </figure>
@@ -123,117 +84,215 @@ import Icon from "@/components/ui/Icon.astro";
 </Section>
 <script>
   import { required, scene, wait } from "@/scripts/motion";
-  const backup = required(document, "[data-backup]");
-  const label = required(backup, "[data-restore]");
-  const complete = label.textContent;
-  function start() {
-    backup.dataset["phase"] = "save";
-    label.textContent = "Salvando os drivers…";
+  const demo = required(document, "[data-backup]");
+  const label = required(demo, "[data-restore]");
+  const done = label.textContent;
+  function prepare() {
+    demo.dataset["phase"] = "waiting";
+    label.textContent = "Restaurando drivers…";
   }
-  scene(backup, {
-    reset: start,
+  scene(demo, {
+    reset: prepare,
     async play() {
-      start();
-      await wait(1450);
-      backup.dataset["phase"] = "restore";
-      label.textContent = "Restaurando os drivers…";
-      await wait(1550);
-      delete backup.dataset["phase"];
-      label.textContent = complete;
+      prepare();
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+      demo.dataset["phase"] = "active";
+      await wait(2420);
+      delete demo.dataset["phase"];
+      label.textContent = done;
     },
   });
 </script>
 <style>
-  .backup {
-    margin: 0 auto;
-    width: min(100%, 580px);
-    text-align: center;
+  :global(#drivers-title .soft) {
+    display: block;
   }
-  .usb {
+  .restore {
+    width: min(100%, 570px);
+    margin: auto;
+    container-type: inline-size;
+  }
+  .circuit {
+    position: relative;
+    aspect-ratio: 560/320;
+    isolation: isolate;
+  }
+  .bus {
+    position: absolute;
     width: 100%;
-    overflow: visible;
-    filter: drop-shadow(0 24px 18px #0003);
+    height: 100%;
   }
-  .stamp {
-    --logo-core: #293337;
-    --logo-frame: #293337;
-    font-family: var(--font-display);
+  .trace {
+    stroke: var(--edge-3);
   }
-  .light {
-    filter: drop-shadow(0 0 5px #5cffe1);
+  .power {
+    stroke: var(--signal);
+    stroke-dasharray: 1;
+    opacity: 0.72;
   }
-  figcaption {
-    margin-top: 36px;
+  .pulse {
+    stroke: var(--signal-hi);
+    stroke-dasharray: 8 102;
+    stroke-width: 3;
+    opacity: 0;
+    filter: drop-shadow(0 0 4px var(--signal));
+  }
+  .keys {
+    position: absolute;
+    inset: 0 6.25% auto;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    font: 500 18px/1 var(--font-display);
-    color: var(--ink);
+    justify-content: space-between;
   }
-  .done {
+  .key {
+    position: relative;
+    width: 25%;
+    aspect-ratio: 1;
+    color: #89f6dd;
+    border-radius: 19%;
+    background: linear-gradient(
+      90deg,
+      #0a1015,
+      #3c4850 9%,
+      #21292f 16%,
+      #141c21 83%,
+      #404d54 91%,
+      #12171b
+    );
+    box-shadow:
+      0 1.7cqw 2cqw #0003,
+      0 0.55cqw 0.7cqw #0005,
+      0 0 0 0.25cqw #0b1014;
+    isolation: isolate;
+  }
+  .key:before {
+    content: "";
+    position: absolute;
+    inset: 46% 0.1cqw 0.1cqw;
+    border-radius: 0 0 4cqw 4cqw;
+    background: linear-gradient(#1a2026, #0d1418);
+    clip-path: polygon(14% 0, 86% 0, 96% 100%, 4% 100%);
+  }
+  .cap {
+    position: absolute;
+    inset: 0 5% 13%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1.3cqw;
+    border-radius: 19%;
+    background: radial-gradient(ellipse at 50% 100%, #39444b, #252c32 82%);
+    box-shadow:
+      inset 0.12cqw 0.2cqw 0.38cqw #fff5,
+      inset 0.04cqw -0.26cqw 0.38cqw #0009,
+      0 0.12cqw 0.2cqw #0006;
+  }
+  .cap svg {
+    width: 41%;
+    filter: drop-shadow(0 0 1.25cqw #46d4b968);
+  }
+  .cap span {
+    font: 500 clamp(10px, 2.65cqw, 16px)/1 var(--font-display);
+    color: #e2e8ea;
+  }
+  .key:after {
+    content: "";
+    position: absolute;
+    inset: auto 38% 5% 38%;
+    height: 0.5cqw;
+    border-radius: 10px;
+    background: currentColor;
+    box-shadow: 0 0 1.2cqw currentColor;
+  }
+  .origin {
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
-    color: var(--on-signal);
-    background: var(--signal);
+    position: absolute;
+    bottom: 0;
+    left: 40%;
+    width: 20%;
+    aspect-ratio: 1;
     border-radius: 50%;
+    background: var(--panel);
+    box-shadow:
+      0 0 0 1px var(--edge-3),
+      inset 0 0 0 1cqw var(--panel),
+      inset 0 0 0 calc(1cqw + 1px) var(--edge-2),
+      0 0.6cqw 1.6cqw #0001;
   }
-  .done :global(.icon) {
-    width: 16px;
-    height: 16px;
-    stroke-width: 2.6;
+  .origin :global(svg) {
+    width: 63%;
+    height: auto;
   }
-  [data-phase] .done {
-    background: none;
-    border: 2px solid var(--edge-3);
-    border-top-color: var(--signal-hi);
+  figcaption {
+    text-align: center;
+    margin-top: 4cqw;
+    font: 500 clamp(16px, 3.4cqw, 20px)/1.4 var(--font-display);
+    color: var(--ink);
   }
-  [data-phase] .done :global(.icon) {
-    display: none;
-  }
-
   @media (prefers-reduced-motion: no-preference) {
-    [data-phase] .done {
-      animation: spin 0.72s linear infinite;
+    [data-phase="waiting"] .power {
+      stroke-dashoffset: 1;
     }
-    [data-phase] .light {
-      animation: blink 0.26s 12 alternate;
+    [data-phase="waiting"] .key {
+      color: #778591;
     }
-    .backup:not([data-phase]) .done {
-      animation: confirm 0.45s var(--ease-out);
+    [data-phase="waiting"] .key:after {
+      color: #41494c;
     }
-    @keyframes blink {
-      to {
-        opacity: 0.25;
-      }
+    [data-phase="waiting"] .cap svg {
+      filter: none;
     }
-    @keyframes confirm {
+    [data-phase="active"] .power {
+      transition: stroke-dashoffset 0.63s cubic-bezier(0.48, 0.04, 0.45, 0.95) var(--at);
+    }
+    [data-phase="active"] .pulse {
+      animation: travel 0.72s var(--at) cubic-bezier(0.48, 0.04, 0.45, 0.95) both;
+    }
+    [data-phase="active"] .key {
+      transition: color 0.24s var(--at);
+      animation: connect 0.48s var(--at) var(--ease-out);
+    }
+    [data-phase="active"] .key:after {
+      transition: color 0.2s var(--at);
+    }
+    [data-phase="active"] .cap svg {
+      transition: filter 0.2s var(--at);
+    }
+    [data-phase="active"] .origin {
+      animation: send 0.48s 0.16s 3 ease-out;
+    }
+    @keyframes travel {
       from {
-        transform: scale(0.65);
+        stroke-dashoffset: 9;
+        opacity: 0;
       }
-      55% {
-        transform: scale(1.12);
+      20%,
+      80% {
+        opacity: 1;
       }
-    }
-    @supports (animation-timeline: view()) {
-      .usb {
-        animation: arrive linear both;
-        animation-timeline: view();
-        animation-range: entry 0% entry 100%;
-      }
-      @keyframes arrive {
-        from {
-          transform: translateY(32px) rotate(8deg) scale(0.94);
-        }
+      to {
+        stroke-dashoffset: -100;
+        opacity: 0;
       }
     }
-  }
-  @media (max-width: 639px) {
-    figcaption {
-      font-size: 16px;
-      margin-top: 24px;
+    @keyframes connect {
+      from {
+        transform: none;
+      }
+      28% {
+        transform: translateY(0.75cqw);
+      }
+      70% {
+        transform: translateY(-0.22cqw);
+      }
+    }
+    @keyframes send {
+      50% {
+        transform: scale(0.96);
+      }
     }
   }
 </style>

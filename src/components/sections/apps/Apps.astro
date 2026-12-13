@@ -25,8 +25,9 @@ import { queue } from "@/data/apps";
       <div class="paper"></div>
       <ol>
         {queue.map((app, i) => (
-          <li data-tile={app.name} style={`--column:${(i % 5) - 2};--row:${Math.floor(i / 5)}`}>
+          <li data-tile={app.name} style={`--index:${i}`}>
             <Image src={app.icon} alt={app.name} width={88} height={88} loading="lazy" />
+            <Image src={app.icon} alt="" class="color" width={88} height={88} loading="lazy" />
           </li>
         ))}
       </ol>
@@ -72,13 +73,13 @@ import { queue } from "@/data/apps";
   }
   .back {
     inset: 9% 0 0;
-    background: linear-gradient(120deg, #58d8bf, #1c9384 80%);
+    background: linear-gradient(120deg, #76818b, #303941 80%);
   }
   .back:before {
     content: "";
     position: absolute;
     inset: -7% 62% 83% 0;
-    background: linear-gradient(#6ce6cf, transparent);
+    background: linear-gradient(#8e9aa3, transparent);
     border-radius: 4cqw 2cqw 0 0;
     box-shadow: inset 0 1px 1px #ffffff70;
   }
@@ -89,14 +90,14 @@ import { queue } from "@/data/apps";
     left: 31%;
     width: 9%;
     height: 9%;
-    background: #3dbdab;
+    background: #73818a;
     transform: skew(44deg);
     border-radius: 0 1.5cqw 0 0;
   }
   .paper {
     inset: -2.5% 7% 15%;
     transform: rotate(4.5deg);
-    background: linear-gradient(120deg, #c8d8d8, #788d94);
+    background: linear-gradient(120deg, #d5dadd, #7f868b);
   }
   ol {
     display: grid;
@@ -108,7 +109,7 @@ import { queue } from "@/data/apps";
     margin: 0;
     list-style: none;
     inset: 0 4% 5%;
-    background: linear-gradient(132deg, #f4f8f9 30%, #cbd6d9);
+    background: linear-gradient(132deg, #f0f1f2 30%, #bfc5cb);
     border: 1px solid #fff9;
     box-shadow:
       0 -1px 1px #0001,
@@ -116,18 +117,19 @@ import { queue } from "@/data/apps";
   }
   li {
     display: grid;
-    place-items: center;
-    position: relative;
     width: 11cqw;
     aspect-ratio: 1;
-    transition:
-      transform 0.44s cubic-bezier(0.2, 0.82, 0.27, 1.26),
-      opacity 0.26s;
+    position: relative;
   }
   li img {
+    grid-area: 1/1;
     width: 100%;
     height: 100%;
-    filter: drop-shadow(0 0.5cqw 0.65cqw #0002);
+    filter: drop-shadow(0 0.45cqw 0.6cqw #0002);
+  }
+  li img:first-child {
+    filter: grayscale(1);
+    opacity: 0.2;
   }
   figcaption {
     inset: auto 0 0;
@@ -136,13 +138,13 @@ import { queue } from "@/data/apps";
     justify-content: space-between;
     align-items: center;
     padding: 3cqw 6cqw 0;
-    color: #042f2c;
-    background: linear-gradient(170deg, #8deed9 0%, #54d4ba 40%, #33ae9f 99%);
+    color: #f4f6f8;
+    background: linear-gradient(168deg, #525d67 0%, #3d474f 38%, #2c343c 99%);
     box-shadow:
       inset 0 1px 2px #fff9,
-      inset 0 -2px 1px #09695e6b,
+      inset 0 -2px 1px #0c121866,
       0 14px 28px #0002,
-      0 -8px 22px #01302b1f;
+      0 -8px 22px #0002;
     transform-origin: bottom;
     transition: transform 0.6s var(--ease-out);
   }
@@ -153,8 +155,8 @@ import { queue } from "@/data/apps";
     left: 6%;
     width: 88%;
     height: 1px;
-    background: #07483e2b;
-    box-shadow: 0 1px #fff4;
+    background: #111a21a3;
+    box-shadow: 0 1px #ffffff20;
   }
   .label {
     font: 600 clamp(19px, 5.3cqw, 30px)/1 var(--font-display);
@@ -169,11 +171,11 @@ import { queue } from "@/data/apps";
   .done {
     width: 4.2cqw;
     aspect-ratio: 1;
-    background: #083f38;
+    background: #89d5c2;
     border-radius: 50%;
     display: grid;
     place-items: center;
-    color: #8deed9;
+    color: #192725;
   }
   .done :global(.icon) {
     width: 64%;
@@ -185,47 +187,81 @@ import { queue } from "@/data/apps";
   [data-state] .done {
     display: none;
   }
-  [data-state] li:not(.ok) {
-    opacity: 0.18;
-    transform: scale(0.84);
-  }
-  [data-state] li:not(.ok) img {
-    filter: grayscale(1);
-  }
-  [data-state="start"] li {
-    transition: none;
-  }
   @media (prefers-reduced-motion: no-preference) {
-    .folder[data-state="start"] li {
+    .paper,
+    ol {
+      transform-origin: bottom center;
+      transition: transform 0.86s var(--ease-out);
+    }
+    [data-state="start"] .paper {
+      transform: translateY(21%) rotate(-2deg);
+    }
+    [data-state="start"] ol {
+      transform: translateY(26%) scale(0.956);
+    }
+    [data-state="start"] figcaption {
+      transform: perspective(130cqw) rotateX(-12deg) translateY(-4cqw);
+    }
+    [data-state="start"] li {
       opacity: 0;
-      transform: translate(calc(var(--column) * -10cqw), calc(44cqw - var(--row) * 16cqw))
-        scale(0.5);
+      transform: translateY(4cqw) scale(0.86);
     }
-    .folder[data-state="start"] figcaption {
-      transform: perspective(130cqw) rotateX(-10deg);
+    [data-state="run"] li {
+      transition:
+        opacity 0.32s calc(var(--index) * 0.022s),
+        transform 0.46s var(--ease-out) calc(var(--index) * 0.022s);
     }
-    [data-state="run"] li:not(.ok) {
-      transition-delay: calc((var(--column) + 2) * 32ms + var(--row) * 90ms);
+    [data-state] li:not(.ok) :global(.color) {
+      clip-path: inset(100% 0 -20% 0);
     }
-    [data-state="run"] li.ok img {
-      animation: install 0.44s var(--ease-out);
+    li :global(.color) {
+      clip-path: inset(-20%);
+      transition: clip-path 0.27s var(--ease-out);
+    }
+    [data-state="run"] li.ok {
+      animation: install 0.42s cubic-bezier(0.25, 0.64, 0.26, 1);
+    }
+    [data-state="run"] li.ok img:first-child {
+      opacity: 0;
+      transition: opacity 0.2s 0.18s;
     }
     @keyframes install {
-      from {
-        transform: translateY(2.5cqw) scale(0.76);
+      0% {
+        transform: scale(0.96);
       }
-      55% {
-        transform: translateY(-0.5cqw) scale(1.08);
+      40% {
+        transform: translateY(-1.35cqw) scale(1.08);
+      }
+      74% {
+        transform: translateY(0.16cqw) scale(0.99);
+      }
+    }
+    [data-state="run"] figcaption {
+      animation: open 0.88s var(--ease-out);
+    }
+    @keyframes open {
+      from {
+        transform: perspective(130cqw) rotateX(-12deg) translateY(-4cqw);
+      }
+      50% {
+        transform: perspective(130cqw) rotateX(-21deg) translateY(0.5cqw);
       }
     }
     .folder:not([data-state]) .done {
-      animation: fade-in 0.18s ease-out;
+      animation: seal 0.38s var(--ease-out);
     }
-    .paper {
-      transition: transform 0.7s var(--ease-out);
+    .folder:not([data-state]) [data-summary] {
+      animation: fade-in 0.26s ease-out;
     }
-    [data-state="start"] .paper {
-      transform: rotate(-2deg) translateY(12%);
+    @keyframes seal {
+      from {
+        transform: scale(0);
+      }
+      65% {
+        transform: scale(1.15);
+      }
+    }
+    [data-state="start"] :is(.paper, ol, figcaption) {
       transition: none;
     }
   }

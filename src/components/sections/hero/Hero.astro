@@ -3,7 +3,7 @@ import Button from "@/components/ui/Button.astro";
 import { site } from "@/config/site";
 import { formatSize } from "@/lib/format";
 import type { Release } from "@/lib/release";
-import Cooler from "./Cooler.astro";
+import Relief from "./Relief.astro";
 interface Props {
   release: Release;
 }
@@ -43,7 +43,7 @@ const { installer, version } = Astro.props.release;
         </span>
       </div>
     </div>
-    <Cooler />
+    <Relief />
   </div>
 </section>
 <style>
@@ -132,6 +132,7 @@ const { installer, version } = Astro.props.release;
     }
     .stage {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       justify-items: center;
       gap: 42px;
     }

@@ -160,7 +160,7 @@ test.describe("página inicial", () => {
     await expect(page.locator('#monitoramento [data-read="cpu"] [data-value]')).not.toHaveText("0");
     await expect(page.locator("#discos [data-life]")).toHaveText("94");
     await expect(page.locator("#drivers [data-restore]")).toHaveText("Drivers restaurados");
-    await expect(page.locator("#abertura [data-temperature]")).toHaveText("61");
+    await expect(page.locator("#abertura [data-relief]")).toHaveClass(/ready/);
   });
 
   test("no teste de carga, o cooler fraco para sozinho e o bom vai até o fim", async ({ page }) => {
@@ -428,10 +428,10 @@ test.describe("computador", () => {
 test.describe("celular", () => {
   test.skip(({ isMobile }) => !isMobile, "só no celular");
 
-  test("as ações principais cabem na primeira tela e o visor fica visível", async ({ page }) => {
+  test("as ações principais cabem na primeira tela e o símbolo fica visível", async ({ page }) => {
     await page.goto("/");
     const hero = page.locator("#abertura");
-    await expect(hero.locator(".lcd")).toBeInViewport();
+    await expect(hero.locator("[data-relief] canvas")).toBeInViewport();
     const height = page.viewportSize()?.height ?? 0;
     for (const button of await hero.locator(".actions > *").all()) {
       await expect(button).toBeVisible();
@@ -637,10 +637,23 @@ test.describe("celular", () => {
   });
 });
 
-test("leitura de temperatura, tema e OverlayBi", async ({ page }) => {
+test("relevo da marca, tema e OverlayBi", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#abertura [data-temperature]")).toHaveText("61");
-  await expect(page.locator("#abertura .rotor")).toBeVisible();
+  await expect(page.locator("#abertura [data-relief]")).toHaveClass(/ready/);
+  const mark = page.locator("#abertura canvas");
+  await expect(mark).toBeVisible();
+  await expect
+    .poll(() =>
+      mark.evaluate((el: HTMLCanvasElement) => {
+        const pixels = el.getContext("2d")?.getImageData(0, 0, el.width, el.height).data;
+        if (!pixels) return false;
+        for (let i = 0; i < pixels.length; i += 64) {
+          if ((pixels[i + 1] ?? 0) - (pixels[i] ?? 0) > 60) return true;
+        }
+        return false;
+      }),
+    )
+    .toBe(true);
   const theme = page.getByRole("button", { name: "Tema claro" });
   await theme.click();
   await page.reload();

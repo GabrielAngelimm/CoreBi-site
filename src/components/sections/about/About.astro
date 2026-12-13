@@ -44,7 +44,7 @@ const overview = [
 ];
 
 const lead = tidy(
-  "Instale seus programas, atualize os drivers e teste a conexão. Depois de trocar uma peça, compare o desempenho nos jogos. O CoreBi roda no seu PC, sem pedir cadastro nem coletar dados de uso.",
+  "Comece pela visão geral do CoreBi. Confira a temperatura do processador, o uso da memória e a saúde do SSD. Se a lentidão só aparece nos jogos online, teste também a conexão.",
 );
 ---
 
@@ -54,8 +54,8 @@ const lead = tidy(
       <SectionHead
         id="sobre-title"
         layout="stack"
-        title="Da formatação"
-        soft="à primeira partida."
+        title="O PC está lento."
+        soft="Por onde começar?"
       />
       <p class="lead">{lead}</p>
     </div>
@@ -233,8 +233,6 @@ const lead = tidy(
     max-width: none;
   }
 
-  /* cada frase na sua linha, quase do mesmo tamanho: "Um app no lugar de seis." e, embaixo,
-     "Chega de tanta janela." */
   .text :global(.section-head .soft) {
     display: block;
   }

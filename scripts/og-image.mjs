@@ -33,6 +33,7 @@ try {
       copy.append(text);
       await document.fonts.ready;
     });
+    await page.waitForSelector("[data-relief].ready");
     await page.screenshot({ path: "public/corebi.jpg", type: "jpeg", quality: 94 });
   } finally {
     await server.stop();
