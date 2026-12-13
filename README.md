@@ -31,9 +31,10 @@ npm run dev        # http://localhost:4321, recarrega ao salvar
 
 A página em `src/pages/index.astro` segue a ordem das nove cenas e termina com a instalação, as dúvidas e o download. Os dados das demonstrações são locais. Esta página não mede o computador de quem a visita.
 
-- `src/components/sections/hero/Relief.astro` monta o símbolo do CoreBi em relevo usando os contornos de `Logo.astro`. A superfície acompanha a passagem do mouse. Cliques e toques não disparam efeitos. Com movimento reduzido, o relevo fica parado. Sem JavaScript, mostra o símbolo em SVG.
+- `src/components/sections/hero/Relief.astro` monta o símbolo do CoreBi em relevo usando os contornos de `Logo.astro`. Um cursor em forma de pino delimita a área sensível e acompanha o movimento do mouse. Cliques e toques não disparam efeitos. Com movimento reduzido, o relevo fica parado. Sem JavaScript, mostra o símbolo em SVG.
 - `src/config/site.ts` define os nomes e a ordem usados na navegação.
 - `src/components/sections/` reúne a placa-mãe, a leitura de vida útil do SSD, a medição de rede, o OverlayBi, o benchmark, a comparação de refrigeração, a restauração de drivers e a instalação de aplicativos. Cada seção tem seus próprios dados e tempos. A imagem do jogo vem de `src/assets/valley.webp`.
+- `Hero.astro` coordena a entrada das duas linhas, do subtítulo e das ações. `Section.astro` introduz os títulos e textos seguintes uma só vez, sem esconder conteúdo quando o JavaScript está desligado.
 - `src/scripts/motion.ts` inicia cada cena ao entrar na tela. Quem volta encontra o resultado. Com movimento reduzido, o resultado aparece diretamente.
 - `src/styles/` contém o tema grafite inicial e a variante clara. A preferência é salva no navegador quando disponível.
 - `src/layouts/BaseLayout.astro` reúne os metadados e o carregamento das fontes. Para atualizar a imagem de compartilhamento, rode `npm run build` e `npm run og` e inclua o novo JPEG no próximo build.

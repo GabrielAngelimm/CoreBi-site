@@ -1,7 +1,6 @@
 ---
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
-import Icon from "@/components/ui/Icon.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import { clock, decimal } from "@/lib/format";
 import { level, scenarios, series, stress } from "@/data/stress";
@@ -39,10 +38,7 @@ const cutoff = clock(weak.stop * secondsPerStep);
       aria-label={`Teste de carga de exemplo. Com o cooler fraco, o processador chega a ${cut} °C em ${cutoff} e o teste para. Com o cooler bom, termina os 10 minutos a ${decimal(good.last)} °C.`}
     >
       <div class="heading" aria-hidden="true">
-        <span>
-          <Icon name="cpu" />
-          Temperatura da CPU
-        </span>
+        <span>Temperatura da CPU</span>
         <span class="num" data-clock>
           {clock(seconds)}
         </span>
@@ -68,18 +64,23 @@ const cutoff = clock(weak.stop * secondsPerStep);
             style={{ "--x": r.reach * 100 + "%", "--y": level(r.last) * 100 + "%" }}
           >
             <svg viewBox="0 0 1000 300" preserveAspectRatio="none" fill="none">
-              <defs>
-                <linearGradient id={`fill-${r.key}`} x2="0" y2="1">
-                  <stop stop-color="currentColor" stop-opacity=".18" />
-                  <stop offset="1" stop-color="currentColor" stop-opacity="0" />
-                </linearGradient>
-              </defs>
-              <path d={`${r.line} V300 H0 Z`} fill={`url(#fill-${r.key})`} />
+              {r.stop === null && (
+                <>
+                  <defs>
+                    <linearGradient id="cool-shade" x2="0" y2="1">
+                      <stop stop-color="currentColor" stop-opacity=".10" />
+                      <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path d={`${r.line} V300 H0 Z`} fill="url(#cool-shade)" />
+                </>
+              )}
               <path
+                stroke-dasharray={r.stop === null ? undefined : "5 5"}
                 d={r.line}
                 vector-effect="non-scaling-stroke"
                 stroke="currentColor"
-                stroke-width="2.5"
+                stroke-width="2.2"
                 stroke-linejoin="round"
               />
             </svg>
@@ -87,7 +88,7 @@ const cutoff = clock(weak.stop * secondsPerStep);
           </div>
         ))}
         <span class="annotation" style={{ left: weak.reach * 100 + "%" }}>
-          Interrompido aos {cutoff}
+          Corte aos {cutoff}
         </span>
       </div>
       <div class="results" aria-hidden="true">
@@ -112,8 +113,8 @@ const cutoff = clock(weak.stop * secondsPerStep);
     display: block;
   }
   .heat {
-    --hot: #ffad79;
-    --cool: var(--signal-hi);
+    --hot: #c2c9cd;
+    --cool: #87dccc;
     margin: auto;
     width: min(100%, 1020px);
   }
@@ -129,11 +130,7 @@ const cutoff = clock(weak.stop * secondsPerStep);
     font: 500 var(--fs-xl)/1.2 var(--font-display);
     color: var(--ink);
   }
-  .heading :global(.icon) {
-    width: 1.13em;
-    height: 1.13em;
-    color: var(--muted);
-  }
+
   .heading .num {
     font: 500 var(--fs-2xl)/1 var(--font-num);
     color: var(--text);
@@ -158,7 +155,7 @@ const cutoff = clock(weak.stop * secondsPerStep);
     border-top: 1px solid var(--edge);
   }
   .rule.limit {
-    border-top: 1px dashed #ffad7970;
+    border-top: 1px dashed #ffffff35;
     color: var(--hot);
   }
   .rule span {
@@ -168,7 +165,6 @@ const cutoff = clock(weak.stop * secondsPerStep);
   }
   .gridline {
     inset-block: 0;
-    border-left: 1px solid #ffffff09;
   }
   .gridline span {
     position: absolute;
@@ -179,12 +175,10 @@ const cutoff = clock(weak.stop * secondsPerStep);
   .gridline.last span {
     transform: translateX(-100%);
   }
-  [data-trace="fraco"],
-  [data-run="fraco"] {
+  [data-trace="fraco"] {
     color: var(--hot);
   }
-  [data-trace="bom"],
-  [data-run="bom"] {
+  [data-trace="bom"] {
     color: var(--cool);
   }
   .trace {
@@ -205,7 +199,7 @@ const cutoff = clock(weak.stop * secondsPerStep);
     transform: translate(-50%, -50%);
     background: currentColor;
     border-radius: 50%;
-    box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 16%, transparent);
+    box-shadow: 0 0 0 3px var(--bg);
   }
   .annotation {
     bottom: calc(100% + 17px);
@@ -225,8 +219,8 @@ const cutoff = clock(weak.stop * secondsPerStep);
   .results {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    border-top: 1px solid var(--edge-2);
-    padding-top: clamp(16px, 3svh, 34px);
+    gap: 10%;
+    padding-top: clamp(10px, 2svh, 22px);
   }
   .results > div {
     display: flex;
@@ -234,22 +228,17 @@ const cutoff = clock(weak.stop * secondsPerStep);
     justify-content: space-between;
     gap: 8px;
   }
-  .results > div:first-child {
-    padding-right: 10%;
-    border-right: 1px solid var(--edge-2);
-  }
-  .results > div + div {
-    padding-left: 10%;
-  }
   .label {
     font-size: var(--fs-md);
+    color: var(--text);
   }
   .label::before {
     content: "";
     width: 1.2em;
-    height: 3px;
-    border-radius: 2px;
-    background: currentColor;
+    border-top: 2px solid var(--cool);
+  }
+  [data-run="fraco"] .label::before {
+    border-top: 2px dashed var(--hot);
   }
   strong {
     font: 500 var(--num-md)/1 var(--font-num);

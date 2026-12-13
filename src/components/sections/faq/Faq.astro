@@ -114,6 +114,7 @@ import { emphasis } from "@/lib/format";
     color: var(--muted);
     transition:
       transform var(--dur-move) var(--ease-out),
+      scale var(--dur-press) var(--ease-out),
       background-color var(--dur-hover) ease,
       color var(--dur-hover) ease;
   }
@@ -141,7 +142,7 @@ import { emphasis } from "@/lib/format";
   }
 
   @media (hover: hover) and (pointer: fine) {
-    summary:hover .toggle {
+    summary:is(:hover, :focus-visible) .toggle {
       background: var(--fill-3);
       color: var(--ink);
     }
@@ -161,6 +162,14 @@ import { emphasis } from "@/lib/format";
      * A altura anima no .answer, que não tem padding; o respiro fica no .answer-inner.
      * Assim fechar chega a zero de verdade, sem sobrar um degrau no fim.
      */
+  @media (prefers-reduced-motion: reduce) {
+    .toggle {
+      transition: none;
+    }
+    summary:active .toggle {
+      scale: 1;
+    }
+  }
   .answer {
     overflow: hidden;
     font-size: var(--fs-base);

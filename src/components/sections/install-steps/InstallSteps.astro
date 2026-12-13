@@ -47,7 +47,7 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
     <h2 class="h2" id="install-title">
       Instale o CoreBi<span>.</span>
     </h2>
-    <a class="package" data-download href={installer.url}>
+    <a class="package" data-follow data-download href={installer.url}>
       <span class="executable">
         <Logo size={32} />
       </span>
@@ -375,6 +375,7 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
     color: var(--signal-hi);
   }
   .package {
+    transition: color var(--dur-hover) ease;
     display: flex;
     align-items: center;
     gap: 14px;
@@ -405,10 +406,12 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
     color: var(--signal-hi);
     transition: transform 0.2s var(--ease-out);
   }
-  .package:hover :global(.icon) {
-    transform: translateY(3px);
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+    .package:hover :global(.icon) {
+      transform: translateY(2px);
+    }
   }
-  .package:hover {
+  .package:is(:hover, :focus-visible) {
     color: var(--signal-hi);
   }
   @media (max-width: 740px) {
@@ -1325,10 +1328,10 @@ const nowY = yOf(now, cpuScale) / TRACE_H;
        * (install-steps.client.ts), com a ponta andando junto
        */
   .panel:global(.playing) .read b {
-    animation: rise 500ms var(--ease-out) calc(0.25s + var(--i) * 0.09s) both;
+    animation: reading-in 500ms var(--ease-out) calc(0.25s + var(--i) * 0.09s) both;
   }
 
-  @keyframes rise {
+  @keyframes reading-in {
     from {
       clip-path: inset(100% 0 0 0);
       transform: translateY(8px);

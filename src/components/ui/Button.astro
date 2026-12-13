@@ -40,12 +40,33 @@ const target = external ? { target: "_blank", rel: "noopener" } : {};
     transition:
       transform var(--dur-press) var(--ease-out),
       background-color var(--dur-hover) ease,
+      color var(--dur-hover) ease,
       box-shadow var(--dur-hover) ease;
   }
 
   /* afunda sob o dedo: a resposta vem no toque, não quando ele sai */
-  .btn:active {
-    transform: scale(0.97);
+  @media (prefers-reduced-motion: no-preference) {
+    .btn:active {
+      transform: scale(0.975);
+      transition-duration: 85ms;
+    }
+    .btn[data-download] :global(.icon path:first-child) {
+      transition: transform 260ms var(--ease-out);
+    }
+    .btn[data-download]:focus-visible :global(.icon path:first-child) {
+      transform: translateY(2px);
+    }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .btn[data-download]:hover :global(.icon path:first-child) {
+      transform: translateY(2px);
+    }
+    .btn.secondary :global(.icon) {
+      transition: transform 240ms var(--ease-out);
+    }
+    .btn.secondary:hover :global(.icon) {
+      transform: scale(1.08);
+    }
   }
 
   .btn :global(.icon) {
@@ -72,6 +93,9 @@ const target = external ? { target: "_blank", rel: "noopener" } : {};
   @media (hover: hover) and (pointer: fine) {
     .primary:hover {
       background: var(--ink-hi);
+      box-shadow:
+        inset 0 0 0 1px #ffffff8c,
+        0 3px 14px #0003;
     }
 
     .secondary:hover {

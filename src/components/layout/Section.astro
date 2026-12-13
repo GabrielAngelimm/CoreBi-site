@@ -34,11 +34,61 @@ const { id, label, tone = "page", class: className, ...rest } = Astro.props;
   </div>
 </section>
 
+<script>
+  // Uma passagem por título. O HTML já é legível antes do script e sem JavaScript.
+  const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+  if (motion.matches) {
+    const outside = new WeakSet<Element>();
+    const entrances = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const title = entry.target;
+        if (!entry.isIntersecting) {
+          outside.add(title);
+          continue;
+        }
+        entrances.unobserve(title);
+        // Não reanime texto já à vista ao abrir um link direto ou restaurar a rolagem.
+        if (!outside.has(title)) continue;
+        const section = title.closest("section");
+        if (section && !section.matches(":focus-within")) section.classList.add("arrive");
+      }
+    });
+    for (const heading of document.querySelectorAll("main > .section h2"))
+      entrances.observe(heading);
+    motion.addEventListener("change", () => entrances.disconnect(), { once: true });
+  }
+</script>
+
 <style>
   .section {
     position: relative;
     isolation: isolate;
     padding-block: var(--section-y);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .section:global(.arrive) :global(h2),
+    .section:global(.arrive) :global(.lead),
+    .section:global(.arrive) :global([data-follow]) {
+      --rise: 12px;
+      animation: rise 510ms var(--ease-arrive) backwards;
+    }
+    .section:global(.arrive) :global(.lead) {
+      --rise: 8px;
+      animation-delay: 70ms;
+    }
+    .section:global(.arrive) :global([data-follow]) {
+      --rise: 6px;
+      animation-delay: 128ms;
+    }
+    /* A lista de perguntas já desloca as respostas. A introdução permanece parada. */
+    #perguntas:global(.arrive) :global(:is(h2, .lead)) {
+      animation-name: fade-in;
+    }
+    .section:global(.arrive) :global(:is(.lead, [data-follow]):focus-within) {
+      opacity: 1 !important;
+      transform: none !important;
+    }
   }
 
   /* Os detalhes das ilustrações crescem junto com a área de leitura. */

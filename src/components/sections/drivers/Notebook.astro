@@ -20,8 +20,8 @@ const rows = keys.map((units, row) => {
   });
 });
 const devices = [
-  { name: "Placa de vídeo", icon: "M-18 -13H18V10H-18Z M0 10V17 M-10 17H10" },
-  { name: "Áudio", icon: "M-18 -6H-11L0 -15V15L-11 6H-18Z M7 -7Q14 0 7 7 M13 -13Q26 0 13 13" },
+  { name: "vídeo", icon: "M-18 -13H18V10H-18Z M0 10V17 M-10 17H10" },
+  { name: "áudio", icon: "M-18 -6H-11L0 -15V15L-11 6H-18Z M7 -7Q14 0 7 7 M13 -13Q26 0 13 13" },
   { name: "Wi-Fi", icon: "M-19 -6Q0 -22 19 -6 M-13 1Q0 -10 13 1 M-7 8Q0 2 7 8 M0 15h.2" },
 ];
 ---
@@ -50,16 +50,11 @@ const devices = [
       <stop offset=".94" stop-color="#757e86" />
       <stop offset="1" stop-color="#889299" />
     </linearGradient>
-    <linearGradient id="display" x1="0" y1="0" x2=".7" y2="1">
-      <stop stop-color="#202831" />
-      <stop offset=".45" stop-color="#10171c" />
-      <stop offset="1" stop-color="#090e12" />
+    <linearGradient id="display" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#1c2024" />
+      <stop offset=".6" stop-color="#0a0c0e" />
+      <stop offset="1" stop-color="#08090b" />
     </linearGradient>
-    <radialGradient id="light" cy="1" r=".8">
-      <stop stop-color="#43c8b7" stop-opacity=".45" />
-      <stop offset=".47" stop-color="#178b83" stop-opacity=".18" />
-      <stop offset="1" stop-color="#17706d" stop-opacity="0" />
-    </radialGradient>
     <radialGradient id="shadow">
       <stop stop-color="#000" />
       <stop offset="1" stop-color="#000" stop-opacity="0" />
@@ -86,50 +81,41 @@ const devices = [
     <circle cx="500" cy="43" r="2" fill="#34515e" />
     <g clip-path="url(#panel-clip)">
       <rect x="126" y="53" width="748" height="467" fill="url(#display)" />
-      <rect x="126" y="53" width="748" height="467" fill="url(#light)" opacity=".34" />
-      <text x="500" y="150" text-anchor="middle" class="title" data-restore>
-        Drivers restaurados
-      </text>
-      <path d="M248 198H752" stroke="#ffffff1c" stroke-linecap="round" stroke-width="8" />
-      <path
-        class="progress"
-        d="M248 198H752"
-        stroke="#5ce2cc"
-        stroke-linecap="round"
-        stroke-width="8"
-        pathLength="1"
-        stroke-dasharray="1"
-        data-progress
-      />
-      {devices.map(({ name, icon }, i) => (
-        <g data-device transform={`translate(0 ${268 + i * 79})`}>
+      {devices.map(({ name, icon }) => (
+        <g data-device>
           <path
-            transform="translate(265 0)"
+            transform="translate(500 204) scale(2.45)"
             d={icon}
-            stroke="#c7d3da"
-            fill="none"
-            stroke-width="3.5"
+            stroke="#e2e7e9"
+            stroke-width="2.4"
             stroke-linecap="round"
             stroke-linejoin="round"
           />
-          <text x="316" y="12">
-            {name}
+          <text x="500" y="320">
+            Restaurando driver de {name}…
           </text>
-          <path
-            class="check"
-            d="M717 0l10 10 20 -22"
-            stroke="#63e3cc"
-            stroke-width="5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            pathLength="1"
-            stroke-dasharray="1"
-          />
-          {i < devices.length - 1 && (
-            <path d="M246 39.5H754" stroke="#ffffff16" stroke-width="1.5" />
-          )}
         </g>
       ))}
+      <g class="complete">
+        <circle cx="500" cy="228" r="54" stroke="#e4eaed" stroke-width="5" />
+        <path
+          class="check"
+          d="M475 229l17 17 34 -37"
+          stroke="#67e3ce"
+          stroke-width="7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          pathLength="1"
+          stroke-dasharray="1"
+        />
+        <text x="500" y="361" data-restore>
+          Drivers restaurados
+        </text>
+      </g>
+      <g class="track" stroke-width="6" stroke-linecap="round">
+        <path d="M300 390H700" stroke="#ffffff2b" />
+        <path d="M300 390H700" stroke="#e9edef" pathLength="1" stroke-dasharray="1" data-progress />
+      </g>
     </g>
     <path d="M127 520H873" stroke="#ffffff0e" />
     <rect x="150" y="541" width="700" height="14" rx="5" fill="#0c1014" stroke="#25282b" />
@@ -171,42 +157,56 @@ const devices = [
     overflow: visible;
   }
   text {
-    fill: var(--text);
-    font: 500 35px var(--font-display);
-  }
-  .title {
-    font: 600 45px var(--font-display);
-    letter-spacing: -0.7px;
+    text-anchor: middle;
+    font: 500 38px var(--font-display);
+    letter-spacing: -0.6px;
     fill: var(--ink);
   }
-  .lamp {
-    filter: drop-shadow(0 0 4px #61f0d9);
+  .complete text {
+    font-size: 45px;
   }
-  [data-device][data-status="waiting"] {
-    opacity: 0.44;
-  }
-  [data-device][data-status="active"] text {
-    fill: var(--ink);
-  }
-  [data-device][data-status] .check {
-    stroke-dashoffset: 1;
-  }
-  :global([data-backup][data-busy]) .lamp {
+  [data-device],
+  .track,
+  :global([data-backup][data-busy]) :is(.complete, .lamp) {
     opacity: 0;
   }
+  [data-status="active"],
+  :global([data-backup][data-busy]) .track {
+    opacity: 1;
+  }
   @media (prefers-reduced-motion: no-preference) {
-    [data-device] {
-      transition: opacity 0.28s ease;
-    }
-    [data-device]:not([data-status]) .check {
-      transition: stroke-dashoffset 0.3s var(--ease-out);
-    }
+    .complete,
     .lamp {
-      transition: opacity 0.4s;
+      transition: opacity 0.32s ease 0.14s;
     }
-    :global([data-backup]:not([data-busy])) .title {
-      animation: rise 0.4s var(--ease-out);
-      --rise: 6px;
+    .track {
+      transition: opacity 0.22s ease;
+    }
+    [data-device] {
+      transform: translateY(-6px);
+      transition:
+        transform 0.18s ease,
+        opacity 0.14s ease;
+    }
+    [data-status="waiting"] {
+      transform: translateY(9px);
+      transition: none;
+    }
+    [data-status="active"] {
+      transform: none;
+      transition:
+        opacity 0.2s ease 0.12s,
+        transform 0.32s var(--ease-out) 0.12s;
+    }
+    :global([data-backup][data-busy]) .complete {
+      transition: none;
+    }
+    :global([data-backup][data-busy]) .check {
+      stroke-dashoffset: 1;
+      transition: none;
+    }
+    .check {
+      transition: stroke-dashoffset 0.32s var(--ease-out) 0.29s;
     }
   }
 </style>

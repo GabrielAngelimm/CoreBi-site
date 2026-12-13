@@ -195,10 +195,35 @@ test.describe("página inicial", () => {
     await expect.poll(async () => Math.abs((await topOf(page, "drivers")) - stop)).toBeLessThan(2);
   });
 
+  test("a abertura usa pílulas e a entrada do texto toca uma só vez", async ({ page }) => {
+    await page.goto("/");
+    const buttons = page.locator("#abertura .btn");
+    await expect(buttons).toHaveCount(2);
+    for (const button of await buttons.all()) {
+      expect(
+        await button.evaluate(
+          (el) => parseFloat(getComputedStyle(el).borderTopLeftRadius) >= el.clientHeight / 2,
+        ),
+      ).toBe(true);
+    }
+    const title = page.locator("#sobre-title");
+    await expect(page.locator("#abertura .line").first()).toHaveCSS("animation-name", "rise");
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator("#sobre").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+    await expect(title).toHaveCSS("animation-name", "rise");
+    await title.evaluate((el) => Promise.all(el.getAnimations().map((anim) => anim.finished)));
+    await page.locator("#abertura").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+    await page.locator("#sobre").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+    await expect(title).toHaveCSS("opacity", "1");
+    expect(await title.evaluate((el) => el.getAnimations().length)).toBe(0);
+  });
+
   test("com movimento reduzido, nada espera animação", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await page.locator("#baixar").scrollIntoViewIfNeeded();
+    await expect(page.locator("#hero-title .line").first()).toHaveCSS("animation-name", "none");
+    await expect(page.locator("#final-title")).toHaveCSS("animation-name", "none");
     // nenhuma cena fica no começo esperando entrar na tela: todas mostram o estado final
     await expect(page.locator('[data-state="start"], [data-state="pile"]')).toHaveCount(0);
     await expect(page.locator('#monitoramento [data-read="cpu"] [data-value]')).not.toHaveText("0");
@@ -232,16 +257,14 @@ test.describe("página inicial", () => {
     await page.goto("/");
     const dial = page.locator("[data-storage]");
     await dial.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-    await expect(dial.locator(".lit")).toHaveCount(94);
-    await expect(dial.locator(".lit").last()).toHaveCSS("opacity", "1");
+    await expect(dial.locator(".remaining")).toHaveCSS("stroke-dashoffset", "6px");
     await expect(dial.locator("[data-life]")).toHaveText("94");
     const laptop = page.locator("[data-backup]");
     await laptop.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-    await expect(laptop.locator("[data-restore]")).toHaveText("Restaurando drivers…");
+    await expect(laptop.locator('[data-status="active"]')).toContainText("Restaurando driver");
     await expect(laptop.locator('[data-status="active"]')).toHaveCount(1);
-    await expect(laptop.locator("[data-restore]")).toHaveText("Drivers restaurados", {
-      timeout: 8000,
-    });
+    await expect(laptop.locator(".complete")).toHaveCSS("opacity", "1", { timeout: 8000 });
+    await expect(laptop.locator("[data-restore]")).toHaveText("Drivers restaurados");
     await expect(laptop.locator("[data-device]:not([data-status])")).toHaveCount(3);
     await expect(laptop.locator("[data-progress]")).toHaveCSS("stroke-dashoffset", "0px");
   });
@@ -454,13 +477,16 @@ test.describe("computador", () => {
     await changes();
     await canvas.hover();
     await page.waitForTimeout(150);
+    await expect(canvas).toHaveCSS("cursor", "auto");
     expect(await changes()).toBe(0);
     await page.mouse.move(0, 0);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await canvas.hover();
+    await expect(canvas).toHaveCSS("cursor", /url\(.+16 16, auto/);
     await expect.poll(changes).toBeGreaterThan(500);
     await page.mouse.move(0, 0);
     await expect.poll(changes).toBe(0);
+    await expect(canvas).toHaveCSS("cursor", "auto");
     // Sem movimento do mouse, um clique ou toque não deve iniciar outra onda.
     for (const pointerType of ["mouse", "touch"]) {
       await canvas.evaluate((el, type) => {

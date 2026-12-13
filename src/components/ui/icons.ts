@@ -14,7 +14,7 @@ export const icons = {
   net: '<rect x="9" y="3.5" width="6" height="5" rx="1"/><path d="M12 8.5v4M5 15.5v-3h14v3M12 12.5v3"/><rect x="2.5" y="15.5" width="5" height="5" rx="1"/><rect x="9.5" y="15.5" width="5" height="5" rx="1"/><rect x="16.5" y="15.5" width="5" height="5" rx="1"/>',
   gauge:
     '<path d="M5.28 20.22A9.5 9.5 0 1 1 18.72 20.22M12 13.5l4.6-4.6"/><circle class="dot" cx="12" cy="13.5" r="1.6"/>',
-  download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+  download: '<path d="M12 4v11M7 10.5l5 5 5-5"/><path d="M5 20h14"/>',
   overlay:
     '<rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 17v3.5M6.5 8h3.5M6.5 10.5h2"/>',
   bag: '<rect x="4.5" y="7" width="15" height="14" rx="2"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7"/>',

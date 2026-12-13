@@ -13,9 +13,10 @@ const { installer } = Astro.props.release;
   <div class="wrap stage">
     <div class="copy">
       <h1 id="hero-title">
-        Seu PC em
-        <br />
-        tempo real<span>.</span>
+        <span class="line">Seu PC em</span>
+        <span class="line">
+          tempo real<span class="period">.</span>
+        </span>
       </h1>
       <p>
         <span>Monitore a temperatura das peças, teste o desempenho e atualize os drivers.</span>
@@ -58,8 +59,46 @@ const { installer } = Astro.props.release;
     letter-spacing: -0.058em;
     margin: 0;
   }
-  h1 span {
+  .line {
+    display: block;
+  }
+  .period {
+    display: inline-block;
     color: var(--signal-hi);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .line {
+      --rise: 0.16em;
+      animation: rise 640ms var(--ease-arrive) backwards;
+    }
+    .line + .line {
+      animation-delay: 72ms;
+    }
+    .period {
+      transform-origin: 50% 84%;
+      animation: settle 360ms var(--ease-arrive) 325ms backwards;
+    }
+    p span,
+    .actions {
+      --rise: 10px;
+      animation: rise 540ms var(--ease-arrive) 144ms backwards;
+    }
+    p span + span {
+      animation-delay: 194ms;
+    }
+    .actions {
+      animation-delay: 236ms;
+    }
+    .actions:focus-within {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+    @keyframes settle {
+      from {
+        opacity: 0;
+        transform: scale(0.38);
+      }
+    }
   }
   p {
     max-width: 42ch;
@@ -85,16 +124,16 @@ const { installer } = Astro.props.release;
     height: 1.2em;
   }
   .actions :global(.primary) {
-    border-radius: 0.76em;
     padding-inline: 1.45em;
   }
   .actions :global(.secondary) {
-    box-shadow: none;
-    background: none;
-    padding-inline: 12px;
+    background: transparent;
+    padding-inline: 1.2em;
   }
-  .actions :global(.secondary:hover) {
-    color: var(--signal-hi);
+  @media (hover: hover) and (pointer: fine) {
+    .actions :global(.secondary:hover) {
+      background: var(--fill);
+    }
   }
   @media (max-width: 1000px) {
     .actions {

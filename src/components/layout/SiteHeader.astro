@@ -159,6 +159,16 @@ const size = formatSize(installer.sizeBytes);
     padding: 0 10px 0 20px;
     pointer-events: auto;
   }
+  @media (prefers-reduced-motion: no-preference) {
+    .bar {
+      --rise: -5px;
+      animation: rise 440ms var(--ease-arrive) backwards;
+    }
+  }
+  .bar:focus-within {
+    opacity: 1 !important;
+    transform: none !important;
+  }
   .header::before {
     content: "";
     position: absolute;
@@ -288,7 +298,8 @@ const size = formatSize(installer.sizeBytes);
     cursor: pointer;
     transition:
       transform var(--dur-press) var(--ease-out),
-      background-color var(--dur-hover) ease;
+      box-shadow var(--dur-ui) ease,
+      background-color var(--dur-ui) ease;
   }
 
   .header:global(.is-stuck) .menu {
@@ -304,6 +315,7 @@ const size = formatSize(installer.sizeBytes);
   }
 
   .menu :global(.icon) {
+    transition: color var(--dur-ui) ease;
     width: 18px;
     height: 18px;
   }
@@ -342,8 +354,12 @@ const size = formatSize(installer.sizeBytes);
       background: var(--fill-2);
     }
 
-    .menu:hover {
-      background: var(--fill-3);
+    .menu:hover,
+    .header:global(.is-stuck) .menu:hover {
+      background: var(--fill-2);
+    }
+    .sheet-nav a:hover b {
+      color: var(--signal-hi);
     }
   }
 
@@ -438,6 +454,7 @@ const size = formatSize(installer.sizeBytes);
   }
 
   .sheet-nav b {
+    transition: color var(--dur-hover) ease;
     display: flex;
     align-items: center;
     gap: 10px;

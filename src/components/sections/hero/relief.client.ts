@@ -215,11 +215,22 @@ function relief(root: HTMLElement) {
     const rect = canvas.getBoundingClientRect();
     x = ((event.clientX - rect.left) * canvas.width) / rect.width;
     y = ((event.clientY - rect.top) * canvas.height) / rect.height;
-    hovering = true;
+    // Os cantos transparentes da tela continuam com o cursor padrão.
+    const inside = Math.hypot((x - 560) / 515, (y - 488) / 435) <= 1;
+    if (!inside) {
+      if (hovering) leave();
+      return;
+    }
+    if (!hovering) {
+      hovering = true;
+      canvas.classList.add("tracking");
+      if (!frame) last = performance.now() - 16;
+    }
     schedule();
   }
   function leave() {
     hovering = false;
+    canvas.classList.remove("tracking");
     schedule();
   }
   reduce.addEventListener("change", () => {

@@ -29,15 +29,12 @@ import Notebook from "./Notebook.astro";
   </Split>
 </Section>
 <script>
-  import { required, scene, tween } from "@/scripts/motion";
+  import { required, scene, tween, wait } from "@/scripts/motion";
   const laptop = required(document, "[data-backup]");
-  const label = required(laptop, "[data-restore]");
   const progress = required<SVGPathElement>(laptop, "[data-progress]");
   const devices = [...laptop.querySelectorAll<SVGGElement>("[data-device]")];
-  const done = label.textContent;
   function prepare() {
     laptop.setAttribute("data-busy", "");
-    label.textContent = "Restaurando drivers…";
     progress.style.strokeDashoffset = "1";
     for (const device of devices) device.dataset["status"] = "waiting";
   }
@@ -48,15 +45,15 @@ import Notebook from "./Notebook.astro";
       for (const [index, device] of devices.entries()) {
         device.dataset["status"] = "active";
         await tween(
-          1000,
+          1140,
           (p) => {
             progress.style.strokeDashoffset = String(1 - (index + p) / devices.length);
           },
           (t) => t * t * (3 - 2 * t),
         );
+        if (index === devices.length - 1) await wait(180);
         delete device.dataset["status"];
       }
-      label.textContent = done;
       laptop.removeAttribute("data-busy");
     },
   });
