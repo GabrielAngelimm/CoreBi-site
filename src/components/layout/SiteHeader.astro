@@ -174,10 +174,10 @@ const size = formatSize(installer.sizeBytes);
     position: absolute;
     z-index: -1;
     inset: calc(-1 * (env(safe-area-inset-top, 0px) + var(--header-top))) 0 -10px;
-    background: rgb(10 14 16 / 84%);
+    background: linear-gradient(rgb(11 14 16 / 92%), rgb(11 14 16 / 77%));
     backdrop-filter: blur(22px) saturate(1.1);
     -webkit-backdrop-filter: blur(22px) saturate(1.1);
-    border-bottom: 1px solid rgb(230 249 255 / 8%);
+    border-bottom: 1px solid rgb(230 249 255 / 6%);
     opacity: 0;
     transition: opacity 0.28s ease;
   }
@@ -204,6 +204,7 @@ const size = formatSize(installer.sizeBytes);
   /* ---- menu das seções (telas largas) ---- */
   .nav {
     position: relative;
+    isolation: isolate;
     display: none;
   }
 
@@ -216,14 +217,16 @@ const size = formatSize(installer.sizeBytes);
 
   .list a {
     display: block;
-    padding: 10px 14px;
+    padding: 12px clamp(13px, 1.2vw, 22px);
     border-radius: var(--r-pill);
     font: 500 var(--fs-md) / 1 var(--font-display);
     letter-spacing: 0.005em;
     color: var(--muted);
     text-decoration: none;
     white-space: nowrap;
-    transition: color var(--dur-hover) ease;
+    transition:
+      color var(--dur-hover) ease,
+      background-color var(--dur-hover) ease;
   }
 
   .list a[aria-current="location"] {
@@ -231,13 +234,12 @@ const size = formatSize(installer.sizeBytes);
   }
   .marker {
     position: absolute;
-    bottom: calc((100% - var(--header-h)) / 2 - 10px);
-    left: 0;
+    z-index: -1;
+    inset: 1px auto 1px 0;
     width: var(--length, 0px);
-    height: 2px;
-    border-radius: 2px 2px 0 0;
-    background: var(--signal-hi);
-    box-shadow: 0 -3px 16px #5de3ca35;
+    border-radius: var(--r-pill);
+    background: rgb(229 243 247 / 8%);
+    box-shadow: inset 0 0 0 1px #e4f4fa0b;
     transform: translateX(var(--start, 0px));
     pointer-events: none;
     opacity: 0;
@@ -249,8 +251,8 @@ const size = formatSize(installer.sizeBytes);
     .marker {
       transition:
         opacity 0.18s ease,
-        transform 0.36s var(--ease-arrive),
-        width 0.36s var(--ease-arrive);
+        transform 0.32s var(--ease-arrive),
+        width 0.32s var(--ease-arrive);
     }
   }
   .actions {
@@ -303,8 +305,8 @@ const size = formatSize(installer.sizeBytes);
   }
 
   .header:global(.is-stuck) .menu {
-    background: none;
-    box-shadow: none;
+    background: rgb(229 243 247 / 7%);
+    box-shadow: inset 0 0 0 1px var(--edge);
     color: var(--ink);
   }
   .header:global(.is-stuck) .menu :global(.icon) {
@@ -350,8 +352,9 @@ const size = formatSize(installer.sizeBytes);
       color: var(--ink);
     }
 
+    .list a:not([aria-current]):hover,
     .icon-btn:hover {
-      background: var(--fill-2);
+      background: rgb(229 243 247 / 5%);
     }
 
     .menu:hover,
@@ -376,14 +379,18 @@ const size = formatSize(installer.sizeBytes);
       display: block;
     }
 
-    .brand,
-    .actions {
-      flex: 1 1 0;
+    .bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      padding-inline: 20px;
+    }
+    .brand {
+      justify-self: start;
       margin: 0;
     }
-
     .actions {
-      justify-content: flex-end;
+      justify-self: end;
+      margin: 0;
     }
 
     .menu {
@@ -508,6 +515,11 @@ const size = formatSize(installer.sizeBytes);
   .brand :global(.logo) {
     width: 34px;
     height: 34px;
+  }
+  @media (min-width: 1190px) {
+    .list a {
+      font-size: clamp(15px, 1.04vw, 17px);
+    }
   }
   @media (min-width: 1500px) {
     .bar {

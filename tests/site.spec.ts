@@ -88,7 +88,7 @@ test.describe("página inicial", () => {
   });
 
   test("nenhuma largura de tela rola para o lado", async ({ page }) => {
-    for (const width of [320, 375, 414, 768, 1024, 1280, 1440, 1920]) {
+    for (const width of [320, 375, 414, 768, 960, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
       await page.evaluate(() => document.fonts.ready);
@@ -120,7 +120,12 @@ test.describe("página inicial", () => {
     });
     expect(lines).toEqual([3, 3]);
     const facts = page.locator("#sobre .facts dt");
-    await expect(facts).toHaveText(["Ficha técnica", "Energia", "Gargalo", "Inicialização"]);
+    await expect(facts).toHaveText([
+      "Ficha técnica",
+      "Energia",
+      "Gargalo nos jogos",
+      "Inicialização",
+    ]);
     const centers = await facts.evaluateAll((nodes) =>
       nodes.map((el) => {
         const rect = el.getBoundingClientRect();
@@ -276,6 +281,10 @@ test.describe("página inicial", () => {
     await expect(page.locator('[data-state="start"], [data-state="pile"]')).toHaveCount(0);
     await expect(page.locator('#monitoramento [data-read="cpu"] [data-value]')).not.toHaveText("0");
     await expect(page.locator("#discos [data-life]")).toHaveText("94");
+    await expect(page.locator("#jogos .screen img")).toHaveCSS("opacity", "1");
+    await expect(page.locator("#jogos #overlay")).toHaveCSS("opacity", "1");
+    await expect(page.locator("#apps .installed").last()).toHaveCSS("opacity", "1");
+    await expect(page.locator("#apps .track")).toHaveCSS("opacity", "0");
     await expect(page.locator("#drivers [data-restore]")).toHaveText("Drivers restaurados");
     await expect(page.locator("#abertura [data-relief]")).toHaveClass(/ready/);
   });
@@ -320,7 +329,10 @@ test.describe("página inicial", () => {
     await expect(laptop.locator('[data-status="active"]')).toHaveCount(1);
     await expect(laptop.locator(".complete")).toHaveCSS("opacity", "1", { timeout: 8000 });
     await expect(laptop.locator("[data-restore]")).toHaveText("Drivers restaurados");
-    await expect(laptop.locator(".result .summary")).toHaveCSS("opacity", "1");
+    await expect(laptop.locator("[data-device] text")).toHaveCount(3);
+    for (const label of await laptop.locator("[data-device] text").all()) {
+      await expect(label).toHaveCSS("opacity", "0");
+    }
     await expect(laptop.locator("[data-device]:not([data-status])")).toHaveCount(3);
     await expect(laptop.locator("[data-progress]")).toHaveCSS("stroke-dashoffset", "0px");
   });
@@ -415,21 +427,40 @@ test.describe("página inicial", () => {
     expect(before / after).toBeCloseTo(3420 / 3850, 3);
   });
 
+  test("o monitor liga antes do OverlayBi e permanece ligado na volta", async ({ page }) => {
+    await page.goto("/");
+    const monitor = page.locator("#jogos .monitor");
+    const game = monitor.locator(".screen img");
+    const overlay = monitor.locator("#overlay");
+    await expect(monitor).toHaveAttribute("data-off", "");
+    await expect(game).toHaveCSS("opacity", "0");
+    await monitor.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(overlay).toHaveCSS("opacity", "1");
+    await expect(game).toHaveCSS("opacity", "1");
+    await expect(monitor.locator(".shortcut")).toHaveCSS("opacity", "1");
+    await page.locator("#rede").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+    await expect(monitor).not.toBeInViewport();
+    await monitor.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(monitor).not.toHaveAttribute("data-off", "");
+    await expect(overlay).toHaveCSS("opacity", "1");
+  });
+
   test("na pasta, a fila termina com os dez apps instalados", async ({ page }) => {
     await page.goto("/");
     const pack = page.locator("#apps [data-apps]");
     await page
       .locator("#apps")
       .evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
-    // O status acompanha a fila e a pasta termina com todos os ícones em cores.
-    await expect(pack).toHaveAttribute("data-state", "run", { timeout: 5_000 });
-    await expect(pack.locator(".installing .ring")).toHaveCount(1);
-    await expect(pack.locator("[data-current]")).toHaveText(/Instalando \d+ de 10/);
+    await expect(pack).toHaveAttribute("data-state", "run");
+    await expect(pack.locator(".track")).toHaveCSS("opacity", "1");
+    const ghosts = pack.locator(".ghost");
+    await expect(ghosts.first()).toHaveCSS("opacity", "0");
+    await expect(ghosts.last()).toHaveCSS("opacity", "0.32");
     await expect(pack).not.toHaveAttribute("data-state", /./, { timeout: 8_000 });
-    await expect(pack.locator("[data-current]")).toBeHidden();
-    await expect(pack.locator("[data-finish]")).toHaveCSS("opacity", "1");
-    await expect(pack.locator("[data-finish]")).toHaveText("Instalação concluída");
-    await expect(pack.locator("[data-tile].ok")).toHaveCount(10);
+    await expect(pack.locator(".track")).toHaveCSS("opacity", "0");
+    await expect(pack.locator(".installed")).toHaveCount(10);
+    await expect(pack.locator("figcaption")).toHaveText("Meus apps");
+    await expect(ghosts.last()).toHaveCSS("opacity", "0");
   });
 
   test("cada cena toca uma vez: quem volta encontra a seção como ela terminou", async ({
@@ -456,10 +487,9 @@ test.describe("página inicial", () => {
     // na volta, nada recomeça: a fila segue instalada e as peças da placa ficam paradas no lugar
     await leave();
     await visit("apps");
-    await page.waitForTimeout(600);
+    await expect(pack.locator("ol")).toHaveCSS("transform", "none");
     await expect(pack).not.toHaveAttribute("data-state", /./);
-    await expect(pack.locator("[data-current]")).toBeHidden();
-    await expect(pack.locator("[data-finish]")).toHaveText("Instalação concluída");
+    await expect(pack.locator(".track")).toHaveCSS("opacity", "0");
     expect(await apps.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
     await visit("monitoramento");
     await page.waitForTimeout(600);

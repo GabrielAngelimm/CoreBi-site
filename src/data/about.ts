@@ -13,8 +13,28 @@ export const replacedTools: readonly { label: string; part: Part; icon?: IconNam
 
 /** Ferramentas úteis que não têm uma demonstração própria na página. */
 export const facts = [
-  { icon: "report", title: "Ficha técnica", text: "Salve os dados do PC em PDF." },
-  { icon: "energy", title: "Energia", text: "Veja o consumo da CPU e da GPU." },
-  { icon: "gauge", title: "Gargalo", text: "Veja o que pode limitar o FPS." },
-  { icon: "power", title: "Inicialização", text: "Escolha o que abre com o Windows." },
+  {
+    icon: "board",
+    title: "Ficha técnica",
+    color: "var(--storage)",
+    text: "Identifique o modelo de cada peça do seu PC.",
+  },
+  {
+    icon: "energy",
+    title: "Energia",
+    color: "var(--board)",
+    text: "Veja quantos watts a CPU e a GPU consomem.",
+  },
+  {
+    icon: "gauge",
+    title: "Gargalo nos jogos",
+    color: "var(--memory)",
+    text: "Descubra o que pode estar limitando seu FPS.",
+  },
+  {
+    icon: "power",
+    title: "Inicialização",
+    color: "var(--signal)",
+    text: "Escolha quais apps abrem com o Windows.",
+  },
 ] as const;

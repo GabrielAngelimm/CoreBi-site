@@ -1,32 +1,24 @@
 import { required, scene, wait } from "@/scripts/motion";
 
 const folder = required(document, "[data-apps]");
-const apps = [...folder.querySelectorAll<HTMLElement>("[data-tile]")];
-const current = required(folder, "[data-current]");
-
-const step = 490;
+// Cada ícone começa a ganhar cor um pouco antes do anterior terminar.
+const count = folder.querySelectorAll("[data-tile]").length;
+const leadIn = 280;
+const step = 580;
+const interval = 420;
+const duration = interval * (count - 1) + step;
+folder.style.setProperty("--lead-in", leadIn + "ms");
+folder.style.setProperty("--interval", interval + "ms");
 folder.style.setProperty("--step", step + "ms");
+folder.style.setProperty("--total", duration + "ms");
 
-function prepare() {
-  folder.dataset["state"] = "start";
-  current.textContent = "Preparando…";
-}
 scene(folder, {
-  reset: prepare,
+  reset() {
+    folder.dataset["state"] = "start";
+  },
   async play() {
-    prepare();
-    await wait(100);
     folder.dataset["state"] = "run";
-    await wait(460);
-    // O contador fica no mesmo lugar mesmo quando os nomes dos apps têm larguras diferentes.
-    for (const [index, app] of apps.entries()) {
-      current.textContent = `Instalando ${index + 1} de ${apps.length}`;
-      app.classList.add("installing");
-      folder.style.setProperty("--progress", String((index + 1) / apps.length));
-      await wait(step);
-      app.classList.replace("installing", "ok");
-    }
-    await wait(220);
+    await wait(leadIn + duration + 260);
     delete folder.dataset["state"];
   },
 });

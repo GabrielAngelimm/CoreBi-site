@@ -17,11 +17,8 @@ let current: HTMLAnchorElement | undefined;
 
 function alignMarker(): void {
   if (!current || !nav.offsetWidth) return;
-  const style = getComputedStyle(current);
-  const padding = parseFloat(style.paddingInlineStart);
-  const width = current.offsetWidth - padding - parseFloat(style.paddingInlineEnd);
-  marker.style.setProperty("--start", current.offsetLeft + padding + "px");
-  marker.style.setProperty("--length", width + "px");
+  marker.style.setProperty("--start", current.offsetLeft + "px");
+  marker.style.setProperty("--length", current.offsetWidth + "px");
 }
 
 function light(link: HTMLAnchorElement | undefined) {

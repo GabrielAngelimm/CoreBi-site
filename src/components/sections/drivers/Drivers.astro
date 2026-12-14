@@ -40,9 +40,13 @@ import Notebook from "./Notebook.astro";
       for (const [index, device] of devices.entries()) {
         device.dataset["status"] = "active";
         await tween(
-          1260,
+          1220,
           (p) => {
-            progress.style.strokeDashoffset = String(1 - (index + p) / devices.length);
+            // A ligação avança só depois de restaurar cada dispositivo.
+            const link = Math.max(0, (p - 0.55) / 0.45);
+            progress.style.strokeDashoffset = String(
+              1 - Math.min(1, (index + link) / (devices.length - 1)),
+            );
           },
           (t) => t * t * (3 - 2 * t),
         );

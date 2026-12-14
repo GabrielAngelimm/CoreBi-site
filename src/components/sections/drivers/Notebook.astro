@@ -1,5 +1,4 @@
 ---
-import RestoreResult from "./RestoreResult.astro";
 // O teclado é projetado em fileiras no mesmo plano do apoio das mãos.
 const keys = [
   [1.2, ...Array<number>(12).fill(1), 1.2],
@@ -51,11 +50,10 @@ const devices = [
       <stop offset=".94" stop-color="#757e86" />
       <stop offset="1" stop-color="#889299" />
     </linearGradient>
-    <linearGradient id="display" x1="0" y1="0" x2=".8" y2="1">
-      <stop stop-color="#1c2024" />
-      <stop offset=".6" stop-color="#0a0c0e" />
-      <stop offset="1" stop-color="#08090b" />
-    </linearGradient>
+    <radialGradient id="display" cy=".43" r=".75">
+      <stop stop-color="#192024" />
+      <stop offset="1" stop-color="#090c0e" />
+    </radialGradient>
     <radialGradient id="shadow">
       <stop stop-color="#000" />
       <stop offset="1" stop-color="#000" stop-opacity="0" />
@@ -82,27 +80,39 @@ const devices = [
     <circle cx="500" cy="43" r="2" fill="#34515e" />
     <g clip-path="url(#panel-clip)">
       <rect x="126" y="53" width="748" height="467" fill="url(#display)" />
-      {devices.map(({ name, icon }) => (
+      <!-- A mesma fileira de dispositivos permanece na tela durante toda a restauração. -->
+      <g class="track" stroke-width="4" stroke-linecap="round">
+        <path d="M390 223H440 M560 223H610" stroke="#ffffff1c" />
+        <path
+          d="M390 223H440 M560 223H610"
+          stroke="#76d8c288"
+          pathLength="1"
+          stroke-dasharray="1"
+          data-progress
+        />
+      </g>
+      {devices.map(({ name, icon }, i) => (
         <g data-device>
-          <path
-            transform="translate(500 204) scale(2.45)"
-            d={icon}
-            stroke="#e2e7e9"
-            stroke-width="2.4"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <text x="500" y="320">
+          <g transform={`translate(${330 + i * 170} 223)`}>
+            <path
+              class="symbol"
+              transform="scale(1.85)"
+              d={icon}
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </g>
+          <text x="500" y="351">
             Restaurando driver de {name}…
           </text>
         </g>
       ))}
       <g class="complete">
-        <RestoreResult />
-      </g>
-      <g class="track" stroke-width="6" stroke-linecap="round">
-        <path d="M300 390H700" stroke="#ffffff2b" />
-        <path d="M300 390H700" stroke="#e9edef" pathLength="1" stroke-dasharray="1" data-progress />
+        <text x="500" y="355" data-restore>
+          Drivers restaurados
+        </text>
       </g>
     </g>
     <path d="M127 520H873" stroke="#ffffff0e" />
@@ -151,39 +161,41 @@ const devices = [
     fill: var(--ink);
   }
 
-  [data-device],
-  .track,
+  .complete text {
+    font-size: 46px;
+    letter-spacing: -1px;
+  }
+  [data-device] {
+    color: #87d9c6;
+  }
+  [data-status="waiting"] {
+    color: #4c555b;
+  }
+  [data-status="active"] {
+    color: var(--ink);
+  }
+  [data-device] text,
   :global([data-backup][data-busy]) :is(.complete, .lamp) {
     opacity: 0;
   }
-  [data-status="active"],
-  :global([data-backup][data-busy]) .track {
+  [data-status="active"] text {
     opacity: 1;
   }
   @media (prefers-reduced-motion: no-preference) {
     .complete,
     .lamp {
-      transition: opacity 0.52s ease 0.1s;
-    }
-    .track {
-      transition: opacity 0.22s ease;
+      transition: opacity 480ms var(--ease-arrive) 120ms;
     }
     [data-device] {
-      transform: translateY(-4px);
-      transition:
-        transform 0.18s ease,
-        opacity 0.14s ease;
+      transition: color 420ms var(--ease-arrive);
     }
-    [data-status="waiting"] {
-      transform: translateY(6px);
-      transition: none;
+    [data-device] text {
+      transition: opacity 150ms ease;
     }
-    [data-status="active"] {
-      transform: none;
-      transition:
-        opacity 0.26s ease 0.1s,
-        transform 0.32s var(--ease-out) 0.12s;
+    [data-status="active"] text {
+      transition: opacity 270ms var(--ease-arrive) 150ms;
     }
+    [data-status="waiting"],
     :global([data-backup][data-busy]) .complete {
       transition: none;
     }

@@ -96,7 +96,7 @@ const stats = [
   </div>
 </Section>
 <script>
-  import { burst, prefersReducedMotion, scene } from "@/scripts/motion";
+  import { burst, prefersReducedMotion, scene, required, wait } from "@/scripts/motion";
   const overlay = document.querySelector("#overlay");
   if (overlay) {
     const tick = burst();
@@ -128,7 +128,24 @@ const stats = [
         samples.length - 1,
       );
     }
-    scene(overlay, { reset: () => {}, play: simulate, again: simulate });
+    const monitor = required(document, "#jogos .monitor");
+    const screen = required(monitor, ".screen");
+    const game = required<HTMLImageElement>(screen, "img");
+    function powerOff() {
+      monitor.dataset["off"] = "";
+    }
+    scene(screen, {
+      reset: powerOff,
+      async play() {
+        powerOff();
+        // Dê tempo à luz de espera e evite acender o painel antes de a paisagem chegar.
+        await Promise.all([wait(130), game.decode().catch(() => undefined)]);
+        delete monitor.dataset["off"];
+        await wait(960);
+        simulate();
+      },
+      again: simulate,
+    });
   }
 </script>
 <style>
@@ -220,9 +237,21 @@ const stats = [
     aspect-ratio: 16/9;
     position: relative;
     overflow: hidden;
-    background: #1a2526;
+    background: linear-gradient(120deg, #14171b, #07090b 52%, #101316);
     color: white;
     box-shadow: 0 0 0 1px #080909;
+  }
+  /* Luz refletida pelas duas extremidades da paisagem, atrás da moldura. */
+  .bezel::before {
+    content: "";
+    position: absolute;
+    inset: -4% max(-3%, -12px) -6%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 25% 32%, #8bb8d724, transparent 58%),
+      radial-gradient(ellipse at 73% 44%, #edb3831c, transparent 60%);
+    filter: blur(4.5cqw);
   }
   .screen img {
     width: 100%;
@@ -367,6 +396,37 @@ const stats = [
     }
   }
   @media (prefers-reduced-motion: no-preference) {
+    /* O LED acende, o painel ganha luz e só então as métricas entram. */
+    .bezel::after {
+      transition: opacity 180ms ease;
+    }
+    .bezel::before {
+      transition: opacity 960ms var(--ease-intro) 110ms;
+    }
+    .screen img {
+      transition: opacity 840ms var(--ease-intro) 100ms;
+    }
+    .hud,
+    .reticle {
+      transition: opacity 420ms ease 430ms;
+    }
+    #overlay {
+      transition:
+        opacity 420ms var(--ease-arrive) 790ms,
+        transform 520ms var(--ease-arrive) 790ms;
+    }
+    .shortcut {
+      transition: opacity 480ms var(--ease-arrive) 940ms;
+    }
+    [data-off] .bezel::after,
+    [data-off] .bezel::before,
+    [data-off] :is(.screen img, .hud, .reticle, #overlay, .shortcut) {
+      opacity: 0;
+      transition: none;
+    }
+    [data-off] #overlay {
+      transform: translateY(0.75cqw);
+    }
     @supports (animation-timeline: view()) {
       .screen img {
         animation: pan linear both;
