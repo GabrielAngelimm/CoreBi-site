@@ -51,6 +51,9 @@ import { queue } from "@/data/apps";
         <ol>
           {queue.map((app) => (
             <li data-tile={app.name}>
+              <svg class="ring" aria-hidden="true" viewBox="0 0 48 48">
+                <circle cx="24" cy="24" r="22" pathLength="1" />
+              </svg>
               <Image src={app.icon} alt={app.name} width={96} height={96} loading="lazy" />
             </li>
           ))}
@@ -62,12 +65,7 @@ import { queue } from "@/data/apps";
           <span data-current>Instalando…</span>
           <span data-finish>
             <Icon name="check" />
-            <span>
-              <span data-n class="num">
-                {queue.length}
-              </span>{" "}
-              apps instalados
-            </span>
+            <span>Instalação concluída</span>
           </span>
         </span>
         <span class="track" aria-hidden="true"></span>
@@ -145,8 +143,23 @@ import { queue } from "@/data/apps";
     row-gap: 5.1cqw;
   }
   li {
+    position: relative;
     width: 9.5cqw;
     aspect-ratio: 1;
+  }
+  .ring {
+    position: absolute;
+    inset: -19%;
+    width: 138%;
+    max-width: none;
+    fill: none;
+    stroke: var(--signal-hi);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transform: rotate(-90deg);
+    opacity: 0;
   }
   img {
     width: 100%;
@@ -170,6 +183,7 @@ import { queue } from "@/data/apps";
   }
   .status {
     display: grid;
+    font-variant-numeric: tabular-nums;
     justify-items: end;
     color: #c3cbcf;
     font: 400 max(12px, 3cqw)/1.2 var(--font-text);
@@ -189,7 +203,7 @@ import { queue } from "@/data/apps";
   .track {
     position: absolute;
     inset: 0 0 auto;
-    height: 1px;
+    height: 2px;
     background: #ffffff21;
     overflow: hidden;
   }
@@ -197,7 +211,7 @@ import { queue } from "@/data/apps";
     content: "";
     display: block;
     height: 100%;
-    background: #c7d2d4;
+    background: var(--signal-hi);
     transform-origin: left;
     transform: scaleX(var(--progress, 0));
     opacity: 0;
@@ -215,25 +229,44 @@ import { queue } from "@/data/apps";
     [data-state="start"] :is(.sleeve, figcaption) {
       transform: translateY(-3cqw);
     }
+    .installing .ring {
+      animation: install var(--step) linear both;
+    }
+    @keyframes install {
+      0% {
+        opacity: 0;
+        stroke-dashoffset: 1;
+      }
+      16% {
+        opacity: 1;
+      }
+      78% {
+        opacity: 1;
+        stroke-dashoffset: 0;
+      }
+      100% {
+        opacity: 0;
+        stroke-dashoffset: 0;
+      }
+    }
     img {
       transition:
         opacity 380ms ease,
         filter 420ms ease,
         transform 480ms var(--ease-arrive);
     }
-    [data-state] li:not(.ok) img {
-      opacity: 0.23;
+    [data-state] li:not(.ok, .installing) img {
+      opacity: 0.34;
       filter: grayscale(1);
       transform: translateY(0.5cqw) scale(0.95);
     }
     [data-state] li.installing img {
-      opacity: 0.72;
-      filter: grayscale(0.55);
-      transform: none;
+      opacity: 1;
+      transform: scale(1.07);
     }
     .track:after {
       transition:
-        transform 340ms linear,
+        transform var(--step) linear,
         opacity 360ms ease;
     }
     [data-state="run"] .track:after {
@@ -248,7 +281,7 @@ import { queue } from "@/data/apps";
       transition: none;
     }
     .folder:not([data-state]) [data-finish] {
-      transition-delay: 0.16s;
+      transition-delay: 0.25s;
     }
   }
   @media (max-width: 960px) {

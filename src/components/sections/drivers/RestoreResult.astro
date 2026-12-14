@@ -1,0 +1,97 @@
+---
+import Logo from "@/components/ui/Logo.astro";
+---
+
+<g class="result">
+  <rect x="126" y="53" width="748" height="467" fill="#101315" />
+  <g transform="translate(150 70)">
+    <Logo size={38} />
+  </g>
+  <text x="198" y="98">
+    CoreBi
+  </text>
+  <path
+    d="M126 122H874 M737 89h17 M784 82h14v14h-14z M829 82l14 14m0-14-14 14"
+    stroke="#788086"
+    stroke-width="2"
+    fill="none"
+  />
+  <rect x="171" y="155" width="658" height="330" rx="20" fill="#1b2024" stroke="#394044" />
+  <path
+    class="check"
+    d="M212 218l12 12 25-29"
+    stroke="#6cdbae"
+    stroke-width="7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  />
+  <text x="270" y="230" class="title" data-restore>
+    Drivers restaurados
+  </text>
+  <g class="summary">
+    {Array.from({ length: 4 }, (_, i) => (
+      <rect
+        x={211 + i * 146}
+        y="277"
+        width="140"
+        height="14"
+        rx="4"
+        fill={i === 3 ? "#396659" : "#6cdbae"}
+      />
+    ))}
+    <rect x="211" y="321" width="16" height="16" rx="3" fill="#6cdbae" />
+    <text x="240" y="339">
+      Instalados 3
+    </text>
+    <rect x="500" y="321" width="16" height="16" rx="3" fill="#508573" />
+    <text x="529" y="339">
+      Já em dia 1
+    </text>
+  </g>
+  <path d="M172 378H828" stroke="#ffffff19" />
+  <rect x="609" y="397" width="181" height="66" rx="12" fill="#49d6c3" />
+  <text x="700" y="439" class="done">
+    Concluir
+  </text>
+</g>
+<style>
+  text {
+    font: 500 27px var(--font-display);
+    fill: #d6dde1;
+  }
+  .title {
+    font-size: 42px;
+    letter-spacing: -1px;
+    fill: #f4f6f7;
+  }
+  .done {
+    text-anchor: middle;
+    fill: #071717;
+    font-weight: 600;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .result {
+      transition: transform 0.62s var(--ease-arrive);
+    }
+    .summary {
+      transition: opacity 0.42s ease 0.26s;
+    }
+    .check {
+      stroke-dasharray: 60;
+      transition: stroke-dashoffset 0.38s ease 0.25s;
+    }
+    :global([data-backup][data-busy]) .result {
+      transform: translateY(12px);
+      transition: none;
+    }
+    :global([data-backup][data-busy]) .summary {
+      opacity: 0;
+      transition: none;
+    }
+    :global([data-backup][data-busy]) .check {
+      stroke-dashoffset: 60;
+      transition: none;
+    }
+  }
+</style>

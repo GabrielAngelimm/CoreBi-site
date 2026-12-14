@@ -4,6 +4,9 @@ const folder = required(document, "[data-apps]");
 const apps = [...folder.querySelectorAll<HTMLElement>("[data-tile]")];
 const current = required(folder, "[data-current]");
 
+const step = 490;
+folder.style.setProperty("--step", step + "ms");
+
 function prepare() {
   folder.dataset["state"] = "start";
   current.textContent = "Preparando…";
@@ -20,10 +23,10 @@ scene(folder, {
       current.textContent = `Instalando ${index + 1} de ${apps.length}`;
       app.classList.add("installing");
       folder.style.setProperty("--progress", String((index + 1) / apps.length));
-      await wait(340);
+      await wait(step);
       app.classList.replace("installing", "ok");
     }
-    await wait(320);
+    await wait(220);
     delete folder.dataset["state"];
   },
 });

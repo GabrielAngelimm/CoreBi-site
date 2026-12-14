@@ -304,7 +304,7 @@ test.describe("página inicial", () => {
     await expect(laptop.locator('[data-status="active"]')).toHaveCount(1);
     await expect(laptop.locator(".complete")).toHaveCSS("opacity", "1", { timeout: 8000 });
     await expect(laptop.locator("[data-restore]")).toHaveText("Drivers restaurados");
-    await expect(laptop.locator(".desktop .tray")).toHaveCSS("opacity", "1");
+    await expect(laptop.locator(".result .summary")).toHaveCSS("opacity", "1");
     await expect(laptop.locator("[data-device]:not([data-status])")).toHaveCount(3);
     await expect(laptop.locator("[data-progress]")).toHaveCSS("stroke-dashoffset", "0px");
   });
@@ -362,11 +362,12 @@ test.describe("página inicial", () => {
       .evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
     // O status acompanha a fila e a pasta termina com todos os ícones em cores.
     await expect(pack).toHaveAttribute("data-state", "run", { timeout: 5_000 });
+    await expect(pack.locator(".installing .ring")).toHaveCount(1);
     await expect(pack.locator("[data-current]")).toHaveText(/Instalando \d+ de 10/);
     await expect(pack).not.toHaveAttribute("data-state", /./, { timeout: 8_000 });
     await expect(pack.locator("[data-current]")).toBeHidden();
     await expect(pack.locator("[data-finish]")).toHaveCSS("opacity", "1");
-    await expect(pack.locator("[data-n]")).toHaveText("10");
+    await expect(pack.locator("[data-finish]")).toHaveText("Instalação concluída");
     await expect(pack.locator("[data-tile].ok")).toHaveCount(10);
   });
 
@@ -397,7 +398,7 @@ test.describe("página inicial", () => {
     await page.waitForTimeout(600);
     await expect(pack).not.toHaveAttribute("data-state", /./);
     await expect(pack.locator("[data-current]")).toBeHidden();
-    await expect(pack.locator("[data-n]")).toHaveText("10");
+    await expect(pack.locator("[data-finish]")).toHaveText("Instalação concluída");
     expect(await apps.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
     await visit("monitoramento");
     await page.waitForTimeout(600);
