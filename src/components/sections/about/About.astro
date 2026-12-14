@@ -38,25 +38,20 @@ const overview = [
   { label: "Processador", value: "61 °C" },
   { label: "No jogo", value: "143 FPS" },
   { label: "Vida do SSD", value: "94 %" },
-  { label: "Upgrade", value: "+12,6 %" },
+  { label: "Benchmark", value: "3.850 pts" },
   { label: "Internet", value: "18 ms" },
   { label: "Drivers", value: "em dia" },
 ];
 
 const lead = tidy(
-  "Na Visão geral, confira se o processador está esquentando, se a memória está no limite e como anda a saúde do SSD.",
+  "Assim que você abre o CoreBi, já dá pra ver a temperatura das peças, a saúde dos discos e os resultados dos últimos testes.",
 );
 ---
 
 <Section id="sobre" label="sobre-title">
   <div class="layout">
     <div class="text">
-      <SectionHead
-        id="sobre-title"
-        layout="stack"
-        title="O PC está lento."
-        soft="Por onde começar?"
-      />
+      <SectionHead id="sobre-title" layout="stack" title="O essencial" soft="em uma só tela." />
       <p class="lead">{lead}</p>
     </div>
 

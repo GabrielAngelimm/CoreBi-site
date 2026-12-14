@@ -40,9 +40,9 @@ const { installer, version, pageUrl } = release;
           </p>
         </li>
         <li>
-          <h3>Abra o CoreBi</h3>
+          <h3>Pronto para usar</h3>
           <p>
-            Veja as primeiras leituras dos sensores assim que o app abrir, sem precisar criar uma
+            Ao abrir o CoreBi, você já vê as primeiras leituras dos sensores. Não precisa criar
             conta.
           </p>
         </li>
@@ -124,11 +124,11 @@ const { installer, version, pageUrl } = release;
     color: var(--signal-hi);
     text-decoration: none;
   }
-  a :global(.icon) {
+  a[data-verify] :global(.icon) {
     width: 1.6em;
     height: 0.85em;
   }
-  a:hover {
+  a[data-verify]:hover {
     color: var(--ink);
   }
   .actions {
@@ -142,10 +142,10 @@ const { installer, version, pageUrl } = release;
     font: 400 var(--fs-md)/1.48 var(--font-text);
   }
   @media (prefers-reduced-motion: no-preference) {
-    a :global(.icon) {
+    a[data-verify] :global(.icon) {
       transition: transform 0.26s var(--ease-out);
     }
-    a:is(:hover, :focus-visible) :global(.icon) {
+    a[data-verify]:is(:hover, :focus-visible) :global(.icon) {
       transform: translateX(4px);
     }
   }

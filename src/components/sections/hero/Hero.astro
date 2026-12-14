@@ -19,7 +19,9 @@ const { installer } = Astro.props.release;
         </span>
       </h1>
       <p>
-        <span>Monitore a temperatura das peças, teste o desempenho e atualize os drivers.</span>
+        <span>
+          Monitore a temperatura das peças, teste o desempenho, atualize drivers e instale apps.
+        </span>
         <span>O CoreBi é grátis e de código aberto.</span>
       </p>
       <div class="actions">
@@ -91,7 +93,7 @@ const { installer } = Astro.props.release;
     }
   }
   p {
-    max-width: 42ch;
+    max-width: 46ch;
     font: 400 clamp(17px, min(1.46vw, 2.55svh), 26px)/1.54 var(--font-text);
     letter-spacing: -0.015em;
     margin: clamp(26px, 3.9svh, 46px) 0 clamp(30px, 4.4svh, 54px);
@@ -156,7 +158,7 @@ const { installer } = Astro.props.release;
     p {
       margin: 20px auto 24px;
       font-size: clamp(15px, 4.25vw, 19px);
-      max-width: 42ch;
+      max-width: 46ch;
       text-wrap: balance;
     }
     .actions {
@@ -170,6 +172,7 @@ const { installer } = Astro.props.release;
   @media (max-width: 365px) {
     p {
       font-size: 14.5px;
+      margin-inline: -4px;
     }
     .actions :global(.btn) {
       font-size: 14px;

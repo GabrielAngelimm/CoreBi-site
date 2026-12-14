@@ -495,6 +495,19 @@ test.describe("página inicial", () => {
 test.describe("computador", () => {
   test.skip(({ isMobile }) => isMobile, "no celular o menu é a folha de seções");
 
+  test("o download da instalação mantém o contraste ao passar o mouse", async ({ page }) => {
+    await page.goto("/#instalar");
+    const button = page.locator("#instalar [data-download]");
+    await button.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    const color = await button.evaluate((el) => getComputedStyle(el).color);
+    await button.hover();
+    await button.evaluate((el) =>
+      Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+    );
+    await expect(button).toHaveCSS("color", color);
+    await expect(button.locator("svg")).toHaveCSS("transform", "none");
+  });
+
   test("o relevo acompanha o cursor, se recompõe e respeita movimento reduzido", async ({
     page,
   }) => {

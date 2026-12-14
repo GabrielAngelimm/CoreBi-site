@@ -32,10 +32,10 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
 <Section id="benchmark" label="bench-title" tone="stage">
   <Split>
     <Fragment slot="text">
-      <SectionHead id="bench-title" layout="stack" title="O que mudou" soft="com o upgrade?" />
+      <SectionHead id="bench-title" layout="stack" title="Quão rápido" soft="é o seu PC?" />
       <p class="lead">
         {tidy(
-          "Rode o benchmark antes e depois de trocar uma peça. Compare as pontuações no histórico do CoreBi.",
+          "Teste o desempenho do processador, da placa de vídeo, da memória e do disco. Compare os resultados no histórico do CoreBi.",
         )}
       </p>
     </Fragment>
@@ -101,8 +101,7 @@ const ticks = Array.from({ length: 10 }, (_, i) => i * 500);
 </script>
 
 <style>
-  /* a pergunta numa linha, a resposta curta na outra */
-  #benchmark :global(.section-head .soft) {
+  :global(#bench-title .soft) {
     display: block;
   }
 
