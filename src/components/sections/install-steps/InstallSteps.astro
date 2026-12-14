@@ -11,7 +11,7 @@ interface Props {
   release: Release;
 }
 const { release } = Astro.props;
-const { installer, version, pageUrl } = release;
+const { installer, pageUrl } = release;
 ---
 
 <Section id="instalar" label="install-title">
@@ -51,10 +51,7 @@ const { installer, version, pageUrl } = release;
         <Button href={installer.url} icon="download" size="lg" data-download>
           Baixar para Windows
         </Button>
-        <div class="release">
-          Windows 10 ou 11 · 64 bits
-          <br />v{version} · {formatSize(installer.sizeBytes)}
-        </div>
+        <div class="release">Windows 10 ou 11 · {formatSize(installer.sizeBytes)}</div>
       </div>
     </div>
   </div>
@@ -138,6 +135,7 @@ const { installer, version, pageUrl } = release;
     flex-wrap: wrap;
   }
   .release {
+    white-space: nowrap;
     color: var(--muted);
     font: 400 var(--fs-md)/1.48 var(--font-text);
   }
