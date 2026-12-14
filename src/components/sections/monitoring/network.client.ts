@@ -5,7 +5,7 @@
  * download sobe até o valor e assenta; depois o upload. No fim, a frase do veredito.
  */
 import { networkTest as t } from "@/data/network";
-import { required, reserveWidth, scene, tween, wait } from "@/scripts/motion";
+import { ARRIVE, required, reserveWidth, scene, tween, wait } from "@/scripts/motion";
 
 const test = required(document, "[data-network]");
 const pc = required(test, "[data-node='pc']");
@@ -27,25 +27,22 @@ const verdict = required(test, "[data-verdict]");
 
 /** O sinal no fio: sai sem tranco e chega devagar (easeInOutQuad). */
 const TRAVEL = "cubic-bezier(0.45, 0, 0.55, 1)";
-const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
-/** A velocidade sobe depressa e assenta num rabo longo, como a medição se acomodando. */
-const settle = (x: number) => 1 - Math.pow(1 - x, 4);
 /** O ping ainda não medido: um traço curto, mais estreito que um algarismo. */
 const DASH = "–";
 
-/** Quanto tempo cada passo leva, em ms. O teste inteiro fica perto de 7 s. */
+/** Quanto tempo cada passo leva, em ms. O teste inteiro fica perto de 6 s. */
 const TIME = {
   start: 200,
   leave: 200,
-  toRouter: 900,
-  afterRouter: 300,
-  toNet: 1100,
-  afterNet: 450,
-  download: 1400,
-  between: 200,
+  toRouter: 780,
+  afterRouter: 240,
+  toNet: 940,
+  afterNet: 320,
+  download: 1250,
+  between: 160,
   upload: 1200,
-  beforeVerdict: 300,
-  verdict: 550,
+  beforeVerdict: 200,
+  verdict: 560,
 };
 
 reserveWidth(ms.router, String(t.ping.router));
@@ -70,10 +67,10 @@ function light(node: HTMLElement): void {
   moving.push(
     wave.animate(
       [
-        { opacity: 0.35, transform: "scale(1)" },
+        { opacity: 0.27, transform: "scale(1)" },
         { opacity: 0, transform: "scale(1.32)" },
       ],
-      { duration: 900, easing: EASE_OUT },
+      { duration: 900, easing: ARRIVE },
     ),
   );
 }
@@ -98,21 +95,17 @@ function answer(el: HTMLElement, value: number): void {
         { opacity: 0, transform: "translateY(4px)" },
         { opacity: 1, transform: "none" },
       ],
-      { duration: 400, easing: EASE_OUT },
+      { duration: 500, easing: ARRIVE },
     ),
   );
 }
 
 /** Uma velocidade sobe do zero e assenta no valor medido. */
 function measure(el: HTMLElement, target: number, duration: number, id: number): Promise<void> {
-  return tween(
-    duration,
-    (p) => {
-      const next = String(Math.round(target * p));
-      if (id === run && el.textContent !== next) el.textContent = next;
-    },
-    settle,
-  );
+  return tween(duration, (p) => {
+    const next = String(Math.round(target * p));
+    if (id === run && el.textContent !== next) el.textContent = next;
+  });
 }
 
 function reset(): void {
@@ -172,7 +165,7 @@ async function play(): Promise<void> {
       { opacity: 0, transform: "translateY(4px)" },
       { opacity: 1, transform: "none" },
     ],
-    { duration: TIME.verdict, easing: EASE_OUT, fill: "forwards" },
+    { duration: TIME.verdict, easing: ARRIVE, fill: "forwards" },
   );
   moving.push(done);
   await done.finished.catch(() => undefined);

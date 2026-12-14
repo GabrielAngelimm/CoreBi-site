@@ -20,7 +20,7 @@
  *   barras da esquerda e da direita ficam cada uma no seu lado;
  * - as da direita só entram no menu quando já estão na altura do seu item.
  */
-import { required, scene, tween, wait } from "@/scripts/motion";
+import { ARRIVE, required, scene, wait } from "@/scripts/motion";
 
 type Box = { x: number; y: number; w: number; h: number };
 type Point = { x: number; y: number };
@@ -61,7 +61,6 @@ const mix = (a: number, b: number, p: number) => a + (b - a) * p;
 /** quanto de um trecho que começa em `at` e dura `ms` já passou, de 0 a 1 */
 const part = (time: number, at: number, ms: number) => clamp((time - at) / ms, 0, 1);
 
-const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 const EASE_MOVE = "cubic-bezier(0.55, 0, 0.35, 1)";
 const FADE = "cubic-bezier(0.4, 0, 0.2, 1)";
 // andar: sai devagar, anda no meio e pousa macio
@@ -290,7 +289,7 @@ function fly(f: Flight): number {
   move(line, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }], {
     duration: LINE_MS,
     delay: lineAt,
-    easing: EASE_OUT,
+    easing: ARRIVE,
     fill: "both",
   });
   const valueAt = lineAt + LINE_MS * 0.3;
@@ -367,7 +366,7 @@ if (phone) {
             { opacity: 0, transform: "translateY(5px)" },
             { opacity: 1, transform: "none" },
           ],
-          { duration: 510, delay: 70 + i * 75, easing: EASE_OUT, fill: "backwards" },
+          { duration: 510, delay: 70 + i * 75, easing: ARRIVE, fill: "backwards" },
         ),
       );
     },
@@ -375,10 +374,11 @@ if (phone) {
 }
 
 const summary = required(document, "#sobre .facts");
-const counters = [...summary.querySelectorAll<HTMLElement>("[data-fact]")];
-function updateFacts(progress: number) {
-  for (const el of counters) {
-    el.textContent = String(Math.round(Number(el.dataset["fact"]) * progress));
-  }
-}
-scene(summary, { reset: () => updateFacts(0), play: () => void tween(1050, updateFacts) });
+scene(summary, {
+  reset: () => {
+    summary.dataset["state"] = "start";
+  },
+  play: () => {
+    summary.dataset["state"] = "show";
+  },
+});

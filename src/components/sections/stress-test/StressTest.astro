@@ -27,15 +27,15 @@ const cutoff = clock(weak.stop * secondsPerStep);
     <Fragment slot="text">
       <SectionHead id="teste-title" layout="stack" title="O cooler" soft="dá conta?" />
       <p class="lead">
-        Teste o processador, a placa de vídeo ou a memória sob carga. Se a temperatura medida
-        atingir o limite, o CoreBi interrompe o teste.
+        Teste o processador, a placa de vídeo ou a memória sob carga. O CoreBi interrompe o teste se
+        detectar que a temperatura atingiu o limite que você definiu.
       </p>
     </Fragment>
     <figure
       class="heat"
       data-stress
       role="img"
-      aria-label={`Teste de carga de exemplo. Com o cooler fraco, o processador chega a ${cut} °C em ${cutoff} e o teste para. Com o cooler bom, termina os 10 minutos a ${decimal(good.last)} °C.`}
+      aria-label={`Dois exemplos de teste de carga. O primeiro para aos ${cutoff} porque a CPU atinge o limite de ${cut} °C. O segundo termina os 10 minutos a ${decimal(good.last)} °C.`}
     >
       <div class="heading" aria-hidden="true">
         <span>Temperatura da CPU</span>
@@ -46,7 +46,7 @@ const cutoff = clock(weak.stop * secondsPerStep);
       <div class="plot" aria-hidden="true">
         {[cut, 75, 60, 45, stress.floor].map((t) => (
           <div class:list={["rule", { limit: t === cut }]} style={{ top: level(t) * 100 + "%" }}>
-            <span class="num">{t}°</span>
+            <span class="num">{t}&#8239;°C</span>
           </div>
         ))}
         {Array.from({ length: 6 }, (_, i) => (
@@ -88,13 +88,18 @@ const cutoff = clock(weak.stop * secondsPerStep);
           </div>
         ))}
         <span class="annotation" style={{ left: weak.reach * 100 + "%" }}>
-          Corte aos {cutoff}
+          Limite aos {cutoff}
         </span>
       </div>
       <div class="results" aria-hidden="true">
-        {runs.map((r) => (
+        {runs.map((r, index) => (
           <div data-run={r.key} data-state={r.stop === null ? "done" : "stop"}>
-            <span class="label">{r.label}</span>
+            <span class="label">
+              <span class="status">
+                <span class="during">Teste {index + 1}</span>
+                <span class="outcome">{r.label}</span>
+              </span>
+            </span>
             <strong class="num">
               <span data-temp>{decimal(r.last)}</span>
               <small>°C</small>
@@ -137,7 +142,7 @@ const cutoff = clock(weak.stop * secondsPerStep);
   }
   .plot {
     height: clamp(198px, 32svh, 385px);
-    margin: clamp(58px, 8.4svh, 96px) 9px clamp(58px, 8svh, 92px) calc(3 * var(--fs-sm));
+    margin: clamp(58px, 8.4svh, 96px) 9px clamp(58px, 8svh, 92px) calc(4 * var(--fs-sm));
     position: relative;
     color: var(--muted);
     font: 400 var(--fs-sm)/1 var(--font-text);
@@ -160,7 +165,8 @@ const cutoff = clock(weak.stop * secondsPerStep);
   }
   .rule span {
     position: absolute;
-    right: calc(100% + 1em);
+    right: calc(100% + 0.8em);
+    white-space: nowrap;
     transform: translateY(-50%);
   }
   .gridline {
@@ -213,7 +219,7 @@ const cutoff = clock(weak.stop * secondsPerStep);
   }
   @media (prefers-reduced-motion: no-preference) {
     .heat:not([data-running]) .annotation {
-      transition: opacity 0.42s ease;
+      transition: opacity var(--dur-reveal) var(--ease-arrive);
     }
   }
   .results {
@@ -232,6 +238,28 @@ const cutoff = clock(weak.stop * secondsPerStep);
     font-size: var(--fs-md);
     color: var(--text);
   }
+  .status {
+    display: grid;
+    white-space: nowrap;
+  }
+  .status span {
+    grid-area: 1 / 1;
+  }
+  .during,
+  [data-state="run"] .outcome {
+    opacity: 0;
+  }
+  [data-state="run"] .during {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-state]:not([data-state="run"]) .during {
+      transition: opacity var(--dur-press) ease;
+    }
+    [data-state]:not([data-state="run"]) .outcome {
+      transition: opacity 360ms var(--ease-arrive) var(--dur-press);
+    }
+  }
   .label::before {
     content: "";
     width: 1.2em;
@@ -241,6 +269,9 @@ const cutoff = clock(weak.stop * secondsPerStep);
     border-top: 2px dashed var(--hot);
   }
   strong {
+    white-space: nowrap;
+    display: flex;
+    align-items: baseline;
     font: 500 var(--num-md)/1 var(--font-num);
     color: var(--ink);
   }
@@ -266,7 +297,10 @@ const cutoff = clock(weak.stop * secondsPerStep);
   @media (max-width: 600px) {
     .plot {
       font-size: 12px;
-      margin: 52px 8px 48px 32px;
+      margin: 56px 12px 48px 44px;
+    }
+    .gridline.last span {
+      transform: translateX(-70%);
     }
     .heading,
     .heading .num {

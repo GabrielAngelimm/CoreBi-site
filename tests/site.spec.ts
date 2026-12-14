@@ -93,10 +93,18 @@ test.describe("página inicial", () => {
       await page.goto("/");
       await page.evaluate(() => document.fonts.ready);
       expect(await horizontalOverflow(page), `${width}px`).toBeLessThanOrEqual(0);
+      const cut = await page
+        .locator("#sobre .win-bar span, #monitoramento .read")
+        .evaluateAll((labels) =>
+          labels
+            .filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1)
+            .map((el) => el.textContent),
+        );
+      expect(cut, `Legendas cortadas em ${width}px`).toEqual([]);
     }
   });
 
-  test("a frase da licença ocupa a terceira linha e os indicadores ficam centralizados", async ({
+  test("a frase da licença ocupa a terceira linha e as ferramentas ficam centralizadas", async ({
     page,
   }) => {
     await page.goto("/");
@@ -112,6 +120,7 @@ test.describe("página inicial", () => {
     });
     expect(lines).toEqual([3, 3]);
     const facts = page.locator("#sobre .facts dt");
+    await expect(facts).toHaveText(["Ficha técnica", "Energia", "Gargalo", "Inicialização"]);
     const centers = await facts.evaluateAll((nodes) =>
       nodes.map((el) => {
         const rect = el.getBoundingClientRect();
@@ -130,7 +139,7 @@ test.describe("página inicial", () => {
     const groups = new Map<number, number[]>();
     for (const c of centers) groups.set(c.y, [...(groups.get(c.y) ?? []), c.x]);
     const track = await page.locator("#sobre .facts").boundingBox();
-    if (!track) throw new Error("Indicadores ausentes");
+    if (!track) throw new Error("Ferramentas ausentes");
     expect(groups.size).toBe(4 / columns);
     for (const row of groups.values()) {
       expect(row).toHaveLength(columns);
@@ -271,7 +280,9 @@ test.describe("página inicial", () => {
     await expect(page.locator("#abertura [data-relief]")).toHaveClass(/ready/);
   });
 
-  test("no teste de carga, o cooler fraco para sozinho e o bom vai até o fim", async ({ page }) => {
+  test("no teste de carga, o primeiro cenário atinge o limite e o segundo vai até o fim", async ({
+    page,
+  }) => {
     await page.goto("/");
     const figure = page.locator("#teste [data-stress]");
     const weak = figure.locator('[data-run="fraco"]');
@@ -281,6 +292,8 @@ test.describe("página inicial", () => {
     await expect(good).toHaveAttribute("data-state", "run");
     await expect(weak).toHaveAttribute("data-state", "stop", { timeout: 10_000 });
     await expect(weak.locator("[data-temp]")).toHaveText("90,0");
+    await expect(weak.locator(".outcome")).toHaveText("Interrompido");
+    await expect(weak.locator(".outcome")).toHaveCSS("opacity", "1");
     const stopped = figure.locator('[data-trace="fraco"] i');
     const position = await stopped.boundingBox();
     expect(position).not.toBeNull();
@@ -289,6 +302,8 @@ test.describe("página inicial", () => {
     await expect(good).toHaveAttribute("data-state", "done", { timeout: 10_000 });
     await expect(figure.locator("[data-clock]")).toHaveText("10:00");
     await expect(good.locator("[data-temp]")).toHaveText("76,5");
+    await expect(good.locator(".outcome")).toHaveText("Concluído");
+    await expect(good.locator(".outcome")).toHaveCSS("opacity", "1");
     expect(await stopped.boundingBox()).toEqual(position);
   });
 
@@ -298,6 +313,7 @@ test.describe("página inicial", () => {
     await dial.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
     await expect(dial.locator(".remaining")).toHaveCSS("stroke-dashoffset", "6px");
     await expect(dial.locator("[data-life]")).toHaveText("94");
+    await expect(dial.locator("figcaption")).toContainText("Vida útil estimada");
     const laptop = page.locator("[data-backup]");
     await laptop.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
     await expect(laptop.locator('[data-status="active"]')).toContainText("Restaurando driver");
@@ -352,6 +368,51 @@ test.describe("página inicial", () => {
           .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
       await expect(section.locator(`[data-read="${hook}"]`)).toHaveCSS("opacity", "1");
     }
+  });
+
+  test("em modo paisagem a montagem começa assim que a placa entra no campo de visão", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "celular deitado");
+    await page.setViewportSize({ width: 667, height: 320 });
+    await page.goto("/");
+    const model = page.locator("#monitoramento .model");
+    await model.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(page.locator("#monitoramento")).toHaveAttribute("data-live", "");
+    await expect(model).toHaveCSS("opacity", "1");
+  });
+
+  test("a leitura destaca a peça correspondente e vice-versa", async ({ page, isMobile }) => {
+    test.skip(isMobile, "o destaque usa ponteiro fino");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/#monitoramento");
+    const read = page.locator('[data-read="cpu"]');
+    const cpu = page.locator('[data-piece="cpu"]');
+    const gpu = page.locator('[data-piece="gpu"]');
+    const highlighted = (el: typeof cpu) =>
+      el.evaluate((node) => getComputedStyle(node).getPropertyValue("--emphasis").trim());
+    await read.hover();
+    expect(await highlighted(cpu)).toBe("1.32");
+    expect(await highlighted(gpu)).toBe("");
+    await gpu.hover();
+    expect(await highlighted(page.locator('[data-read="gpu"]'))).toBe("1.32");
+    expect(await highlighted(read)).toBe("");
+  });
+
+  test("o benchmark conclui a comparação de exemplo na mesma escala", async ({ page }) => {
+    await page.goto("/");
+    const race = page.locator("[data-bench]");
+    await race.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(race.locator("[data-score]")).toHaveText(["3.420", "3.850"]);
+    await expect(race.locator("[data-gain]")).toHaveText(/\+12,6\s*%/);
+    await expect(race.locator("[data-result]")).toHaveCSS("opacity", "1");
+    const widths = await race
+      .locator("[data-bar]")
+      .evaluateAll((bars) => bars.map((el) => el.getBoundingClientRect().width));
+    const [before, after] = widths;
+    if (!before || !after) throw new Error("Barras sem largura");
+    expect(before / after).toBeCloseTo(3420 / 3850, 3);
   });
 
   test("na pasta, a fila termina com os dez apps instalados", async ({ page }) => {

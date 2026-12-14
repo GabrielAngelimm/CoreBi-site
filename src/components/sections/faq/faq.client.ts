@@ -12,10 +12,9 @@
  * Cada animação começa de onde a anterior parou, então clicar no meio dela não dá tranco. Sem
  * JavaScript, o <details name> nativo também deixa uma aberta por vez, sem animação.
  */
-import { prefersReducedMotion } from "@/scripts/motion";
+import { ARRIVE, prefersReducedMotion } from "@/scripts/motion";
 
 const MS = 290;
-const EASING = "cubic-bezier(0.24, 0.72, 0.24, 1)";
 // a mesma regra da casca da seção (Section.astro): no computador, uma tela por seção, centrada
 const centered = window.matchMedia("(min-width: 1024px) and (min-height: 640px)");
 
@@ -45,7 +44,7 @@ function setup(list: HTMLElement): void {
       ],
       {
         duration: prefersReducedMotion() ? 0 : MS,
-        easing: EASING,
+        easing: ARRIVE,
         fill: opening ? "none" : "forwards",
       },
     );

@@ -11,9 +11,10 @@ export const replacedTools: readonly { label: string; part: Part; icon?: IconNam
   { label: "Drivers", part: "board" },
 ];
 
+/** Ferramentas úteis que não têm uma demonstração própria na página. */
 export const facts = [
-  { value: 1, unit: "s", text: "entre as leituras" },
-  { value: 6, unit: "", text: "testes de desempenho" },
-  { value: 14, unit: "", text: "telas no CoreBi" },
-  { value: 73, unit: "", text: "apps no catálogo" },
+  { icon: "report", title: "Ficha técnica", text: "Salve os dados do PC em PDF." },
+  { icon: "energy", title: "Energia", text: "Veja o consumo da CPU e da GPU." },
+  { icon: "gauge", title: "Gargalo", text: "Veja o que pode limitar o FPS." },
+  { icon: "power", title: "Inicialização", text: "Escolha o que abre com o Windows." },
 ] as const;

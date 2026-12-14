@@ -233,7 +233,7 @@ const verdict = tidy(t.verdict)
   }
 
   .halo {
-    transition: opacity 400ms ease;
+    transition: opacity var(--dur-reveal) var(--ease-arrive);
   }
 
   .wave {
@@ -336,12 +336,12 @@ const verdict = tidy(t.verdict)
     letter-spacing: -0.02em;
     color: var(--ink);
     text-align: right;
-    transition: color 300ms ease;
+    transition: color var(--dur-move) ease;
   }
 
   .value small {
     font-size: var(--fs-base);
-    color: var(--faint);
+    color: var(--muted);
   }
 
   /* --- o veredito: uma frase, no fim --- */

@@ -42,11 +42,11 @@ import Logo from "@/components/ui/Logo.astro";
     ))}
     <rect x="211" y="321" width="16" height="16" rx="3" fill="#6cdbae" />
     <text x="240" y="339">
-      Instalados 3
+      3 instalados
     </text>
     <rect x="500" y="321" width="16" height="16" rx="3" fill="#508573" />
     <text x="529" y="339">
-      Já em dia 1
+      1 já em dia
     </text>
   </g>
   <path d="M172 378H828" stroke="#ffffff19" />
@@ -72,14 +72,14 @@ import Logo from "@/components/ui/Logo.astro";
   }
   @media (prefers-reduced-motion: no-preference) {
     .result {
-      transition: transform 0.62s var(--ease-arrive);
+      transition: transform var(--dur-reveal) var(--ease-arrive);
     }
     .summary {
-      transition: opacity 0.42s ease 0.26s;
+      transition: opacity 420ms var(--ease-arrive) 220ms;
     }
     .check {
       stroke-dasharray: 60;
-      transition: stroke-dashoffset 0.38s ease 0.25s;
+      transition: stroke-dashoffset 380ms var(--ease-arrive) 210ms;
     }
     :global([data-backup][data-busy]) .result {
       transform: translateY(12px);

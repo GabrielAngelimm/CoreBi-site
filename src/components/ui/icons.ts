@@ -3,6 +3,10 @@
  * Adicione aqui e use com <Icon name="..." />.
  */
 export const icons = {
+  report:
+    '<path d="M13.5 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM13.5 2.5V9H20M8 13h8M8 17h5"/>',
+  energy: '<path d="M14 2 4 14h7l-1 8 10-12h-7z"/>',
+  power: '<path d="M12 2.5v9M6.4 5.7a9 9 0 1 0 11.2 0"/>',
   cpu: '<rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M8.5 2v3M12 2v3M15.5 2v3M8.5 19v3M12 19v3M15.5 19v3M2 8.5h3M2 12h3M2 15.5h3M19 8.5h3M19 12h3M19 15.5h3"/>',
   gpu: '<rect x="2.5" y="6" width="19" height="10.5" rx="2"/><circle cx="8.5" cy="11.25" r="3"/><circle cx="15.5" cy="11.25" r="3"/><circle class="dot" cx="8.5" cy="11.25" r=".9"/><circle class="dot" cx="15.5" cy="11.25" r=".9"/><path d="M7 16.5v3h10v-3"/>',
   memory:

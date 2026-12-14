@@ -182,6 +182,8 @@
   --dur-hover: 150ms; /* cor e fundo sob o mouse */
   --dur-ui: 200ms; /* trocas pequenas de estado */
   --dur-move: 250ms; /* algo que anda na tela: o marcador do menu, uma resposta abrindo */
+  --dur-reveal: 560ms; /* leituras, legendas e detalhes das ilustrações */
+  --dur-intro: 760ms; /* entrada dos títulos e textos de seção */
   --dur-sheet: 500ms; /* a folha que sobe do pé da tela */
 }
 

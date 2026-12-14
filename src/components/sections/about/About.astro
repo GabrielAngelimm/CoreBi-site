@@ -5,10 +5,10 @@
  * meio torta, como quem foi abrindo um programa de cada vez. Elas se endireitam, recolhem até a
  * barra de título e viram as seções do CoreBi. A barra de título de cada janela é o item do menu
  * em escala menor (mesmo ponto, mesmo nome, mesmas proporções), então a barra pousa no item sem
- * salto. Sem JavaScript (e com movimento reduzido), fica a janela do CoreBi pronta. Embaixo, os
- * números do app numa linha só.
+ * salto. Sem JavaScript (e com movimento reduzido), fica a janela do CoreBi pronta. A faixa abaixo reúne outras ferramentas do app.
  */
 import Section from "@/components/layout/Section.astro";
+import Icon from "@/components/ui/Icon.astro";
 import Logo from "@/components/ui/Logo.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
 import { facts, replacedTools } from "@/data/about";
@@ -35,16 +35,16 @@ const tools = replacedTools.map((tool, i) => ({
 
 // o que cada um dos seis mostra na visão geral do CoreBi, na mesma linha da sua seção
 const overview = [
-  { label: "Processador", value: "61 °C" },
-  { label: "No jogo", value: "143 FPS" },
-  { label: "Vida do SSD", value: "94 %" },
-  { label: "Benchmark", value: "3.850 pts" },
-  { label: "Internet", value: "18 ms" },
+  { label: "Processador", value: "61 °C" },
+  { label: "No jogo", value: "143 FPS" },
+  { label: "Vida útil", value: "94 %" },
+  { label: "Benchmark", value: "3.850 pts" },
+  { label: "Internet", value: "18 ms" },
   { label: "Drivers", value: "em dia" },
 ];
 
 const lead = tidy(
-  "Assim que você abre o CoreBi, já dá pra ver a temperatura das peças, a saúde dos discos e os resultados dos últimos testes.",
+  "Ao abrir o CoreBi, você já vê a temperatura das peças, a saúde dos discos e os resultados dos últimos testes.",
 );
 ---
 
@@ -199,14 +199,14 @@ const lead = tidy(
     </div>
   </div>
 
-  <dl class="facts">
-    {facts.map((f) => (
-      <div>
-        <dt class="num">
-          <span data-fact={f.value}>{f.value}</span>
-          {f.unit && <small>{f.unit}</small>}
+  <dl class="facts" aria-label="Outras ferramentas do CoreBi">
+    {facts.map((f, i) => (
+      <div style={{ "--index": i }}>
+        <dt>
+          <Icon name={f.icon} />
+          {f.title}
         </dt>
-        <dd>{f.text}</dd>
+        <dd>{tidy(f.text)}</dd>
       </div>
     ))}
   </dl>
@@ -236,7 +236,7 @@ const lead = tidy(
   .text .lead {
     max-width: 44ch;
     margin-top: 24px;
-    text-wrap: pretty;
+    text-wrap: balance;
   }
 
   /*
@@ -492,7 +492,13 @@ const lead = tidy(
   }
 
   .win-bar .ctl {
-    width: calc(32px * var(--k));
+    width: min(5.3cqw, 32px);
+  }
+
+  @container (max-width: 525px) {
+    .win-bar .ctl {
+      display: none;
+    }
   }
 
   /* o conteúdo, separado da barra por um fio que fica fora do recorte final */
@@ -555,32 +561,57 @@ const lead = tidy(
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     text-align: center;
-    margin: clamp(38px, 7svh, 82px) auto 0;
-    padding-top: clamp(26px, 4.5svh, 56px);
+    margin: clamp(32px, 6.5svh, 78px) auto 0;
+    padding-top: clamp(24px, 4.4svh, 52px);
     border-top: 1px solid var(--edge-2);
+  }
+
+  .facts div {
+    padding-inline: 12px;
   }
   .facts div:not(:first-child) {
     box-shadow: inset 1px 0 var(--edge-2);
   }
-  .facts dt small {
-    font-size: 0.68em;
-    font-weight: 500;
-    margin-left: 0.15em;
-  }
   .facts dt {
-    font: 600 clamp(var(--num-md), 3.6vw, var(--num-lg)) / 1 var(--font-num);
-    letter-spacing: -0.02em;
+    display: grid;
+    justify-items: center;
+    gap: 0.55em;
+    font: 500 var(--fs-xl) / 1.2 var(--font-display);
     color: var(--ink);
   }
-
-  /* linhas de tamanho parecido: nenhuma palavra sozinha embaixo */
+  .facts :global(.icon) {
+    width: 1.25em;
+    height: 1.25em;
+    color: var(--text);
+  }
   .facts dd {
-    max-width: 26ch;
-    margin: 10px auto 0;
+    max-width: 20ch;
+    margin: 0.45em auto 0;
     font-size: var(--fs-md);
-    line-height: 1.5;
+    line-height: 1.45;
     color: var(--muted);
     text-wrap: balance;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .facts[data-state="start"] div {
+      opacity: 0;
+    }
+    .facts[data-state="show"] div {
+      --rise: 5px;
+      animation: rise var(--dur-reveal) var(--ease-arrive) calc(var(--index) * 60ms) backwards;
+    }
+  }
+
+  @media (min-width: 640px) and (max-width: 980px) {
+    .facts dt {
+      font-size: var(--fs-lg);
+    }
+    .facts dd {
+      font-size: var(--fs-sm);
+    }
+    .facts div {
+      padding-inline: 7px;
+    }
   }
 
   @media (max-width: 980px) {
@@ -741,18 +772,18 @@ const lead = tidy(
       padding-top: 24px;
     }
     .facts div {
-      padding-inline: 2px;
+      padding-inline: 6px;
     }
     .facts div:nth-child(odd) {
       box-shadow: none;
     }
     .facts dt {
-      font-size: var(--num-sm);
+      font-size: var(--fs-base);
     }
 
     .facts dd {
-      max-width: 22ch;
-      margin-top: 8px;
+      max-width: 20ch;
+      margin-top: 6px;
       font-size: var(--fs-sm);
     }
 
@@ -762,10 +793,19 @@ const lead = tidy(
     }
   }
 
-  @media (max-width: 560px) {
-    .desk {
-      --app-x: 0%;
-      --app-y: 2%;
+  @media (max-width: 360px) {
+    .phone-list li {
+      gap: 6px;
+      margin-inline: 9px;
+    }
+    .phone-list .what {
+      font-size: var(--fs-2xs);
+    }
+    .phone-list b {
+      min-width: 4em;
+    }
+    .facts div {
+      padding-inline: 4px;
     }
   }
 </style>

@@ -251,8 +251,8 @@ import { queue } from "@/data/apps";
     }
     img {
       transition:
-        opacity 380ms ease,
-        filter 420ms ease,
+        opacity 380ms var(--ease-arrive),
+        filter 420ms var(--ease-arrive),
         transform 480ms var(--ease-arrive);
     }
     [data-state] li:not(.ok, .installing) img {
@@ -262,7 +262,7 @@ import { queue } from "@/data/apps";
     }
     [data-state] li.installing img {
       opacity: 1;
-      transform: scale(1.07);
+      transform: scale(1.045);
     }
     .track:after {
       transition:
@@ -274,14 +274,14 @@ import { queue } from "@/data/apps";
     }
     .status > span {
       transition:
-        opacity 0.28s ease,
+        opacity 320ms var(--ease-arrive),
         visibility 0.28s;
     }
     [data-state] [data-finish] {
       transition: none;
     }
     .folder:not([data-state]) [data-finish] {
-      transition-delay: 0.25s;
+      transition-delay: 210ms;
     }
   }
   @media (max-width: 960px) {

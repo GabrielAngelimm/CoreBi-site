@@ -7,26 +7,33 @@
  * número. Então tudo descansa. A montagem toca uma vez por visita: ao voltar, a placa já está
  * montada e só os números mexem de novo por uns segundos. O HTML já traz o estado final.
  */
-import { burst, random, required, scene, wait } from "@/scripts/motion";
+import { ARRIVE, burst, required, scene, tween, wait } from "@/scripts/motion";
+import { readings } from "@/data/parts";
 import { decimal } from "@/lib/format";
 
 const board = required(document, "[data-sensors]");
 const model = required<SVGSVGElement>(board, ".model");
-const reads = [...board.querySelectorAll<HTMLElement>("[data-read]")];
-
-const EASE_OUT = "cubic-bezier(0.22, 0.72, 0.26, 1)";
+const reads = readings.map((spec) => {
+  const read = required(board, `[data-read="${spec.hook}"]`);
+  return {
+    ...spec,
+    read,
+    number: required(read, "[data-value]"),
+    pieces: [...model.querySelectorAll<SVGGElement>(`[data-piece="${spec.hook}"]`)],
+  };
+});
 
 /** Quanto a tela sobe por milímetro de altura, e para onde anda 1 mm ao longo da placa (em x). */
 const RISE = Number(model.dataset["rise"]);
 const [ALONG_X = 0, ALONG_Y = 0] = (model.dataset["along"] ?? "").split(" ").map(Number);
 
 /** A placa aparece; as peças começam a descer logo depois. */
-const SHOW_MS = 440;
+const SHOW_MS = 560;
 const DROP_AT = 160;
-const DROP_MS = 710;
+const DROP_MS = 760;
 /** A peça assenta quando a descida está quase no fim (a curva desacelera muito no final). */
-const LANDS = 0.42;
-const READ_MS = 470;
+const LANDS = 0.52;
+const READ_MS = 560;
 const FILL_MS = 640;
 
 /**
@@ -41,37 +48,11 @@ const parts = {
   gpu: { lift: 42, slide: 0, at: 570, apart: 0 },
 } as const;
 
-/** Cada leitura: em volta de que valor ela oscila, como escrever o número na tela. */
-const live = {
-  cpu: {
-    base: 61,
-    spread: 4,
-    show: (v: number) => decimal(v),
-  },
-  memory: {
-    base: 62,
-    spread: 2,
-    show: (v: number) => String(Math.round(v)),
-  },
-  storage: {
-    base: 41,
-    spread: 1.5,
-    show: (v: number) => String(Math.round(v)),
-  },
-  gpu: {
-    base: 54,
-    spread: 3,
-    show: (v: number) => decimal(v),
-  },
-} as const;
-
-type Hook = keyof typeof live;
-const isHook = (h: string | undefined): h is Hook => !!h && h in live;
-const piecesOf = (hook: Hook) => [...model.querySelectorAll<SVGGElement>(`[data-piece="${hook}"]`)];
-
+type Hook = keyof typeof parts;
 let run = 0;
 let running: Animation[] = [];
 const pulse = burst();
+let sample = 0;
 
 function move(el: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): void {
   running.push(el.animate(keyframes, options));
@@ -86,10 +67,10 @@ function drop(piece: Element, hook: Hook, delay: number): void {
     piece,
     [
       { transform: `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`, opacity: 0 },
-      { opacity: 1, offset: 0.3 },
+      { opacity: 1, offset: 0.72 },
       { transform: "translate(0px, 0px)", opacity: 1 },
     ],
-    { duration: DROP_MS, delay, easing: EASE_OUT, fill: "both" },
+    { duration: DROP_MS, delay, easing: ARRIVE, fill: "both" },
   );
 }
 
@@ -101,22 +82,15 @@ function arrive(read: HTMLElement, delay: number): void {
       { opacity: 0, transform: "translateY(4px)" },
       { opacity: 1, transform: "none" },
     ],
-    { duration: READ_MS, delay, easing: EASE_OUT, fill: "both" },
+    { duration: READ_MS, delay, easing: ARRIVE, fill: "both" },
   );
   const level = Number(read.style.getPropertyValue("--level")) || 0;
   move(required(read, ".fill"), [{ transform: "scaleX(0)" }, { transform: `scaleX(${level})` }], {
     duration: FILL_MS,
     delay,
-    easing: EASE_OUT,
+    easing: ARRIVE,
     fill: "both",
   });
-}
-
-/** O tom da peça segue o número, de leve: um pouco mais forte quando ele sobe. */
-function heatOf(hook: Hook, value: number): void {
-  const spec = live[hook];
-  const level = 1 + ((value - spec.base) / spec.spread) * 0.18;
-  for (const piece of piecesOf(hook)) piece.style.setProperty("--pulse", level.toFixed(3));
 }
 
 function reset(): void {
@@ -124,6 +98,7 @@ function reset(): void {
   for (const a of running) a.cancel();
   running = [];
   pulse(() => {}, 1000, 0);
+  sample = 0;
   delete board.dataset["live"];
   // o tom e os medidores voltam aos valores do HTML, os mesmos em que a cena termina
   for (const piece of model.querySelectorAll<SVGGElement>("[data-piece]"))
@@ -131,15 +106,23 @@ function reset(): void {
   board.dataset["state"] = "start";
 }
 
+// Interpole só os números. A barra e a cor fazem a mesma transição em CSS.
 function tick(): void {
-  for (const read of reads) {
-    const hook = read.dataset["read"];
-    if (!isHook(hook)) continue;
-    const spec = live[hook];
-    const value = spec.base + random(-spec.spread, spec.spread) * 0.5;
-    required(read, "[data-value]").textContent = spec.show(value);
-    read.style.setProperty("--level", (value / 100).toFixed(3));
-    heatOf(hook, value);
+  const index = sample++ % readings[0].samples.length;
+  const id = run;
+  for (const { read, number, samples, digits, pieces } of reads) {
+    const base = samples.at(-1) ?? samples[0];
+    const from = samples.at(index - 1) ?? base;
+    const to = samples[index] ?? base;
+    if (from === to) continue;
+    read.style.setProperty("--level", String(to / 100));
+    const intensity = 1 + (to - base) * 0.075;
+    for (const piece of pieces) piece.style.setProperty("--pulse", intensity.toFixed(3));
+    void tween(560, (p) => {
+      if (id !== run) return;
+      const text = decimal(from + (to - from) * p, digits);
+      if (number.textContent !== text) number.textContent = text;
+    });
   }
 }
 
@@ -152,16 +135,14 @@ async function play(): Promise<void> {
 
   move(model, [{ opacity: 0 }, { opacity: 1 }], {
     duration: SHOW_MS,
-    easing: EASE_OUT,
+    easing: ARRIVE,
     fill: "both",
   });
   let end = 0;
-  for (const read of reads) {
-    const hook = read.dataset["read"];
-    if (!isHook(hook)) continue;
+  for (const { read, hook, pieces } of reads) {
     const { at, apart } = parts[hook];
     const start = DROP_AT + at;
-    piecesOf(hook).forEach((piece, i) => drop(piece, hook, start + i * apart));
+    pieces.forEach((piece, i) => drop(piece, hook, start + i * apart));
     const lands = start + DROP_MS * LANDS;
     arrive(read, lands);
     end = Math.max(end, start + DROP_MS, lands + FILL_MS);
@@ -178,19 +159,16 @@ async function play(): Promise<void> {
     if (id === run) board.dataset["live"] = "";
   });
   // vivo por uns seis segundos, uma leitura por segundo como no app, e depois para
-  pulse(tick, 1000, 6);
+  pulse(tick, 1000, readings[0].samples.length);
 }
 
-// no celular a placa vem antes das leituras e a seção é mais alta que a tela: a cena espera a
-// placa estar quase toda à vista
-const phone = matchMedia("(max-width: 639px)").matches;
-
-scene(phone ? model : board, {
+// Observe a própria ilustração. Ao girar o celular, a seção inteira pode ter mais de duas telas.
+scene(model, {
   reset,
   play: () => void play(),
-  ...(phone ? { threshold: 0.7 } : {}),
+  threshold: 0.58,
   // de volta à seção, com a placa já montada: só as leituras ficam vivas de novo
   again: () => {
-    if ("live" in board.dataset) pulse(tick, 1000, 6);
+    if ("live" in board.dataset) pulse(tick, 1000, readings[0].samples.length);
   },
 });

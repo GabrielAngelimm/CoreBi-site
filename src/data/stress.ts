@@ -19,8 +19,8 @@ export const stress = {
  * 90 °C, então o teste para antes, aos 3:10. No bom, ela estabiliza perto de 77 °C.
  */
 export const scenarios = [
-  { key: "fraco", label: "Cooler fraco", cpu: 99, k: 0.05 },
-  { key: "bom", label: "Cooler bom", cpu: 76.6, k: 0.06 },
+  { key: "fraco", label: "Interrompido", cpu: 99, k: 0.05 },
+  { key: "bom", label: "Concluído", cpu: 76.6, k: 0.06 },
 ] as const;
 
 export type Scenario = (typeof scenarios)[number];

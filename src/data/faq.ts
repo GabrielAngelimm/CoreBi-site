@@ -11,7 +11,7 @@ export const faq: readonly FaqItem[] = [
   {
     question: "Por que o Windows mostra um aviso ao abrir o instalador?",
     answer: [
-      "O instalador do CoreBi ainda não tem assinatura digital. Antes de abrir o arquivo, confira se ele veio do **GitHub oficial** e compare o código SHA256 na seção **Instalar**. Se os códigos forem diferentes, não execute o arquivo.",
+      "O instalador do CoreBi ainda não tem assinatura digital. Baixe o arquivo pelo **GitHub oficial**. Na seção **Instalar**, abra **Como conferir o arquivo?** e siga os passos para comparar os códigos SHA256. Se forem diferentes, não abra o instalador.",
     ],
   },
   {
@@ -23,19 +23,19 @@ export const faq: readonly FaqItem[] = [
   {
     question: "Preciso instalar o PawnIO e o RTSS?",
     answer: [
-      "Os dois são opcionais. O **PawnIO** permite ler a temperatura, o consumo e a frequência do processador. O **RTSS** permite exibir o OverlayBi em tela cheia exclusiva nos jogos compatíveis. Em janela ou sem bordas, o OverlayBi funciona sem ele.",
+      "Os dois são opcionais. O **PawnIO** dá acesso à temperatura, ao consumo e à frequência do processador. O **RTSS** é necessário para exibir o OverlayBi em tela cheia exclusiva nos jogos compatíveis. Se você joga em janela ou sem bordas, pode dispensar o RTSS.",
     ],
   },
   {
     question: "Que dados saem do meu PC?",
     answer: [
-      "O CoreBi não coleta estatísticas de uso. Para baixar apps, buscar drivers e testar a conexão, ele acessa serviços externos. Se a Cloudflare não concluir o teste de velocidade, o CoreBi usa o **M-Lab** automaticamente. Esse serviço publica seu IP público e o resultado do teste.",
+      "O CoreBi não coleta estatísticas de uso. Para baixar apps, buscar drivers e testar a conexão, ele acessa serviços externos. Se o teste de velocidade com a Cloudflare falhar, o CoreBi tenta de novo pelo **M-Lab**. Esse serviço publica o endereço IP da sua conexão e o resultado do teste.",
     ],
   },
   {
     question: "Posso comparar a pontuação com a de outros programas?",
     answer: [
-      "Cada programa mede o desempenho de um jeito. Para comparar dois PCs ou avaliar um upgrade, rode o mesmo teste do CoreBi com as mesmas configurações.",
+      "As pontuações variam de um programa para outro. Para comparar dois PCs ou medir o efeito de uma mudança, rode o mesmo teste no CoreBi com as mesmas configurações.",
     ],
   },
   {

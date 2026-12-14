@@ -371,6 +371,64 @@ const SSD_CHIPS = [
   [104, 131.5, 120, 146.5],
 ] as const;
 
+// Trilhas no plano da placa. Cada feixe sai de um componente e segue em ângulos de 45°.
+function traces(): string {
+  const lines = range(0, 4, 1).map((i) => {
+    const d = i * 2.4;
+    return [
+      `M122 ${64 + d}h${16 - i}l12 12h12`,
+      `M${95 + d} 93v${10 + i}l-17 17v15`,
+      `M190 ${66 + d}h${10 - i}l24 24v${12 - i}l9 9`,
+      `M${195 + d} 127v${16 - i}l-16 16v8`,
+      `M${94 + d} 225v${33 - i}l-14 14v14`,
+      `M${167 + d} 265v${10 - i}l20 20h20`,
+    ].join("");
+  });
+  return path(lines.join(""), "tracks");
+}
+
+// A placa de vídeo é vista por trás. Na chapa, os parafusos da GPU, o recorte
+// de ventilação e duas aberturas na borda superior para as aletas do dissipador.
+const gpuCover: Marks = {
+  top:
+    path("M1 164.5H240M7 169H185L192 176H234V194H7Z", "inset") +
+    path(rect(12, 173, 92, 190) + rect(108, 173, 183, 190), "vent") +
+    path(
+      range(14, 181, 3)
+        .filter((x) => x < 92 || x > 108)
+        .map((x) => `M${x} 174V189`)
+        .join(""),
+      "blade",
+    ),
+  n:
+    path("M5 8H227L236 17V106H14L5 97Z", "plate") +
+    path(
+      "M6 96H54L76 74M6 91H51L70 72M123 32L146 9M130 32L153 9M152 105L171 86V31L193 9",
+      "inset",
+    ) +
+    path(
+      range(0, 6, 1)
+        .map((i) => `M180 ${32 + i * 10}l7 -7h40l-7 7Z`)
+        .join(""),
+      "vent",
+    ) +
+    path("M73 33H122V82H73Z", "bracket") +
+    path(rect(84, 44, 111, 71), "vent") +
+    path(holes(grid(range(88, 107, 4.75), [48, 54, 60, 66]), 2.3), "pad") +
+    path(
+      dots([...grid([77, 118], [37, 78]), [14, 17], [226, 98], [159, 98], [59, 17]], 2),
+      "fastener",
+    ),
+  e:
+    path("M164.5 6V109", "inset") +
+    path(
+      range(19, 96, 8)
+        .map((z) => rect(170, z, 193, z + 4))
+        .join(""),
+      "vent",
+    ),
+};
+
 const pieces: Piece[] = [
   // o painel traseiro, coberto pela capa de plástico (com o canto chanfrado embaixo)
   {
@@ -387,7 +445,7 @@ const pieces: Piece[] = [
         ],
         z0: 0,
         z1: 36,
-        marks: { top: path("M23.5 10V138L19 147", "line") },
+        marks: { top: path("M23.5 10V138L19 147M6 106L19 93M6 114L19 101M6 122L19 109", "line") },
       },
     ],
   },
@@ -645,7 +703,11 @@ const pieces: Piece[] = [
     solids: [
       box(84, 54, 124, 94, 4, 5.2),
       box(85.5, 55.5, 122.5, 92.5, 5.2, 8.6, {
-        marks: { top: path(rect(89.5, 59.5, 118.5, 88.5), "inset") },
+        marks: {
+          top:
+            path("M88 58H94L88 64Z", "pad") +
+            '<use href="#chip-mark" transform="translate(116 86) rotate(180)"/>',
+        },
       }),
     ],
   },
@@ -658,7 +720,14 @@ const pieces: Piece[] = [
       box(c - 2.2, 12.3, c + 2.2, 145.7, 7, 38, {
         marks: {
           top: path(`M${c} 18V140`, "inset"),
-          e: path(rect(20, 12, 138, 31), "inset") + path("M12.3 34H145.7", "inset"),
+          e:
+            path("M12.3 34H145.7M18 12H54L63 21H95L104 12H140", "inset") +
+            path(
+              range(24, 126, 14)
+                .map((y) => `M${y} 23l6 8h5l-6 -8Z`)
+                .join(""),
+              "recess",
+            ),
         },
       }),
     ],
@@ -680,20 +749,7 @@ const pieces: Piece[] = [
     hook: "gpu",
     solids: [
       box(-4, 159, -1.5, 201, 0, 118),
-      box(0, 160, 241, 200, 3, 112, {
-        marks: {
-          top: path("M1 164.5H240", "inset") + path(rect(6, 170, 235, 196), "inset"),
-          n:
-            path(rect(6, 10, 235, 104), "inset") +
-            path(
-              range(200, 228, 4)
-                .map((x) => `M${x} 24V90`)
-                .join(""),
-              "fin",
-            ),
-          e: path("M164.5 6V109", "inset"),
-        },
-      }),
+      box(0, 160, 241, 200, 3, 112, { marks: gpuCover }),
       box(196, 165.5, 215, 173, 112, 115, {
         marks: { top: path(holes(grid(range(199.2, 211.8, 4.2), [167.6, 170.9]), 2.2), "pin") },
       }),
@@ -773,6 +829,9 @@ export function buildBoard(view: View): Board {
   const ring = HOLES.map(([x, y]): Point => [x, y]);
   svg +=
     `<g transform="${L.plane(0)}">` +
+    traces() +
+    path(dots(grid([74, 134], [45, 104]), 2.8), "screw") +
+    path(dots(grid([74, 134], [45, 104]), 1.35), "pin") +
     path(dots(ring, 3.2), "ring") +
     path(dots(ring, 1.6), "hole") +
     path("M3 205H40V302", "iso") +

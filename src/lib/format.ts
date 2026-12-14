@@ -1,4 +1,6 @@
-const sizeFormat = new Intl.NumberFormat("pt-BR", {
+// Reutilizados a cada quadro dos gráficos e das leituras.
+const whole = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+const oneDecimal = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
@@ -7,12 +9,14 @@ const sizeFormat = new Intl.NumberFormat("pt-BR", {
 export function formatSize(bytes: number): string {
   const mb = bytes / 1024 / 1024;
   return mb >= 1024
-    ? `${sizeFormat.format(mb / 1024)}\u00a0GB`
-    : `${sizeFormat.format(mb)}\u00a0MB`;
+    ? `${oneDecimal.format(mb / 1024)}\u00a0GB`
+    : `${oneDecimal.format(mb)}\u00a0MB`;
 }
 
 /** Número em pt-BR com casas fixas: 61.4 → "61,4". */
 export function decimal(value: number, digits = 1): string {
+  if (digits === 0) return whole.format(value);
+  if (digits === 1) return oneDecimal.format(value);
   return value.toLocaleString("pt-BR", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
@@ -21,7 +25,7 @@ export function decimal(value: number, digits = 1): string {
 
 /** Inteiro em pt-BR: 3850 → "3.850". */
 export function integer(value: number): string {
-  return Math.round(value).toLocaleString("pt-BR");
+  return whole.format(Math.round(value));
 }
 
 /** Segundos → "mm:ss". */

@@ -15,10 +15,15 @@ const runs = scenarios.map((s) => {
 });
 
 // O recorte e o ponto de leitura usam a mesma escala de tempo, inclusive no corte.
+// A curva avança a cada quadro. As leituras mudam em intervalos legíveis.
+let lastReading = -1;
 function draw(p: number) {
   const at = p * stress.steps;
-  const label = clock(at * stress.secondsPerStep);
-  if (time.textContent !== label) time.textContent = label;
+  const update = p === 0 || p === 1 || at - lastReading >= 2;
+  if (update) {
+    lastReading = at;
+    time.textContent = clock(at * stress.secondsPerStep);
+  }
   for (const { el, stop, cpu, trace, temp } of runs) {
     if (p > 0 && el.dataset["state"] === "stop") continue;
     const end = stop ?? stress.steps;
@@ -26,8 +31,10 @@ function draw(p: number) {
     const value = sample(cpu, step);
     trace.style.setProperty("--x", (step / stress.steps) * 100 + "%");
     trace.style.setProperty("--y", level(value) * 100 + "%");
-    const text = decimal(value);
-    if (temp.textContent !== text) temp.textContent = text;
+    if (update || at >= end) {
+      const text = decimal(value);
+      if (temp.textContent !== text) temp.textContent = text;
+    }
     if (at >= end) {
       el.dataset["state"] = stop === null ? "done" : "stop";
       if (stop !== null) figure.removeAttribute("data-running");

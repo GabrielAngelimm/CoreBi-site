@@ -1,5 +1,9 @@
 /** Ferramentas de animação usadas pelos scripts das seções. */
 
+/** A mesma curva para as entradas em CSS e na Web Animations API. */
+export const ARRIVE =
+  getComputedStyle(document.documentElement).getPropertyValue("--ease-arrive").trim() || "ease-out";
+
 export const prefersReducedMotion = (): boolean =>
   matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -11,6 +15,7 @@ export function burst(): (tick: () => void, ms: number, times: number) => void {
   let timer: number | undefined;
   return (tick, ms, times) => {
     window.clearInterval(timer);
+    if (times <= 0) return;
     let left = times;
     timer = window.setInterval(() => {
       tick();
@@ -36,7 +41,7 @@ export function tween(
     }
     const start = performance.now();
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
+      const t = Math.max(0, Math.min(1, (now - start) / duration));
       frame(ease(t));
       if (t < 1) requestAnimationFrame(step);
       else resolve();
@@ -73,8 +78,6 @@ export function required<T extends Element = HTMLElement>(root: ParentNode, sele
   if (!el) throw new Error(`Elemento não encontrado: ${selector}`);
   return el;
 }
-
-export const random = (min: number, max: number) => min + Math.random() * (max - min);
 
 /**
  * Uma cena que toca quando aparece: `reset` põe o começo (sem animar) e `play` conta a

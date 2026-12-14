@@ -6,10 +6,12 @@
  * Depois os números ficam vivos por uns segundos, como no app, e o tom de cada peça acompanha o
  * número.
  */
+import Logo from "@/components/ui/Logo.astro";
 import Section from "@/components/layout/Section.astro";
 import Split from "@/components/layout/Split.astro";
 import SectionHead from "@/components/ui/SectionHead.astro";
-import { tidy } from "@/lib/format";
+import { parts, readings } from "@/data/parts";
+import { decimal, tidy } from "@/lib/format";
 import { buildBoard } from "./board";
 
 /*
@@ -20,13 +22,16 @@ import { buildBoard } from "./board";
  */
 const board = buildBoard({ turn: 155, tilt: 55, scale: 2, pad: [4, 4, 4, 4] });
 
-/** As leituras, na ordem em que as peças assentam. `level` é quanto do medidor o valor enche. */
-const reads = [
-  { hook: "cpu", label: "Processador", value: "61,2", unit: "°C", level: 0.612 },
-  { hook: "memory", label: "Memória", value: "62", unit: "%", level: 0.62 },
-  { hook: "storage", label: "SSD", value: "41", unit: "°C", level: 0.41 },
-  { hook: "gpu", label: "Placa de vídeo", value: "53,8", unit: "°C", level: 0.538 },
-] as const;
+const reads = readings.map(({ hook, unit, digits, samples }) => {
+  const value = samples.at(-1) ?? samples[0];
+  return {
+    hook,
+    unit,
+    label: hook === "storage" ? "SSD" : parts[hook].label,
+    value: decimal(value, digits),
+    level: value / 100,
+  };
+});
 ---
 
 <Section id="monitoramento" label="sensores-title" data-sensors="">
@@ -41,7 +46,7 @@ const reads = [
       />
       <p class="lead">
         {tidy(
-          "Acompanhe as temperaturas e o uso da memória a cada segundo. O CoreBi também registra os valores mínimos e máximos.",
+          "Veja a temperatura das peças e o uso da memória a cada segundo. O CoreBi registra os valores mínimos e máximos de cada sensor.",
         )}
       </p>
       <div class="reads" role="group" aria-label="Exemplo das leituras do CoreBi em cada peça">
@@ -75,8 +80,24 @@ const reads = [
         data-rise={board.rise}
         data-along={board.alongX.join(" ")}
         data-feet={JSON.stringify(board.feet)}
-        set:html={board.svg}
-      />
+      >
+        <defs>
+          <g id="chip-mark">
+            <Logo size={24} />
+          </g>
+          <linearGradient id="board-face" x2=".8" y2="1">
+            <stop stop-color="#1a2025" />
+            <stop offset=".55" stop-color="#0e1216" />
+            <stop offset="1" stop-color="#171b20" />
+          </linearGradient>
+          <linearGradient id="gpu-metal" x1=".15" y1="0" x2=".85" y2="1">
+            <stop stop-color="#0b0e12" stop-opacity=".68" />
+            <stop offset=".46" stop-color="#c4cad1" stop-opacity=".08" />
+            <stop offset="1" stop-color="#0b0e12" stop-opacity=".58" />
+          </linearGradient>
+        </defs>
+        <g set:html={board.svg} />
+      </svg>
     </div>
   </Split>
 </Section>
@@ -146,7 +167,7 @@ const reads = [
   }
 
   .model :global(.pcb.t) {
-    fill: #111417;
+    fill: url(#board-face);
     stroke: #4a5155;
   }
 
@@ -158,6 +179,39 @@ const reads = [
     fill: var(--solid-base-side-2);
   }
 
+  .model :global(.tracks) {
+    fill: none;
+    stroke: #9bb6ca30;
+    stroke-width: 0.7;
+  }
+  .model :global(.plate) {
+    fill: url(#gpu-metal);
+    stroke: color-mix(in srgb, var(--c) 45%, transparent);
+  }
+  .model :global(.vent) {
+    fill: var(--solid-hole);
+    stroke: #ffffff1f;
+    stroke-width: 0.7;
+  }
+  .model :global(.blade) {
+    stroke: #746458;
+    stroke-width: 0.85;
+  }
+  .model :global(.bracket),
+  .model :global(.fastener) {
+    fill: #19191b;
+    stroke: #ccb5a06b;
+  }
+  .model :global(.recess) {
+    fill: #08090a45;
+  }
+  .model :global(.pad) {
+    fill: #d3b793a8;
+  }
+  #chip-mark {
+    --logo-frame: #cef7de99;
+    --logo-core: var(--logo-frame);
+  }
   /* entradas dos conectores, furos e as fendas dos slots */
   .model :global(.pin) {
     fill: var(--solid-hole);
@@ -168,11 +222,11 @@ const reads = [
   }
 
   .model :global(.ring) {
-    fill: var(--solid-side);
+    fill: #34393f;
   }
 
   .model :global(.screw) {
-    fill: var(--solid-side);
+    fill: #555e65;
     stroke: var(--solid-edge-dim);
   }
 
@@ -206,11 +260,11 @@ const reads = [
    * muda com o número) ---
    */
   .model :global(.lit) {
-    --heat: calc(0.52 * var(--pulse, 1));
+    --heat: calc(0.56 * var(--pulse, 1) * var(--emphasis, 1));
   }
 
   .model :global([data-piece="gpu"]) {
-    --heat: calc(0.32 * var(--pulse, 1));
+    --heat: calc(0.28 * var(--pulse, 1) * var(--emphasis, 1));
   }
 
   .model :global(.lit .t) {
@@ -241,9 +295,33 @@ const reads = [
     stroke: color-mix(in oklab, var(--c) 24%, transparent);
   }
 
-  /* nos segundos em que os números estão vivos, o tom acompanha devagar */
-  [data-sensors][data-live] .model :global(.lit :is(.t, .wx, .wy)) {
-    transition: fill 600ms ease;
+  /* Uma leitura e sua peça se destacam juntas, sem deslocar o desenho. */
+  @media (hover: hover) and (pointer: fine) {
+    [data-sensors]:global(:has(:is([data-piece="cpu"], [data-read="cpu"]):hover))
+      :global(:is([data-piece="cpu"], [data-read="cpu"])),
+    [data-sensors]:global(:has(:is([data-piece="memory"], [data-read="memory"]):hover))
+      :global(:is([data-piece="memory"], [data-read="memory"])),
+    [data-sensors]:global(:has(:is([data-piece="storage"], [data-read="storage"]):hover))
+      :global(:is([data-piece="storage"], [data-read="storage"])),
+    [data-sensors]:global(:has(:is([data-piece="gpu"], [data-read="gpu"]):hover))
+      :global(:is([data-piece="gpu"], [data-read="gpu"])) {
+      --emphasis: 1.32;
+      --label: var(--ink);
+      --meter: var(--ink);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .model :global(.lit :is(.t, .wx, .wy)) {
+      transition: fill var(--dur-reveal) var(--ease-arrive);
+    }
+    .name {
+      transition: color var(--dur-ui) ease;
+    }
+    [data-sensors]:not([data-state="start"]) .fill {
+      transition:
+        transform var(--dur-reveal) var(--ease-arrive),
+        background-color var(--dur-move) ease;
+    }
   }
 
   .reads {
@@ -270,19 +348,15 @@ const reads = [
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: color-mix(in srgb, var(--c) 76%, var(--ink));
+    background: var(--meter, color-mix(in srgb, var(--c) 76%, var(--ink)));
     transform: scaleX(var(--level));
     transform-origin: left;
-  }
-
-  [data-sensors][data-live] .fill {
-    transition: transform 600ms ease;
   }
 
   .name {
     display: block;
     font: 500 var(--fs-sm) / 1.2 var(--font-display);
-    color: var(--muted);
+    color: var(--label, var(--muted));
     white-space: nowrap;
   }
 
@@ -302,7 +376,7 @@ const reads = [
 
   .value small {
     font-size: var(--fs-sm);
-    color: var(--faint);
+    color: var(--muted);
   }
 
   /* começo da cena: a placa ainda não apareceu, as peças lidas estão fora e as leituras também */
@@ -316,31 +390,16 @@ const reads = [
     transform: scaleX(0);
   }
 
-  /* no celular, a placa do tamanho da tela e as leituras numa grade de duas colunas */
   @media (min-width: 961px) and (max-width: 1120px) {
     .reads {
-      gap: 12px;
+      gap: 8px;
     }
     .name {
-      font-size: 13px;
+      font-size: var(--fs-xs);
     }
   }
-  @media (max-width: 720px) {
-    .board {
-      width: 100%;
-    }
-
-    .reads {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 24px 16px;
-    }
-  }
-
-  /*
-   * celular: a placa vem logo depois do texto, menor, e as leituras embaixo dela, onde cada
-   * uma chega quando a sua peça assenta (o texto vira parte da coluna para poder trocar a ordem)
-   */
-  @media (max-width: 639px) {
+  /* Uma coluna: a placa sempre vem antes das leituras, inclusive ao girar o celular. */
+  @media (max-width: 960px) {
     #monitoramento :global(.split) {
       display: flex;
       flex-direction: column;
@@ -357,15 +416,23 @@ const reads = [
       margin-top: 28px;
     }
 
-    /* a placa num tamanho de celular: dá para ver as peças descendo sem ela tomar a tela */
     .board {
-      width: min(92%, 406px);
+      width: min(92%, max(310px, 60svh * var(--ratio)));
     }
 
     .reads {
       order: 2;
-      gap: 20px 16px;
       margin-top: 28px;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .reads {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px 16px;
+    }
+    .board {
+      max-width: 406px;
     }
   }
 </style>
