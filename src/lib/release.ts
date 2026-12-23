@@ -15,14 +15,14 @@ export interface Release {
 
 /** Usada quando o GitHub não responde no build. Atualize junto com cada release. */
 const fallback: Release = {
-  version: "1.0.0",
-  pageUrl: `${site.links.releases}/tag/v1.0.0`,
-  publishedAt: "2026-11-23T21:38:51Z",
+  version: "1.0.1",
+  pageUrl: `${site.links.releases}/tag/v1.0.1`,
+  publishedAt: "2026-12-23T03:00:50Z",
   installer: {
-    name: "CoreBi-1.0.0-win-x64-setup.exe",
-    url: `${site.links.releases}/download/v1.0.0/CoreBi-1.0.0-win-x64-setup.exe`,
-    sizeBytes: 57_966_303,
-    sha256: "226ea7e8d04b7491afab46c69453e4e2d5019d367d6172a9a1c7d2d928136228",
+    name: "CoreBi-1.0.1-win-x64-setup.exe",
+    url: `${site.links.releases}/download/v1.0.1/CoreBi-1.0.1-win-x64-setup.exe`,
+    sizeBytes: 57_987_466,
+    sha256: "fc9b8223732d877f7c654acef4ac283412758a7235826fe3694adcca4b0a35b4",
   },
 };
 
